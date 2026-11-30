@@ -209,8 +209,13 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                     continue
                 feedback += [f"technical: {p}" for p in report["technical"]]
                 break
-            if rnd == 0 and left() > 25 and fix_scenes(script, report["visual"]):
-                continue  # narration unchanged, so the same voice still fits
+            if rnd == 0 and left() > 25:
+                try:
+                    from .autofix import fix_scenes
+                    if fix_scenes(script, report["visual"]):
+                        continue  # narration unchanged, so the same voice still fits
+                except Exception as e:  # noqa: BLE001 - AI busy: fall through to a fresh attempt / skip
+                    print(f"[main] couldn't repair the video: {e}")
             feedback += [f"visual: {p['issue']}" for p in report["visual"]][:6]
             break
     return None, None, feedback
