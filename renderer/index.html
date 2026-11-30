@@ -1,0 +1,123 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; font-weight: 600; src: url(fonts/Inter-SemiBold.otf); }
+  @font-face { font-family: Inter; font-weight: 700; src: url(fonts/Inter-Bold.otf); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(fonts/Inter-ExtraBold.otf); }
+  @font-face { font-family: Inter; font-weight: 900; src: url(fonts/Inter-Black.otf); }
+  html, body { margin: 0; padding: 0; background: #000; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Inter, sans-serif; }
+  svg { position: absolute; inset: 0; }
+  #ptrack { position: absolute; top: 56px; left: 90px; width: 900px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.35); overflow: hidden; }
+  #progress { height: 100%; width: 0; background: #FFCD3C; border-radius: 5px; }
+  #label { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); background: rgba(30,30,40,.82); color: #FFCD3C;
+           font-weight: 800; font-size: 28px; letter-spacing: 1px; padding: 8px 22px; border-radius: 22px; white-space: nowrap; }
+  #card { position: absolute; left: 50%; width: max-content; max-width: 980px; transform-origin: 50% 0; text-align: center; }
+  #card.headline { top: 182px; background: rgba(30,30,40,.86); border-radius: 22px; padding: 18px 34px 20px; max-width: 940px; }
+  #card.headline .title { color: #FFCD3C; font-weight: 900; line-height: 1.04; letter-spacing: -1px; white-space: nowrap; }
+  #card.headline .title.wrap { white-space: normal; }
+  #card.headline .sub { color: #fff; font-weight: 600; font-size: 32px; margin-top: 4px; max-width: 880px; }
+  #card.stat { top: 300px; width: 820px; background: rgba(22,24,38,.92); border-radius: 26px; padding: 34px 50px; text-align: left; box-sizing: border-box; }
+  #card.stat .stitle { color: #FFCD3C; font-weight: 900; font-size: 64px; text-align: center; margin-bottom: 18px; }
+  #card.stat .item { margin: 10px 0 18px; }
+  #card.stat .ilabel { color: #C9CCD8; font-weight: 700; font-size: 38px; text-transform: uppercase; }
+  #card.stat .ivalue { font-weight: 900; line-height: 1; white-space: nowrap; overflow: hidden; }
+  #card.quote { top: 380px; width: 860px; background: #F6F1E6; border-radius: 22px; padding: 40px 54px; box-sizing: border-box; }
+  #card.quote .qmark { position: absolute; top: -20px; left: 30px; font-size: 180px; color: #E3B23C; font-weight: 900; line-height: 1; }
+  #card.quote .qtext { color: #2A2A30; font-weight: 800; line-height: 1.25; }
+  #card.quote .qauthor { color: #666; font-weight: 700; font-size: 34px; margin-top: 20px; }
+  #card.bigtext { top: 330px; width: 960px; background: rgba(20,20,32,.55); border-radius: 26px; padding: 26px 10px 30px; box-sizing: border-box; }
+  #card.bigtext .btitle { max-width: 940px; margin: 0 auto; color: #fff; font-weight: 900; line-height: 1.05; text-shadow: 0 6px 0 rgba(0,0,0,.35); }
+  #card.bigtext .bline { color: #E6E6EE; font-weight: 700; font-size: 44px; margin-top: 14px; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  #card.pair { top: 200px; width: 980px; }
+  #card.pair .ptitle { display: inline-block; background: rgba(30,30,40,.86); color: #FFCD3C; font-weight: 900; font-size: 64px; padding: 12px 30px; border-radius: 20px; margin-bottom: 36px; }
+  #card.pair .prow { display: flex; align-items: center; justify-content: center; gap: 26px; }
+  #card.pair .pcell { width: 380px; color: #fff; font-weight: 900; line-height: 1.05; background: rgba(30,30,40,.86); border-radius: 20px; padding: 18px 10px; }
+  #card.pair .pvs { color: #FFCD3C; font-weight: 900; font-size: 54px; }
+  #card.infocard { top: 300px; width: 920px; text-align: center; }
+  .infocard > svg { position: static; display: block; margin: 0 auto 10px; }
+  .infocard .itag { display: inline-block; background: rgba(30,30,40,.86); color: #fff; font-weight: 800; font-size: 40px; padding: 10px 26px; border-radius: 26px; margin-bottom: 26px; }
+  .infocard .ibig { color: #FFCD3C; font-weight: 900; font-size: 92px; -webkit-text-stroke: 10px #1E1B1A; paint-order: stroke fill; margin-top: 10px; }
+  .infocard .isub { color: #fff; font-weight: 800; font-size: 40px; -webkit-text-stroke: 8px #1E1B1A; paint-order: stroke fill; margin-top: 8px; }
+  .eqrow { display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255,255,255,.55); border: 6px solid #1E1B1A; border-radius: 30px; padding: 20px 10px; }
+  .eqcell { width: 400px; } .infocard .eqpic { position: static; display: block; margin: 0 auto; }
+  .eqop { color: #FFCD3C; font-weight: 900; font-size: 170px; line-height: 1; -webkit-text-stroke: 12px #1E1B1A; paint-order: stroke fill; }
+  .eqlab { color: #fff; font-weight: 900; font-size: 44px; -webkit-text-stroke: 8px #1E1B1A; paint-order: stroke fill; }
+  .cal { display: inline-block; width: 420px; background: #fff; border: 8px solid #1E1B1A; border-radius: 30px; overflow: hidden; box-shadow: 0 12px 0 rgba(0,0,0,.25); }
+  .calhead { height: 90px; background: #E5463B; border-bottom: 8px solid #1E1B1A; position: relative; }
+  .calhead i { position: absolute; top: -26px; width: 22px; height: 60px; background: #1E1B1A; border-radius: 11px; }
+  .calhead i:first-child { left: 110px; } .calhead i:last-child { right: 110px; }
+  .calval { color: #1E1B1A; font-weight: 900; line-height: 1.1; padding: 26px 10px 0; }
+  .calunit { color: #1E1B1A; font-weight: 900; font-size: 52px; letter-spacing: 2px; padding-bottom: 26px; }
+  .tl { display: flex; justify-content: space-between; position: relative; margin-top: 30px; }
+  .tl::before { content: ""; position: absolute; left: 30px; right: 30px; top: 92px; height: 10px; background: #fff; border: 4px solid #1E1B1A; border-radius: 8px; }
+  .tli { position: relative; flex: 1; }
+  .tly { color: #FFCD3C; font-weight: 900; font-size: 48px; -webkit-text-stroke: 8px #1E1B1A; paint-order: stroke fill; height: 70px; }
+  .tld { width: 40px; height: 40px; margin: 6px auto; border-radius: 50%; background: #E5463B; border: 6px solid #1E1B1A; position: relative; z-index: 1; }
+  .tll { color: #fff; font-weight: 800; font-size: 30px; -webkit-text-stroke: 6px #1E1B1A; paint-order: stroke fill; padding: 0 6px; }
+  .bars .bar { display: flex; align-items: center; gap: 18px; margin: 18px 0; text-align: left; }
+  .blab { width: 230px; color: #fff; font-weight: 800; font-size: 36px; -webkit-text-stroke: 7px #1E1B1A; paint-order: stroke fill; }
+  .btrack { flex: 1; height: 56px; background: rgba(255,255,255,.35); border: 5px solid #1E1B1A; border-radius: 30px; overflow: hidden; }
+  .bfill { height: 100%; border-right: 5px solid #1E1B1A; }
+  .bval { width: 170px; color: #FFCD3C; font-weight: 900; font-size: 44px; -webkit-text-stroke: 8px #1E1B1A; paint-order: stroke fill; }
+  .infocard .itag { display: table; margin-left: auto; margin-right: auto; }
+  .grid { display: grid; width: max-content; margin: 0 auto; gap: 10px; font-size: 54px; background: rgba(30,30,40,.6); padding: 26px; border-radius: 26px; font-family: "Noto Color Emoji", sans-serif; }
+  .grid svg { position: static; display: block; }
+  .grid span { opacity: .25; filter: grayscale(1); } .grid span.on { opacity: 1; filter: none; }
+  .popup { position: absolute; top: 640px; padding: 16px 34px; border-radius: 18px; font-weight: 900; font-size: 76px; white-space: nowrap; letter-spacing: 1px;
+           box-shadow: 0 10px 0 rgba(0,0,0,.28); border: 6px solid #1E1B1A; }
+  .popup.red { background: #E5463B; color: #fff; }
+  .popup.yellow { background: #FFCD3C; color: #1E1B1A; }
+  .popup.white { background: #fff; color: #1E1B1A; }
+  .popup.dark { background: #22232F; color: #FFCD3C; }
+  #caption { position: absolute; top: 1650px; left: 50%; transform: translateX(-50%); width: 980px; text-align: center; color: #fff;
+             font-weight: 900; font-size: 86px; line-height: 1.1; letter-spacing: 0; word-spacing: 6px;
+             -webkit-text-stroke: 12px #111; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,.35); }
+  #caption .hl { color: #FFCD3C; }
+  /* ---------- cinematic style ---------- */
+  #dip { position: absolute; inset: 0; background: #03040B; opacity: 0; pointer-events: none; }
+  #wordmark { position: absolute; left: 0; right: 0; top: 860px; text-align: center; white-space: nowrap; opacity: 0; color: #F6C96B; font-weight: 900;
+              font-size: 96px; letter-spacing: 18px; text-shadow: 0 0 30px rgba(246,201,107,.9), 0 0 90px rgba(246,201,107,.5); }
+  body.cine #ptrack { display: none; }
+  body.cine #label { background: none; color: #CFE0FF; font-size: 30px; letter-spacing: 6px; font-weight: 800; text-shadow: 0 0 14px rgba(150,190,255,.8); top: 230px; }
+  body.cine #card.headline { background: none; top: 290px; }
+  body.cine #card.headline .title { color: #F6C96B; text-shadow: 0 0 24px rgba(246,201,107,.85), 0 0 60px rgba(246,201,107,.45); letter-spacing: 2px; }
+  body.cine #card.headline .sub { color: #E8ECF8; letter-spacing: 3px; font-weight: 800; font-size: 30px; text-transform: uppercase; text-shadow: 0 0 10px rgba(180,200,255,.7); }
+  body.cine #card.stat, body.cine #card.quote, body.cine #card.bigtext { background: rgba(10,14,34,.55); border: 2px solid rgba(158,200,255,.45); box-shadow: 0 0 30px rgba(120,170,255,.25); }
+  body.cine #card.quote { color: #fff; } body.cine #card.quote .qtext { color: #F2EEE3; } body.cine #card.quote .qmark { color: #F6C96B; }
+  body.cine #card.bigtext .btitle { color: #F6C96B; text-shadow: 0 0 30px rgba(246,201,107,.8); }
+  body.cine .infocard .itag { background: none; color: #CFE0FF; letter-spacing: 5px; font-size: 32px; text-shadow: 0 0 12px rgba(150,190,255,.8); }
+  body.cine .infocard .ibig, body.cine .glowbig { color: #F6C96B; -webkit-text-stroke: 0; text-shadow: 0 0 26px rgba(246,201,107,.85); font-weight: 900; font-size: 110px; }
+  body.cine .glowmid { color: #F6C96B; font-weight: 900; font-size: 64px; letter-spacing: 2px; text-shadow: 0 0 22px rgba(246,201,107,.8); margin-top: 16px; }
+  body.cine .infocard .isub, body.cine .tll, body.cine .blab, body.cine .eqlab { -webkit-text-stroke: 0; text-shadow: 0 0 10px rgba(150,190,255,.7); color: #E8ECF8; }
+  body.cine .bval { width: 230px; white-space: nowrap; }
+  body.cine .tly, body.cine .bval { -webkit-text-stroke: 0; color: #F6C96B; text-shadow: 0 0 16px rgba(246,201,107,.8); }
+  body.cine .btrack { background: rgba(40,50,90,.6); border: 0; height: 22px; } body.cine .bfill { border: 0; box-shadow: 0 0 16px currentColor; }
+  body.cine .eqrow { background: rgba(10,14,34,.5); border: 2px solid rgba(158,200,255,.45); }
+  body.cine .cal { box-shadow: 0 0 40px rgba(246,201,107,.3); }
+  body.cine .popup.cineglow { background: none; border: 0; box-shadow: none; color: #F6C96B; font-size: 84px; text-shadow: 0 0 26px rgba(246,201,107,.9), 0 0 70px rgba(246,201,107,.4); }
+  #card.infocard.thermo svg, #card.infocard.clockcard svg, #card.infocard.gauge svg { position: static; display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg viewBox="0 0 1080 1920" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg">
+    <g id="world"><g id="bg"></g><g id="propsBack"></g><g id="char"></g><g id="propsFront"></g><g id="fxFront"></g></g>
+  </svg>
+  <div id="ptrack"><div id="progress"></div></div>
+  <div id="label"></div>
+  <div id="card"></div>
+  <div id="popup" class="popup" style="display:none"></div>
+  <div id="caption"></div>
+  <div id="dip"></div>
+  <div id="wordmark">SYNAPTIC</div>
+</div>
+<script src="character.js"></script>
+<script src="backgrounds.js"></script>
+<script src="props.js"></script>
+<script src="cine.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>

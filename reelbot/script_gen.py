@@ -1,0 +1,343 @@
+"""Writes and fact-checks the reel script with Gemini (free tier)."""
+import json
+import random
+import re
+import time
+
+import requests
+
+from . import config
+from .spec import normalize_script, prompt_catalog
+
+SCHEMA_HINT = """Return ONLY JSON in this exact shape:
+{
+  "title": "Reel title = the silly question itself, 30-65 chars, e.g. 'What If You Sneezed in Space?' or 'Could You Survive on Only Pizza?'",
+  "topic": "short topic label",
+  "category": "the category you used",
+  "costume": "one costume from the list that fits the topic (or none)",
+  "objects": {"knocker_pole": "a long thin bamboo pole with a small hook at the top", "brass_pan": "a round shiny brass tray"},
+  "cast": {"mummy_priest": {"color": "#E8DFC8", "body": "bandage", "head": "nemes", "eyes": "glow", "hold": "ankh"}},
+  "hooks_considered": ["3 different hook lines you considered; line 1 below must be the strongest"],
+  "visuals": [
+    {
+      "shot": "wide | closeup",
+      "background": "one background from the list",
+      "mood": "day | dusk | night",
+      "label": "2-3 word section tag, e.g. THE PROBLEM",
+      "card": {"type": "headline", "title": "BIG SHORT TEXT, a date/number/name (max 22 chars)", "subtitle": "small line"},
+      "props": [{"name": "library prop or ONE emoji", "slot": "back_right", "count": 1, "anim": "pop", "label": "optional sign text, e.g. HORSE SHOE BREWERY"}],
+      "effect": null,
+      "symbols": ["0-3 library props or drawn objects that fill empty space and match the idea"],
+      "lines": [
+        {
+          "narration": "1 short spoken sentence (6-14 words), one idea",
+          "emotion": "voice delivery for this line",
+          "character": {"expression": "...", "pose": "...", "position": "center", "who": "synaptic or a cast/ready-made name (used in close-ups)",
+                        "action": "optional: drink | eat | phone | read | run | sleep | cough | carry", "state": "optional: red_face | sweat | tears | steam | fire_mouth | shiver | sick | zzz | dizzy | glow | cold", "hold": "optional object in hand, e.g. chili_pepper"},
+          "popup": {"text": "1-3 WORDS", "color": "red"},
+          "highlight": ["1-2 key words from this line to colour yellow"]
+        }
+      ]
+    }
+  ],
+  "description": "2-3 sentences: the hook as a question, then the key facts in plain words",
+  "tags": ["8-12 lowercase tags"],
+  "claims": ["each factual claim made in the narration, one per item"]
+}
+Other card shapes you may use instead of headline:
+  {"type": "stat", "title": "THE FINAL TALLY", "items": [{"label": "Emus down", "value": "986", "color": "yellow"}, {"label": "Bullets used", "value": "9,860", "color": "orange"}]}
+  {"type": "quote", "text": "a real, well-documented quote", "author": "who said it"}
+  {"type": "big_text", "title": "8 LIVES LOST", "lines": ["short line", "short line"]}
+  {"type": "pair", "title": "THE ARMY", "left": "3 SOLDIERS", "right": "2 GUNS"}
+  {"type": "pie", "value": 1, "title": "TINY CHANCE", "subtitle": "in your lifetime"}   (value = percent 0-100)
+  {"type": "calendar", "title": "ABOUT ONCE EVERY", "value": "100M", "unit": "YEARS"}
+  {"type": "timeline", "title": "CLOSE CALLS", "items": [{"year": "1908", "label": "Tunguska"}, {"year": "2013", "label": "Chelyabinsk"}]}
+  {"type": "bars", "title": "SIZE", "items": [{"label": "Car", "value": "4", "display": "4 m"}, {"label": "Asteroid", "value": "20", "display": "20 m"}]}
+  {"type": "equation", "title": "ONE BLOCK", "left": "stone_block", "left_label": "2.5 TONS", "op": "=", "right": "car", "right_label": "AN SUV"}
+  {"type": "gauge", "value": 99.9, "display": "99.999%", "label": "speed of light"}
+  {"type": "clock", "title": "YEAR 2", "speed": 20}
+  {"type": "thermometer", "value": 20, "title": "-10°C"}
+  {"type": "icon_grid", "title": "OUT OF 100 PEOPLE", "icon": "person", "total": 100, "highlight": 3, "subtitle": "would notice"}
+  {"type": "none"}"""
+
+WRITER_PROMPT = """You write viral, funny-but-genuinely-educational vertical videos (Instagram Reels) hosted by SYNAPTIC,
+a friendly cartoon guy in a yellow hoodie and glasses. The channel's idea: DUMB QUESTIONS, REAL ANSWERS.
+Visuals are 2D animation built from a fixed library.
+
+Theme for this video: {category}
+Do NOT repeat or closely resemble any of these previous videos:
+{previous}
+
+1) PICK A GLORIOUSLY DUMB QUESTION (most important):
+- A silly, absurd question that sounds stupid at first, makes people laugh or say "wait... what WOULD happen?",
+  but has a surprising, REAL scientific answer. Examples:
+  "What if you sneezed in space?", "Could you survive eating only pizza?", "What if everyone on Earth jumped at once?",
+  "Could 100 humans beat a gorilla?", "What if your dog was the size of a house?", "What if it rained soup?",
+  "Could you dig a hole through the Earth and jump in?", "What if you never cut your hair... for 500 years?",
+  "What would happen if you swallowed a fly?", "Could a penguin survive in the desert?".
+- It must be harmless to wonder about. NEVER pick a question whose answer could inspire a dangerous copycat stunt
+  (eating non-food, chemicals, challenges, breath holding, fire, electricity, medicine) or one that mocks any group of people.
+- Tone: playful, witty, a bit absurd, never mean. The science must be real and the payoff satisfying.
+- Audience: teens and adults. Simple everyday words, no jargon; explain with funny, familiar comparisons.
+
+2) STORY (cinematic "what if" storytelling, like the best animated explainer channels):
+- Turn the question into a STORY that "you" (shown as SYNAPTIC) live through, moving forward in time or scale:
+  e.g. "DAY 1 -> DAY 30 -> YEAR 2 -> 100 YEARS", or "small asteroid -> bigger -> dinosaur-killer", or
+  "1% light speed -> 50% -> 99.999%". Each step shows what changes for you, for people around you, for the world.
+- Line 1 = THE HOOK (max 12 words): the big question itself, e.g. "What if it never stopped raining for 100 years?"
+  Its visual: the question as the headline card over a striking scene. Write 3 hooks in "hooks_considered".
+- Line 2-3: set the stakes / open loop ("At first, you'd barely notice. But then...").
+- Middle: escalate step by step with real science/history behind each step, one idea per line; show consequences
+  on people (families, scientists, cities). Around 2/3: a twist that changes everything.
+- Ending: the payoff, then leave the viewer with a thought or a choice ("Would you keep traveling... or stay on Earth?").
+- Facts: only well-established, widely documented facts; "about" for approximations. Family-friendly.
+- Humor: 1-3 funny beats (an absurd image, a deadpan line, a silly consequence), but the answer stays real science.
+
+3) PACE & LENGTH:
+- Calm, clear, unhurried narration with room to breathe. Short sentences (6-14 words), one idea per line.
+- 50-70 seconds spoken: about 130-170 words.
+
+4) VOICE: write for the ear; "?" for questions, "..." before reveals, "!" rarely. Set "emotion" on every line and
+  vary it (calm, mysterious, dramatic, shocked, sad, excited, funny).
+
+5) VISUALS - CINEMATIC STYLE (dark, moody, glowing; NOT cartoon wallpapers with emoji). Use ONLY catalog values.
+- Shots: each visual has "shot": "wide" (a scene: place + small characters + objects) or "closeup" (a giant close-up
+  of SYNAPTIC's face reacting with an emotion; nothing else on screen). Alternate them: about 1 close-up for every
+  2-3 wide shots, on the strongest emotional moments (shock, worry, wonder). You may also set "shot" per line.
+- Backgrounds: prefer the cinematic ones: night_city, rain_city, rooftop, interior_window, lab_dark, space_warp,
+  planet_view, earth_orbit, launch_dusk, alien_lights, glow_dark (for data/number shots). Others look darker/blurred.
+- On-screen text is SHORT and glowing, no subtitles: "label" = small time/place stamp ("DAY 30", "YEAR 2",
+  "EARTH 2251", "ATMOSPHERE"); headline card = one big number or phrase ("100 YEARS", "MILLIONS AT RISK", "99.999%").
+- Data shots on glow_dark/space: "gauge" (speed/percent), "clock" (time passing; "speed" makes hands spin faster),
+  "thermometer" (temperature), "bars" (you vs Earth, before vs after), "timeline", "calendar", "pie", "icon_grid",
+  "stat", "equation". Use 2-4 data shots per video.
+- People: supporting characters are minimal figures: person, man, woman, child, elder, scientist, worker, soldier,
+  farmer, king (use count for crowds and "march" to make them walk). Objects from the prop library (rocket, earth,
+  planet, satellite, building, clock, car, ship, ...). Avoid emoji; use library objects and people instead.
+- Atmosphere effects make it cinematic: rain, snow, dust, stars, speed_lines (fast travel), light_rays, shockwave,
+  fire_glow, flood. Use one on most visuals when it fits.
+- CHARACTERS: use any ready-made character (king, queen, pharaoh, mummy, knight, roman, viking, astronaut, pirate,
+  caveman, monk, wizard, doctor, chef, explorer, miner, police, businessman, samurai, priest, greek, scientist, ...)
+  as props. OBJECTS: use library props when they exist; for anything else, add it to "objects" with a short
+  visual description and use that name as a prop/symbol/equation side - it will be drawn in the same style.
+  NEVER use emoji anywhere. If the story needs someone else (e.g. "Cleopatra", "a medieval doctor", "an Aztec warrior"), CREATE them in
+  "cast" from the character parts (head, body, hold, hair, colors, beard, eyes) and use their cast name as a prop.
+  All characters share the same minimal round-head style. Every person in the story should look like who they are.
+- SHOW THE ACTION, LITERALLY: whenever a line describes someone doing something or something happening to a body,
+  act it out with "action" and "state" on SYNAPTIC (character) or on a person prop. Examples:
+  "you gulp cold water... it makes it worse" -> action "drink" + state "red_face" (face turns red, steam rises);
+  "you bite the pepper" -> action "eat", hold "chili_pepper", state "fire_mouth"; "you can't sleep" -> state "zzz"/"dizzy";
+  "you'd freeze" -> state "cold"/"shiver"; "people cried" -> people with state "tears"; "he ran" -> action "run".
+  A close-up with an action (drink/eat) shows the cup/food at the mouth. Never just stand when the line describes action.
+- Close-ups: set character.who to show a close-up of a story character (e.g. "mummy") instead of SYNAPTIC.
+- SYNAPTIC (yellow body, glasses) is "you": he opens and closes the video, appears in wide shots living the story,
+  and in close-ups reacting. Other people react around him.
+- Popups: at most 2 per video, 1-3 words, for the biggest reveals.
+
+Catalog:
+{catalog}
+
+{schema}"""
+
+
+CHECK_PROMPT = """You are a strict fact-checker. Review this short-video script's narration.
+For each claim decide if it is accurate and well established.
+
+Title: {title}
+
+Narration by scene index (with the on-screen card and popup text for that scene):
+{narration}
+
+Claims listed by the writer:
+{claims}
+
+Return ONLY JSON:
+{{
+  "verdicts": [{{"claim": "...", "ok": true, "note": "why / correction"}}],
+  "pass": true,
+  "fixes": [{{"scene": 0, "narration": "corrected sentence(s), same length and style"}}],
+  "card_fixes": [{{"scene": 0, "title": "corrected card title if its number/date was wrong"}}],
+  "popup_fixes": [{{"scene": 0, "text": "corrected popup (1-3 words) or empty string to remove it"}}],
+  "title_fix": "corrected title, or empty string if it is fine"
+}}
+Check narration, card text, popups AND the title. Only include fixes for inaccurate or exaggerated items
+(e.g. a made-up multiplier like "3X FASTER" that the research doesn't state).
+Set "pass" to false only if the core premise of the video is false or misleading."""
+
+
+class ScriptError(RuntimeError):
+    pass
+
+
+_SKIP = ("lite", "image", "tts", "live", "audio", "embedding", "thinking-exp", "learnlm", "gemma")
+
+
+def _version_key(name: str):
+    nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", name.split("-flash")[0])] or [0.0]
+    return (nums[0], "preview" not in name and "exp" not in name, name)
+
+
+def _discover_models() -> list[str]:
+    """Ask Google which models this key can use; newest 'flash' first (free tier friendly)."""
+    try:
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                         headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=60)
+        r.raise_for_status()
+        models = [m["name"].removeprefix("models/") for m in r.json().get("models", [])
+                  if "generateContent" in m.get("supportedGenerationMethods", [])]
+    except Exception as e:  # noqa: BLE001
+        print(f"[script] couldn't list models: {e}")
+        return []
+    flash = [m for m in models if "flash" in m and not any(s in m for s in _SKIP)]
+    flash.sort(key=_version_key, reverse=True)
+    lite = sorted((m for m in models if "flash-lite" in m), key=_version_key, reverse=True)
+    print(f"[script] available flash models: {flash[:5]}")
+    return flash + lite
+
+
+_models_cache: list[str] | None = None
+
+
+def _models() -> list[str]:
+    global _models_cache
+    if _models_cache is None:
+        found = _discover_models()
+        _models_cache = list(dict.fromkeys(found + config.GEMINI_MODELS))
+    return _models_cache
+
+
+def _gemini(prompt: str, temperature: float) -> dict:
+    if not config.GEMINI_API_KEY:
+        raise ScriptError("GEMINI_API_KEY is not set (get a free key at aistudio.google.com).")
+    last_err = None
+    for model in _models()[:6]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        body = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"},
+        }
+        for attempt in range(3):
+            try:
+                r = requests.post(url, json=body, timeout=90,
+                                  headers={"x-goog-api-key": config.GEMINI_API_KEY})
+            except requests.RequestException as e:
+                last_err = e
+                time.sleep(5 * (attempt + 1))
+                continue
+            if r.status_code in (403, 404) or (r.status_code == 400 and "not supported" in r.text):
+                # model retired / not on free tier -> try the next one
+                last_err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:200]}")
+                print(f"[script] skipping {last_err}")
+                break
+            if r.status_code == 400 and "API key" in r.text:
+                raise ScriptError(f"Gemini rejected the API key: {r.text[:300]}")
+            if r.status_code == 429 and "limit: 0" in r.text:  # not available on free tier
+                last_err = ScriptError(f"{model}: no free quota")
+                print(f"[script] skipping {last_err}")
+                break
+            if r.status_code in (429, 500, 502, 503, 504):
+                last_err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:200]}")
+                time.sleep(10 * (attempt + 1))
+                continue
+            if r.status_code != 200:
+                raise ScriptError(f"{model}: HTTP {r.status_code} {r.text[:500]}")
+            try:
+                text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                return _parse_json(text)
+            except (KeyError, IndexError, ValueError) as e:
+                last_err = ScriptError(f"{model}: bad response {e}: {r.text[:300]}")
+                continue
+    raise ScriptError(f"Gemini failed: {last_err}")
+
+
+def _parse_json(text: str) -> dict:
+    text = text.strip()
+    text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
+    return json.loads(text)
+
+
+def _validate(s: dict) -> dict:
+    s = normalize_script(s)
+    if not (5 <= len(s["scenes"]) <= 26):
+        raise ScriptError(f"Bad scene count: {len(s['scenes'])}")
+    s["title"] = (s.get("title") or s["scenes"][0]["narration"])[:90]
+    s.setdefault("description", "")
+    s.setdefault("tags", [])
+    s.setdefault("topic", s["title"])
+    return s
+
+
+def screen_text(sc: dict) -> str:
+    """All text shown on screen for a scene (card, items, popup, label), for the fact-checker. Works for every card type."""
+    card = sc.get("card") or {}
+    bits = [sc.get("label") or ""]
+    for k in ("title", "subtitle", "text", "value", "unit", "left", "right", "left_label", "right_label"):
+        v = card.get(k)
+        if v not in (None, "") and not (k in ("left", "right") and card.get("type") == "equation"):
+            bits.append(str(v))
+    for it in card.get("items") or []:
+        if isinstance(it, dict):
+            bits.append(" ".join(str(it.get(k, "")) for k in ("year", "label", "display", "value") if it.get(k)))
+    bits.append(str((sc.get("popup") or {}).get("text", "")))
+    return " | ".join(b for b in bits if b)
+
+
+def write_script(previous_titles: list[str], category: str | None = None,
+                 previous_categories: list[str] | None = None) -> dict:
+    if not category:
+        recent = [c for c in (previous_categories or [])][-4:]
+        fresh = [c for c in config.CATEGORIES if c not in recent] or config.CATEGORIES
+        category = random.choice(fresh)
+    previous = "\n".join(f"- {t}" for t in previous_titles[-80:]) or "- (none yet)"
+    for attempt in range(3):
+        draft = _validate(_gemini(WRITER_PROMPT.format(
+            category=category, previous=previous, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0))
+        n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
+        if not (110 <= n_words <= 200) and attempt < 2:
+            print(f"[script] draft {attempt + 1} is {n_words} words (target 130-170), rewriting")
+            continue
+        narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
+        review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
+                                             claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
+        if not review.get("pass", False):
+            print(f"[script] fact-check rejected draft {attempt + 1}: {draft['title']}")
+            continue
+        for fx in review.get("fixes") or []:
+            try:
+                i = int(fx["scene"])
+                if 0 <= i < len(draft["scenes"]) and fx.get("narration"):
+                    print(f"[script] fact-fix scene {i}: {fx['narration'][:80]}")
+                    draft["scenes"][i]["narration"] = str(fx["narration"]).strip()[:400]
+            except (KeyError, ValueError, TypeError):
+                pass
+        for fx in review.get("card_fixes") or []:
+            try:
+                i = int(fx["scene"])
+                card = draft["scenes"][i]["card"]
+                if fx.get("title") and "title" in card:
+                    card["title"] = str(fx["title"]).upper()[:40]
+            except (KeyError, ValueError, TypeError, IndexError):
+                pass
+        for fx in review.get("popup_fixes") or []:
+            try:
+                i = int(fx["scene"])
+                txt = str(fx.get("text") or "").strip()[:24]
+                draft["scenes"][i]["popup"] = {**(draft["scenes"][i].get("popup") or {}), "text": txt} if txt else None
+                print(f"[script] popup-fix scene {i}: {txt or '(removed)'}")
+            except (KeyError, ValueError, TypeError, IndexError):
+                pass
+        if str(review.get("title_fix") or "").strip():
+            draft["title"] = str(review["title_fix"]).strip()[:90]
+            print(f"[script] title-fix: {draft['title']}")
+        if config.QA_ENABLED:
+            from .qa import script_safety
+            risks = script_safety(draft)
+            if risks:
+                print(f"[script] safety review rejected draft {attempt + 1} ({draft['title']}): {risks}")
+                continue
+            print("[script] safety review: pass")
+        draft["category"] = category
+        draft["fact_check"] = review.get("verdicts", [])
+        print(f"[script] hook: {draft['scenes'][0]['narration']} | {n_words} words")
+        return draft
+    raise ScriptError("Three drafts in a row failed fact-checking or the safety review; skipping this run.")

@@ -1,0 +1,137 @@
+name: Make & post reel
+
+on:
+  schedule:
+    # Times are UTC. GitHub may start scheduled runs late (sometimes over an hour).
+    # 12 reels/day, every 2 hours at 01:07, 03:07, ... 23:07 UTC
+    # (= 06:37, 08:37, 10:37 ... 04:37 IST). Instagram allows 50 API posts per 24 hours.
+    - cron: "7 1-23/2 * * *"
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Post to Instagram? (only if the quality gate passes)"
+        type: boolean
+        default: true
+      mode:
+        description: "What to make"
+        type: choice
+        options: [reel, voice_samples]
+        default: reel
+      publish_demo:
+        description: "Also copy the result to the 'demos' branch (for previewing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # to save data/history.json so topics don't repeat
+
+concurrency:
+  group: reels-bot
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install ffmpeg, fonts, espeak
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji espeak-ng
+
+      - name: Install Python packages (CPU-only torch keeps it small)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Cache browser + voice models
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/huggingface
+            ~/.cache/piper-voices
+          key: models-v2-${{ hashFiles('package.json') }}
+
+      - name: Install renderer (headless Chromium)
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+
+      - name: Make reel
+        if: github.event_name == 'schedule' || inputs.mode == 'reel'
+        timeout-minutes: 55
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API: ${{ vars.IG_API || 'graph.facebook.com' }}
+          BRAND_NAME: ${{ vars.BRAND_NAME || 'RETARDEDSYNAPTIC' }}
+          QA_ENABLED: ${{ vars.QA_ENABLED || '1' }}
+          KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_fenrir' }}
+          VOICE_ENGINE: ${{ vars.VOICE_ENGINE || 'gemini' }}
+          GEMINI_VOICE: ${{ vars.GEMINI_VOICE || 'Charon' }}
+          EVENT: ${{ github.event_name }}
+          DO_UPLOAD: ${{ inputs.upload }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$DO_UPLOAD" != "true" ]; then
+            python -m reelbot.main --no-upload
+          else
+            python -m reelbot.main
+          fi
+
+      - name: Make voice samples
+        if: inputs.mode == 'voice_samples'
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m reelbot.voice_samples
+
+      - name: Make Chatterbox samples (separate environment)
+        if: inputs.mode == 'voice_samples'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          python -m venv /tmp/cb
+          /tmp/cb/bin/pip install -q chatterbox-tts
+          /tmp/cb/bin/python scripts/chatterbox_sample.py output/voice-samples
+
+      - name: Keep the video for 7 days (download from the run page)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ github.run_id }}
+          path: |
+            output/*.mp4
+            output/*/script.json
+            output/*/qa_report.json
+            output/voice-samples/*.mp3
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Publish preview to 'demos' branch
+        if: success() && inputs.publish_demo
+        run: |
+          mkdir -p /tmp/demo && cp output/*.mp4 output/voice-samples/*.mp3 /tmp/demo/ 2>/dev/null || true
+          cp output/*/script.json /tmp/demo/ 2>/dev/null || true
+          cd /tmp/demo && git init -q -b demos && git add -A
+          git -c user.name=reel-bot -c user.email=reel-bot@users.noreply.github.com commit -qm "demo $GITHUB_RUN_ID"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" demos
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Save history
+        if: always() && (github.event_name == 'schedule' || inputs.mode == 'reel')
+        run: |
+          git config user.name "reel-bot"
+          git config user.email "reel-bot@users.noreply.github.com"
+          git add data/history.json
+          git diff --cached --quiet || (git commit -m "reel: $(date -u +%F' '%H:%M) [skip ci]" && git pull --rebase && git push)

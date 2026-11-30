@@ -1,0 +1,7 @@
+requests>=2.31
+pillow>=10.0
+numpy>=1.26
+soundfile>=0.12
+faster-whisper>=1.0
+kokoro>=0.9.4
+piper-tts>=1.3
