@@ -72,6 +72,8 @@ jobs:
           PYTHONUNBUFFERED: "1"
           # manual test runs use a separate key (if set) so tests never eat the daily quota of scheduled posts
           GEMINI_API_KEY: ${{ (github.event_name == 'workflow_dispatch' && secrets.GEMINI_TEST_API_KEY) || secrets.GEMINI_API_KEY }}
+          # scheduled runs: the test key is a backup only once the main key's quota is fully used
+          GEMINI_BACKUP_API_KEY: ${{ github.event_name == 'schedule' && secrets.GEMINI_TEST_API_KEY || '' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}

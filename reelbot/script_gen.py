@@ -314,6 +314,12 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
             _fast_model = model
             print(f"[{tag}] {model} answered in {time.time() - t0:.0f}s (total {time.time() - t_all:.0f}s)")
             return out
+    if config.GEMINI_BACKUP_API_KEY and config.GEMINI_API_KEY != config.GEMINI_BACKUP_API_KEY:
+        # main key's quota is used up: switch to the backup key for the rest of this run (voice included)
+        print(f"[{tag}] main Gemini key is out of quota; switching to the backup key")
+        config.GEMINI_API_KEY = config.GEMINI_BACKUP_API_KEY
+        _fast_model = None
+        return call_gemini(parts, temperature, timeout=timeout, tag=tag, quick=quick)
     if llm_fallback.available():
         print(f"[{tag}] Gemini unavailable ({last_err}); switching to the free backup AI")
         out = llm_fallback.call(parts, temperature, tag=tag)

@@ -15,6 +15,8 @@ def env(name: str, default: str = "") -> str:
 
 # --- Script writing (free: Google AI Studio key) ---
 GEMINI_API_KEY = env("GEMINI_API_KEY")
+# Used only when the main key's free quota is fully used up (the test key, for scheduled runs)
+GEMINI_BACKUP_API_KEY = env("GEMINI_BACKUP_API_KEY")
 # extra models to try; normally empty because the newest models are discovered from Google automatically
 GEMINI_MODELS = [m for m in env("GEMINI_MODELS", "").split(",") if m]
 

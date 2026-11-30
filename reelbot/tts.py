@@ -353,6 +353,13 @@ def narrate(scenes: list[dict], workdir: Path, offline: bool = False):
         try:
             return _narrate_gemini(scenes, workdir)
         except Exception as e:  # noqa: BLE001
+            if config.GEMINI_BACKUP_API_KEY and config.GEMINI_API_KEY != config.GEMINI_BACKUP_API_KEY:
+                print(f"[tts] gemini voice failed on the main key ({str(e)[:120]}); trying the backup key")
+                config.GEMINI_API_KEY = config.GEMINI_BACKUP_API_KEY
+                try:
+                    return _narrate_gemini(scenes, workdir)
+                except Exception as e2:  # noqa: BLE001
+                    e = e2
             _failed.add("gemini")
             print(f"[tts] gemini voice failed ({type(e).__name__}: {str(e)[:200]}); using kokoro")
     pieces, all_words, durations, t = [], [], [], 0.0
