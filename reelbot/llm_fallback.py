@@ -86,7 +86,11 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
         key = os.environ.get(p["key"], "").strip()
         if not key:
             continue
-        cands = [m for m, vision in _models(p, key) if vision or not needs_vision][:4]
+        models = _models(p, key)
+        if needs_vision:
+            cands = [m for m, vision in models if vision][:3]
+        else:  # small models (under 20B) write poor scripts; unknown sizes are allowed
+            cands = [m for m, _ in models if _size(m) == 0 or _size(m) >= 20][:3]
         for model in cands:
             body = {"model": model, "messages": messages, "temperature": temperature,
                     "response_format": {"type": "json_object"}}
@@ -100,6 +104,15 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
                     break
                 if r.status_code == 400 and "response_format" in body:
                     body.pop("response_format")  # model doesn't support JSON mode: ask again without it
+                    continue
+                if r.status_code == 429 and attempt == 0:
+                    # free tiers limit tokens per MINUTE: wait for the reset once, then ask again
+                    try:
+                        wait = min(65.0, float(r.headers.get("retry-after") or 30))
+                    except ValueError:
+                        wait = 30.0
+                    print(f"[{tag}] {p['name']}/{model}: per-minute limit, waiting {wait:.0f}s")
+                    time.sleep(wait)
                     continue
                 if r.status_code != 200:
                     print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code}")

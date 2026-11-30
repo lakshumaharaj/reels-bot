@@ -408,8 +408,16 @@ def write_script(previous_titles: list[str], category: str | None = None,
     for attempt in range(3):
         fb = ("\nEARLIER ATTEMPTS FAILED QUALITY CHECKS. Avoid these problems this time:\n"
               + "\n".join(f"- {f}" for f in feedback[-12:]) + "\n") if feedback else ""
-        draft = _validate(_gemini(WRITER_PROMPT.format(
-            category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0))
+        try:
+            raw = _gemini(WRITER_PROMPT.format(
+            category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0)
+            draft = _validate(raw)
+        except ScriptError as e:
+            if "Bad scene count" not in str(e):
+                raise
+            print(f"[script] draft {attempt + 1} came back in the wrong shape; writing again")
+            feedback.append("the script must use the exact JSON shape with a \"visuals\" list of scenes")
+            continue
         n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
         if not (125 <= n_words <= 190):
             # keep the idea and fix the length (one cheap call) instead of writing a whole new script
