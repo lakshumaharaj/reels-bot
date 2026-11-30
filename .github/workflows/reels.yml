@@ -3,9 +3,9 @@ name: Make & post reel
 on:
   schedule:
     # Times are UTC. GitHub may start scheduled runs late (sometimes over an hour).
-    # 3 reels/day (fits Gemini's free tier), 2 hours after a Shorts-bot run:
-    # 02:37, 10:37, 14:37 UTC (= 08:07, 16:07, 20:07 IST)
-    - cron: "37 2,10,14 * * *"
+    # 4 reels/day, 2 hours after a Shorts-bot run:
+    # 02:37, 06:37, 10:37, 14:37 UTC (= 08:07, 12:07, 16:07, 20:07 IST)
+    - cron: "37 2,6,10,14 * * *"
   workflow_dispatch:
     inputs:
       upload:
