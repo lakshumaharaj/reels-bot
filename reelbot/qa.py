@@ -172,27 +172,55 @@ def _frames(video: Path, n: int, dur: float) -> list[bytes]:
     return out
 
 
-def visual_review(video: Path, script: dict) -> list[str]:
+def review_images(images: list[bytes], script: dict, final: bool = True) -> list[dict]:
+    """AI visual review of frames. Returns [{"frame": 0-based index, "issue": str}] (empty = pass)."""
     from .script_gen import screen_text
-    dur = float(_probe(video)["format"]["duration"])
-    frames = _frames(video, config.QA_FRAMES, dur)
     texts = "; ".join(t for t in (screen_text(sc) for sc in script["scenes"]) if t)[:1500]
-    parts = [{"text": VISUAL_PROMPT.format(n=len(frames), title=script["title"], texts=texts or "(none)")}]
-    for i, jpg in enumerate(frames):
+    prompt = VISUAL_PROMPT.format(n=len(images), title=script["title"], texts=texts or "(none)")
+    if not final:
+        prompt += "\nThese are preview stills, one from the middle of each scene (no fades), before the final render."
+    parts = [{"text": prompt}]
+    for i, jpg in enumerate(images):
         parts.append({"text": f"Frame {i + 1}:"})
         parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(jpg).decode()}})
     res = _gemini_parts(parts)
-    if res.get("pass") is True:
+    if res.get("pass") is True and not res.get("problems"):
         return []
-    return [f"frame {p.get('frame', '?')}: {p.get('issue', '')}" if isinstance(p, dict) else str(p)
-            for p in (res.get("problems") or ["rejected by visual review"])]
+    out = []
+    for p in res.get("problems") or [{"frame": 0, "issue": "rejected by visual review"}]:
+        if isinstance(p, dict):
+            try:
+                f = int(p.get("frame", 1)) - 1
+            except (TypeError, ValueError):
+                f = -1
+            out.append({"frame": f, "issue": str(p.get("issue", ""))[:200]})
+        else:
+            out.append({"frame": -1, "issue": str(p)[:200]})
+    return out
+
+
+def scene_at(spec: dict, t: float) -> int:
+    for i, sc in enumerate(spec["scenes"]):
+        if sc["start"] <= t < sc["end"]:
+            return i
+    return len(spec["scenes"]) - 1
+
+
+def visual_review(video: Path, script: dict, spec: dict | None = None) -> list[dict]:
+    """Final-video review. Returns [{"scene": index or -1, "issue": str}]."""
+    dur = float(_probe(video)["format"]["duration"])
+    n = config.QA_FRAMES
+    times = [dur * (k + 0.5) / n for k in range(n)]
+    problems = review_images(_frames(video, n, dur), script)
+    return [{"scene": scene_at(spec, times[p["frame"]]) if spec and 0 <= p["frame"] < n else -1,
+             "issue": p["issue"]} for p in problems]
 
 
 # ---------------------------------------------------------------- the gate
-def check_video(video: Path, script: dict, report_path: Path | None = None) -> dict:
+def check_video(video: Path, script: dict, spec: dict | None = None, report_path: Path | None = None) -> dict:
     """Runs checks 2 and 3 (check 1 runs earlier, right after the script is written)."""
     report = {"technical": technical_checks(video)}
-    report["visual"] = visual_review(video, script) if not report["technical"] else ["skipped (technical checks failed)"]
+    report["visual"] = visual_review(video, script, spec) if not report["technical"] else []
     report["pass"] = not report["technical"] and not report["visual"]
     if report_path:
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False))

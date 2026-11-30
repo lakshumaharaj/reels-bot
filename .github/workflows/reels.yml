@@ -3,9 +3,9 @@ name: Make & post reel
 on:
   schedule:
     # Times are UTC. GitHub may start scheduled runs late (sometimes over an hour).
-    # 12 reels/day, every 2 hours at 01:07, 03:07, ... 23:07 UTC
-    # (= 06:37, 08:37, 10:37 ... 04:37 IST). Instagram allows 50 API posts per 24 hours.
-    - cron: "7 1-23/2 * * *"
+    # 6 reels/day, every 4 hours, 2 hours after each Shorts-bot run:
+    # 02:37, 06:37, 10:37, 14:37, 18:37, 22:37 UTC (= 08:07, 12:07, 16:07, 20:07, 00:07, 04:07 IST)
+    - cron: "37 2-22/4 * * *"
   workflow_dispatch:
     inputs:
       upload:
@@ -32,7 +32,7 @@ concurrency:
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
 
@@ -67,14 +67,14 @@ jobs:
 
       - name: Make reel
         if: github.event_name == 'schedule' || inputs.mode == 'reel'
-        timeout-minutes: 55
+        timeout-minutes: 180
         env:
           PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_API: ${{ vars.IG_API || 'graph.facebook.com' }}
-          BRAND_NAME: ${{ vars.BRAND_NAME || 'RETARDEDSYNAPTIC' }}
+          BRAND_NAME: ${{ vars.BRAND_NAME || 'SYNAPTIC WHAT IF?' }}
           QA_ENABLED: ${{ vars.QA_ENABLED || '1' }}
           KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_fenrir' }}
           VOICE_ENGINE: ${{ vars.VOICE_ENGINE || 'gemini' }}
@@ -112,7 +112,8 @@ jobs:
           path: |
             output/*.mp4
             output/*/script.json
-            output/*/qa_report.json
+            output/*/qa_report_*.json
+            output/*/preview/*.jpg
             output/voice-samples/*.mp3
           retention-days: 7
           if-no-files-found: ignore

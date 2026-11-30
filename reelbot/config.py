@@ -44,7 +44,7 @@ PIPER_VOICE = env("PIPER_VOICE", "en_US-ryan-high")
 PIPER_LENGTH_SCALE = float(env("PIPER_LENGTH_SCALE", "0.9"))  # <1 = faster speech
 
 # --- Brand ---
-BRAND_NAME = env("BRAND_NAME", "RETARDEDSYNAPTIC")  # shown as the glowing wordmark at the end of every reel
+BRAND_NAME = env("BRAND_NAME", "SYNAPTIC WHAT IF?")  # shown as the glowing wordmark at the end of every reel
 
 # --- Instagram (Graph API, official) ---
 IG_USER_ID = env("IG_USER_ID")            # numeric Instagram professional account id
@@ -52,13 +52,19 @@ IG_ACCESS_TOKEN = env("IG_ACCESS_TOKEN")  # long-lived token with content-publis
 IG_API = env("IG_API", "graph.facebook.com")  # graph.facebook.com (Facebook Login) or graph.instagram.com (Instagram Login)
 IG_API_VERSION = env("IG_API_VERSION", "v25.0")
 IG_SHARE_TO_FEED = env("IG_SHARE_TO_FEED", "1") == "1"
-# Minimum minutes between two posts. Slots are 2 hours apart, so a late scheduled run that would land
+# Minimum minutes between two posts. Slots are 4 hours apart, so a late scheduled run that would land
 # within this gap of the previous post skips itself instead of double-posting.
-POST_GAP_MINUTES = float(env("POST_GAP_MINUTES", "75"))
+POST_GAP_MINUTES = float(env("POST_GAP_MINUTES", "150"))
+# The serious sister channel (YouTube Shorts bot): its topics are never repeated here.
+SISTER_HISTORY_URL = env("SISTER_HISTORY_URL",
+                         "https://raw.githubusercontent.com/lakshumaharaj/shorts-bot/main/data/history.json")
 
 # --- Quality gate (runs before anything goes public) ---
 QA_ENABLED = env("QA_ENABLED", "1") == "1"
 QA_FRAMES = int(env("QA_FRAMES", "10"))   # frames sampled for the AI visual review
+MAX_ATTEMPTS = int(env("MAX_ATTEMPTS", "3"))        # whole new videos tried per slot before skipping it
+PREVIEW_FIXES = int(env("PREVIEW_FIXES", "2"))      # repair rounds on the preview stills per attempt
+TIME_BUDGET_MIN = float(env("TIME_BUDGET_MIN", "150"))  # stop starting new work after this many minutes
 
 # --- Video ---
 STYLE = env("STYLE", "cinematic")            # cinematic (dark, glowing, minimal characters) | flat (bright cartoon)

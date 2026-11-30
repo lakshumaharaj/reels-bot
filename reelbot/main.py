@@ -5,6 +5,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from . import config, tts
 from .spec import build_render_spec, normalize_script
@@ -79,6 +80,122 @@ def _too_soon(history: list[dict]) -> float | None:
     return mins if mins is not None and mins < config.POST_GAP_MINUTES else None
 
 
+def _sister_titles() -> list[str]:
+    try:
+        import requests
+        r = requests.get(config.SISTER_HISTORY_URL, timeout=30)
+        r.raise_for_status()
+        return [h["title"] for h in r.json() if h.get("title")]
+    except Exception as e:  # noqa: BLE001
+        print(f"[main] couldn't read the sister channel's topics: {e}")
+        return []
+
+
+def _make_audio_and_spec(script: dict, work: Path, offline: bool):
+    t0 = time.time()
+    voice, words, durations = tts.narrate(script["scenes"], work, offline=offline)
+    print(f"[main] voice ({time.time() - t0:.0f}s): {sum(durations):.1f}s, {len(words)} words")
+    audio = str(voice)
+    if config.SOUND_DESIGN:
+        try:
+            from . import sfx
+            sfx_path = sfx.build(build_render_spec(script, words, durations, audio), work / "sfx.wav")
+            audio = str(sfx.mix(voice, sfx_path, work / "mix.wav"))
+        except Exception as e:  # noqa: BLE001 - never lose a video over background sound
+            print(f"[main] sound design skipped: {type(e).__name__}: {e}")
+    return words, durations, audio
+
+
+def _render_final(script, words, durations, audio, work: Path, name: str) -> tuple[Path, dict]:
+    spec = build_render_spec(script, words, durations, audio)
+    spec_path = work / f"{name}_spec.json"
+    spec_path.write_text(json.dumps(spec, ensure_ascii=False))
+    final = config.OUT_DIR / f"{name}.mp4"
+    render(spec_path, final)
+    return final, spec
+
+
+def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[Path | None, dict | None, list[str]]:
+    """Writes, previews, repairs, renders and checks a reel. Returns (video, script, problems).
+    video is None if no attempt passed the quality gate."""
+    t_start = time.time()
+    left = lambda: config.TIME_BUDGET_MIN - (time.time() - t_start) / 60  # noqa: E731
+    feedback: list[str] = []
+    previous = [h["title"] for h in history] + ([] if offline else _sister_titles())
+    for attempt in range(1, (1 if offline else config.MAX_ATTEMPTS) + 1):
+        if attempt > 1 and left() < 40:
+            feedback.append("ran out of time for another attempt")
+            break
+        work = config.OUT_DIR / f"{stamp}-try{attempt}"
+        work.mkdir(parents=True, exist_ok=True)
+        print(f"\n[main] ===== attempt {attempt}/{config.MAX_ATTEMPTS} ({left():.0f} min left) =====")
+
+        # 1. script (fact-check + safety review inside, with earlier failures as feedback)
+        if offline:
+            script = normalize_script(json.loads(json.dumps(SAMPLE_SCRIPT)))
+        else:
+            from .script_gen import write_script
+            try:
+                script = write_script(previous, previous_categories=[h.get("category", "") for h in history],
+                                      feedback=feedback)
+            except Exception as e:  # noqa: BLE001 - e.g. 3 drafts failed fact/safety checks, Gemini down
+                print(f"[main] script writing failed: {e}")
+                feedback.append(f"script writing failed: {str(e)[:150]}")
+                continue
+            if script.get("objects"):
+                from .draw import draw_objects
+                from .spec import prune_undrawn
+                script["drawn"] = draw_objects(script["objects"])
+                prune_undrawn(script, script["drawn"])
+        print(f"[main] script: {script['title']} ({len(script['scenes'])} scenes)")
+
+        # 2. preview stills + repair loop (cheap: seconds per round)
+        if config.QA_ENABLED and not offline:
+            from .autofix import fix_scenes, preview
+            problems = preview(script, work)
+            for _ in range(config.PREVIEW_FIXES):
+                if not problems:
+                    break
+                fix_scenes(script, problems)
+                problems = preview(script, work)
+            if problems:
+                feedback += [f"visual: {p['issue']}" for p in problems][:6]
+                print("[main] preview still has problems after repairs; starting a fresh video")
+                continue
+        (work / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
+
+        # 3. voice + full render + final gate (one repair-and-re-render allowed)
+        words, durations, audio = _make_audio_and_spec(script, work, offline)
+        for rnd in range(2):
+            final, spec = _render_final(script, words, durations, audio, work, f"reel-{stamp}-{attempt}{'abc'[rnd]}")
+            if not config.QA_ENABLED:
+                return final, script, []
+            from .qa import QAError, check_video, technical_checks
+            if offline:
+                bad = technical_checks(final, check_length=False)
+                return (final if not bad else None), script, bad
+            try:
+                report = check_video(final, script, spec, work / f"qa_report_{rnd}.json")
+            except QAError as e:
+                print(f"[qa] the visual review couldn't run: {e}")
+                feedback.append("the AI review was unavailable")
+                break
+            if report["pass"]:
+                return final, script, []
+            print(f"[main] final check failed: {report}")
+            if report["technical"]:
+                if rnd == 0 and left() > 25:  # sound/length problems: re-record the voice once
+                    words, durations, audio = _make_audio_and_spec(script, work, offline)
+                    continue
+                feedback += [f"technical: {p}" for p in report["technical"]]
+                break
+            if rnd == 0 and left() > 25 and fix_scenes(script, report["visual"]):
+                continue  # narration unchanged, so the same voice still fits
+            feedback += [f"visual: {p['issue']}" for p in report["visual"]][:6]
+            break
+    return None, None, feedback
+
+
 def run(upload: bool, offline: bool) -> int:
     import os
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -89,76 +206,37 @@ def run(upload: bool, offline: bool) -> int:
     if scheduled and upload and not offline and (m := _too_soon(load_history())) is not None:
         print(f"[main] a reel was posted {m:.0f} min ago; skipping this late run")
         return 0
-    work = config.OUT_DIR / stamp
-    work.mkdir(parents=True, exist_ok=True)
+    config.OUT_DIR.mkdir(parents=True, exist_ok=True)
     history = load_history()
 
-    t0 = time.time()
+    final, script, problems = make_checked_reel(stamp, history, offline)
     if offline:
-        script = normalize_script(json.loads(json.dumps(SAMPLE_SCRIPT)))
-    else:
-        from .script_gen import write_script  # includes fact-check + safety review
-        script = write_script([h["title"] for h in history],
-                              previous_categories=[h.get("category", "") for h in history])
-    if not offline and script.get("objects"):
-        from .draw import draw_objects
-        from .spec import prune_undrawn
-        t1 = time.time()
-        script["drawn"] = draw_objects(script["objects"])
-        prune_undrawn(script, script["drawn"])
-        print(f"[main] drew objects ({time.time() - t1:.0f}s)")
-    (work / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
-    print(f"[main] script ({time.time() - t0:.0f}s): {script['title']} ({len(script['scenes'])} scenes)")
+        print(f"[main] offline test: {'ok' if final else 'FAILED ' + str(problems)}")
+        return 0 if final else 1
+    if not final:
+        # Skipped slot: recorded in history (the owner is told by Claude's check-in), no failed run / email.
+        save_history(history + [{"date": stamp, "title": "(skipped)", "media_id": None, "qa": "fail",
+                                 "problems": problems[-10:]}])
+        print(f"[main] no attempt passed the quality gate; skipping this slot. Problems: {problems}")
+        return 0
 
-    t0 = time.time()
-    voice, words, durations = tts.narrate(script["scenes"], work, offline=offline)
-    print(f"[main] voice ({time.time() - t0:.0f}s): {sum(durations):.1f}s, {len(words)} words")
-
-    spec = build_render_spec(script, words, durations, str(voice))
-    if config.SOUND_DESIGN:
-        try:
-            from . import sfx
-            t0 = time.time()
-            sfx_path = sfx.build(spec, work / "sfx.wav")
-            spec["audio"] = str(sfx.mix(voice, sfx_path, work / "mix.wav"))
-            print(f"[main] sound design ({time.time() - t0:.0f}s)")
-        except Exception as e:  # noqa: BLE001 - never lose a video over background sound
-            print(f"[main] sound design skipped: {type(e).__name__}: {e}")
-    spec_path = work / "render_spec.json"
-    spec_path.write_text(json.dumps(spec, ensure_ascii=False))
-    final = config.OUT_DIR / f"reel-{stamp}.mp4"
-    render(spec_path, final)
-    print(f"[main] video: {final}")
-
-    entry = {"date": stamp, "title": script["title"], "category": script.get("category", ""), "media_id": None}
-
-    # Quality gate: technical + AI visual review. A reel that fails is never posted.
-    if config.QA_ENABLED:
-        from .qa import QAError, check_video, technical_checks
-        try:
-            report = check_video(final, script, work / "qa_report.json") if not offline \
-                else {"pass": not technical_checks(final, check_length=False)}  # offline sample is short
-        except QAError as e:
-            report = {"pass": False, "error": str(e)}
-            print(f"[qa] couldn't run the visual review, so not posting: {e}")
-        entry["qa"] = "pass" if report["pass"] else "fail"
-        if not report["pass"]:
-            if not offline:
-                save_history(history + [entry])
-            print("[main] quality gate FAILED: reel kept as a run artifact, not posted")
-            return 1
-
-    if upload and not offline and scheduled and (m := _too_soon(_latest_remote_history())) is not None:
+    print(f"[main] video passed every check: {final}")
+    entry = {"date": stamp, "title": script["title"], "category": script.get("category", ""),
+             "media_id": None, "qa": "pass"}
+    if upload and scheduled and (m := _too_soon(_latest_remote_history())) is not None:
         print(f"[main] another run posted {m:.0f} min ago; not posting this late duplicate")
         upload = False
         entry["skipped_duplicate"] = True
-    if upload and not offline:
+    if upload:
         from .instagram import upload as ig_upload
-        res = ig_upload(final, script)
-        entry["media_id"], entry["permalink"] = res["media_id"], res.get("permalink", "")
-        print(f"[main] posted to Instagram: {entry['permalink'] or entry['media_id']}")
-    if not offline:
-        save_history(history + [entry])
+        try:
+            res = ig_upload(final, script)
+            entry["media_id"], entry["permalink"] = res["media_id"], res.get("permalink", "")
+            print(f"[main] posted to Instagram: {entry['permalink'] or entry['media_id']}")
+        except Exception as e:  # noqa: BLE001 - recorded for the check-in instead of a failed run
+            entry["post_error"] = f"{type(e).__name__}: {str(e)[:300]}"
+            print(f"[main] posting to Instagram FAILED: {entry['post_error']}")
+    save_history(history + [entry])
     return 0
 
 

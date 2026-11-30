@@ -15,6 +15,8 @@ const spec = JSON.parse(readFileSync(specPath, "utf8"));
 const fps = spec.fps || 30;
 const total = Math.ceil(spec.duration * fps);
 const stillAt = rest[0] === "--still" ? parseFloat(rest[1]) : null;
+// --preview: outPath is a folder; renders one still per time in spec.preview_times + a layout audit
+const preview = rest[0] === "--preview";
 
 const launch = {};
 if (process.env.CHROMIUM_PATH) launch.executablePath = process.env.CHROMIUM_PATH;
@@ -23,6 +25,20 @@ const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, de
 page.on("pageerror", (e) => console.error("[render] page error:", e.message));
 await page.goto(pathToFileURL(path.join(here, "index.html")).href);
 await page.evaluate(async (s) => { window.setup(s); await document.fonts.ready; }, spec);
+
+if (preview) {
+  const { mkdirSync, writeFileSync } = await import("fs");
+  mkdirSync(outPath, { recursive: true });
+  const audit = [];
+  for (const [i, t] of (spec.preview_times || []).entries()) {
+    await page.evaluate((tt) => window.renderAt(tt), t);
+    await page.screenshot({ path: path.join(outPath, `still-${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 80, scale: "css" });
+    audit.push(await page.evaluate(() => window.audit()));
+  }
+  writeFileSync(path.join(outPath, "audit.json"), JSON.stringify(audit));
+  await browser.close();
+  process.exit(0);
+}
 
 if (stillAt !== null) {
   await page.evaluate((t) => window.renderAt(t), stillAt);

@@ -6,7 +6,7 @@ from reelbot.spec import normalize_script, prompt_catalog
 from reelbot import config
 
 # prompts must format without KeyError (literal braces must be doubled)
-WRITER_PROMPT.format(category="x", previous="- a", catalog=prompt_catalog(), schema=SCHEMA_HINT)
+WRITER_PROMPT.format(category="x", previous="- a", feedback="", catalog=prompt_catalog(), schema=SCHEMA_HINT)
 CHECK_PROMPT.format(title="t", narration="0: a", claims="[]")
 
 # visuals -> lines flattening keeps the visual on screen
@@ -53,3 +53,20 @@ assert "#sciencefun" in cap and cap.count("#space") == 1
 from reelbot.spec import build_render_spec  # noqa: E402
 assert build_render_spec(s, [], [1.0, 1.0], "a.wav")["brand"] == config.BRAND_NAME
 print("checks ok:", json.dumps({"scenes": len(s["scenes"]), "brand": config.BRAND_NAME}))
+
+# autofix applies a repair without touching narration, and drops broken drawn objects
+import reelbot.script_gen as _sg  # noqa: E402
+from reelbot.autofix import fix_scenes, FIX_PROMPT  # noqa: E402
+FIX_PROMPT.format(problems="-", scenes="-", catalog="-", objects="-")
+fx = normalize_script({"title": "T", "objects": {"blob": "a blob"}, "scenes": [
+    {"narration": "One two three.", "card": {"type": "headline", "title": "WAY TOO LONG HEADLINE"}, "props": [{"name": "blob"}]},
+    {"narration": "Four five six.", "popup": {"text": "Wow"}}]})
+fx["drawn"] = {"blob": "<g><rect/></g>"}
+_orig = _sg._gemini
+_sg._gemini = lambda *a, **k: {"scenes": [{"index": 0, "scene": {"narration": "CHANGED", "card": {"type": "headline", "title": "SHORT"}}}],
+                               "remove_objects": ["blob"]}
+assert fix_scenes(fx, [{"scene": 0, "issue": "card text cut off"}])
+_sg._gemini = _orig
+assert fx["scenes"][0]["narration"] == "One two three." and fx["scenes"][0]["card"]["title"] == "SHORT", fx["scenes"][0]
+assert "blob" not in fx["drawn"] and all(p["name"] != "blob" for sc in fx["scenes"] for p in sc["props"])
+print("autofix ok")

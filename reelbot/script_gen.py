@@ -65,16 +65,19 @@ a friendly cartoon guy in a yellow hoodie and glasses. The channel's idea: DUMB 
 Visuals are 2D animation built from a fixed library.
 
 Theme for this video: {category}
-Do NOT repeat or closely resemble any of these previous videos:
+Do NOT repeat or closely resemble any of these previous videos (ours, and our serious sister channel's):
 {previous}
-
+{feedback}
 1) PICK A GLORIOUSLY DUMB QUESTION (most important):
 - A silly, absurd question that sounds stupid at first, makes people laugh or say "wait... what WOULD happen?",
   but has a surprising, REAL scientific answer. Examples:
   "What if you sneezed in space?", "Could you survive eating only pizza?", "What if everyone on Earth jumped at once?",
   "Could 100 humans beat a gorilla?", "What if your dog was the size of a house?", "What if it rained soup?",
   "Could you dig a hole through the Earth and jump in?", "What if you never cut your hair... for 500 years?",
-  "What would happen if you swallowed a fly?", "Could a penguin survive in the desert?".
+  "What would happen if you swallowed a fly?", "Could a penguin survive in the desert?",
+  "What if your cat could talk but only to lie?", "Could you fill the Moon with ketchup?".
+- It must be SILLIER than a normal explainer: our sister channel already does the serious, meaningful questions.
+  If the question could be the title of a school documentary, it's not silly enough; pick a more ridiculous one.
 - It must be harmless to wonder about. NEVER pick a question whose answer could inspire a dangerous copycat stunt
   (eating non-food, chemicals, challenges, breath holding, fire, electricity, medicine) or one that mocks any group of people.
 - Tone: playful, witty, a bit absurd, never mean. The science must be real and the payoff satisfying.
@@ -283,15 +286,18 @@ def screen_text(sc: dict) -> str:
 
 
 def write_script(previous_titles: list[str], category: str | None = None,
-                 previous_categories: list[str] | None = None) -> dict:
+                 previous_categories: list[str] | None = None, feedback: list[str] | None = None) -> dict:
     if not category:
         recent = [c for c in (previous_categories or [])][-4:]
         fresh = [c for c in config.CATEGORIES if c not in recent] or config.CATEGORIES
         category = random.choice(fresh)
-    previous = "\n".join(f"- {t}" for t in previous_titles[-80:]) or "- (none yet)"
+    previous = "\n".join(f"- {t}" for t in previous_titles[-150:]) or "- (none yet)"
+    feedback = list(feedback or [])
     for attempt in range(3):
+        fb = ("\nEARLIER ATTEMPTS FAILED QUALITY CHECKS. Avoid these problems this time:\n"
+              + "\n".join(f"- {f}" for f in feedback[-12:]) + "\n") if feedback else ""
         draft = _validate(_gemini(WRITER_PROMPT.format(
-            category=category, previous=previous, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0))
+            category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0))
         n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
         if not (110 <= n_words <= 200) and attempt < 2:
             print(f"[script] draft {attempt + 1} is {n_words} words (target 130-170), rewriting")
@@ -301,6 +307,7 @@ def write_script(previous_titles: list[str], category: str | None = None,
                                              claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
         if not review.get("pass", False):
             print(f"[script] fact-check rejected draft {attempt + 1}: {draft['title']}")
+            feedback.append(f"fact-check rejected '{draft['title']}': its core premise was false or misleading")
             continue
         for fx in review.get("fixes") or []:
             try:
@@ -334,6 +341,7 @@ def write_script(previous_titles: list[str], category: str | None = None,
             risks = script_safety(draft)
             if risks:
                 print(f"[script] safety review rejected draft {attempt + 1} ({draft['title']}): {risks}")
+                feedback += [f"safety: {r}" for r in risks]
                 continue
             print("[script] safety review: pass")
         draft["category"] = category

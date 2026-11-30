@@ -432,4 +432,39 @@
       if (tt) tt.style.textShadow = `0 0 ${(22 + 8 * Math.sin(t * 2.4)).toFixed(1)}px rgba(246,201,107,.85), 0 0 60px rgba(246,201,107,.4)`;
     }
   };
+  // Layout audit (used by the preview check): finds text that is cut off, off-screen, overlapping or broken.
+  window.audit = function () {
+    const issues = [], W = 1080, H = 1920, M = 6;
+    const visible = (el) => {
+      if (!el || !el.textContent.trim()) return false;
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return false;
+      }
+      return true;
+    };
+    const boxes = {};
+    for (const name of ["label", "card", "popup", "caption"]) {
+      const el = $(name);
+      if (!visible(el)) continue;
+      const txt = el.textContent;
+      if (/\bundefined\b|\bNaN\b|\[object|\{\{|\bnull\b/i.test(txt)) issues.push(`${name} shows broken text "${txt.trim().slice(0, 40)}"`);
+      const r = el.getBoundingClientRect();
+      boxes[name] = r;
+      const leaves = [el, ...el.querySelectorAll("*")].filter((e) => visible(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+      for (const e of leaves) {
+        const b = e.getBoundingClientRect(), t = e.textContent.trim().slice(0, 30);
+        if (b.left < M || b.right > W - M || b.top < M || b.bottom > H - M) issues.push(`${name} text "${t}" goes off the screen edge`);
+        else if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== "visible") issues.push(`${name} text "${t}" is cut off (too long)`);
+      }
+    }
+    const ov = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    const names = Object.keys(boxes);
+    for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+      const a = boxes[names[i]], b = boxes[names[j]];
+      const small = Math.min(a.width * a.height, b.width * b.height);
+      if (small > 0 && ov(a, b) / small > 0.15) issues.push(`${names[i]} and ${names[j]} text overlap`);
+    }
+    return [...new Set(issues)];
+  };
 })();

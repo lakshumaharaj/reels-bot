@@ -1,0 +1,96 @@
+"""Catch problems early and repair them, so the final quality gate passes first time.
+
+preview(): renders ONE still per scene (seconds, not minutes) plus a layout audit from the browser
+           (text cut off / off-screen / overlapping / broken), then an AI visual review of the stills.
+fix_scenes(): sends the exact problems back to Gemini, which rewrites ONLY the broken parts of those scenes
+           (shorter card text, different prop, simpler shot...). Narration is never changed here, so the
+           recorded voice still matches. Broken drawn objects are dropped and replaced by library props.
+The checks themselves are never relaxed: the video is fixed, not the checker.
+"""
+import json
+import subprocess
+from pathlib import Path
+
+from . import config
+from .spec import build_render_spec, normalize_script, prompt_catalog, prune_undrawn
+
+FIX_PROMPT = """You fix scenes of an animated vertical video so they pass a strict visual quality check.
+Change ONLY what is needed to fix each listed problem. Never change "narration" or "emotion".
+Typical fixes: shorten card/label/popup text (headline max ~16 chars, label max ~14), remove a popup that
+overlaps a card, use a library prop instead of a broken drawn object, use fewer props, pick a simpler card type,
+or switch a cluttered shot to a close-up. Only use values from the catalog. Never use emoji.
+
+Problems found:
+{problems}
+
+Scenes with problems (index: JSON):
+{scenes}
+
+Drawn objects that may be removed if they look broken: {objects}
+
+Catalog:
+{catalog}
+
+Return ONLY JSON:
+{{"scenes": [{{"index": 0, "scene": {{...the full fixed scene, same keys as given...}}}}],
+  "remove_objects": ["names of drawn objects that look broken"]}}"""
+
+
+def _est_durations(script: dict) -> list[float]:
+    return [max(1.6, len(sc["narration"].split()) / 2.6 + 0.35) for sc in script["scenes"]]
+
+
+def preview(script: dict, workdir: Path, durations: list[float] | None = None) -> list[dict]:
+    """Returns problems [{"scene": i, "issue": str}] (empty = looks clean)."""
+    spec = build_render_spec(script, [], durations or _est_durations(script), "")
+    # mid-scene stills, plus one just before the end (wordmark)
+    times = [round((sc["start"] + sc["end"]) / 2, 3) for sc in spec["scenes"]]
+    spec["preview_times"] = times
+    out = workdir / "preview"
+    spec_path = workdir / "preview_spec.json"
+    spec_path.write_text(json.dumps(spec, ensure_ascii=False))
+    subprocess.run(["node", str(config.ROOT / "renderer" / "render.mjs"), str(spec_path), str(out), "--preview"],
+                   check=True, timeout=600)
+    audit = json.loads((out / "audit.json").read_text())
+    problems = [{"scene": i, "issue": msg} for i, msgs in enumerate(audit) for msg in msgs]
+    from .qa import review_images
+    stills = [(out / f"still-{i:02d}.jpg").read_bytes() for i in range(len(times))]
+    for p in review_images(stills, script, final=False):
+        problems.append({"scene": p["frame"] if 0 <= p["frame"] < len(times) else -1, "issue": p["issue"]})
+    print(f"[preview] {len(problems)} problem(s): {json.dumps(problems, ensure_ascii=False)[:500]}")
+    return problems
+
+
+def fix_scenes(script: dict, problems: list[dict]) -> bool:
+    """Patches the script in place. Returns True if anything was changed."""
+    from .script_gen import _gemini
+    idx = sorted({p["scene"] for p in problems if 0 <= p.get("scene", -1) < len(script["scenes"])})
+    if not idx:  # problem not tied to a scene: let the AI look at all of them
+        idx = list(range(len(script["scenes"])))
+    scenes = "\n".join(f"{i}: {json.dumps(script['scenes'][i], ensure_ascii=False)}" for i in idx)
+    plist = "\n".join(f"- scene {p.get('scene', '?')}: {p['issue']}" for p in problems)
+    res = _gemini(FIX_PROMPT.format(problems=plist, scenes=scenes, catalog=prompt_catalog(),
+                                    objects=", ".join(script.get("drawn", {})) or "(none)"), 0.3)
+    changed = False
+    for item in res.get("scenes") or []:
+        try:
+            i, new = int(item["index"]), dict(item["scene"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 0 <= i < len(script["scenes"]):
+            old = script["scenes"][i]
+            new["narration"], new["emotion"] = old["narration"], old.get("emotion", "calm")
+            script["scenes"][i] = new
+            changed = True
+    drop = [o for o in (res.get("remove_objects") or []) if o in script.get("drawn", {})]
+    for o in drop:
+        script["drawn"].pop(o, None)
+        changed = True
+    # re-validate everything against the catalog (same rules as a fresh script)
+    drawn = script.get("drawn", {})
+    script.pop("visuals", None)
+    normalize_script(script)
+    script["drawn"] = drawn
+    prune_undrawn(script, drawn)
+    print(f"[autofix] fixed scenes {idx}, dropped objects {drop}" if changed else "[autofix] nothing changed")
+    return changed
