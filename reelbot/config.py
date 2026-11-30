@@ -50,7 +50,7 @@ BRAND_NAME = env("BRAND_NAME", "SYNAPTIC WHAT IF?")  # shown as the glowing word
 IG_USER_ID = env("IG_USER_ID")            # numeric Instagram professional account id
 IG_ACCESS_TOKEN = env("IG_ACCESS_TOKEN")  # long-lived token with content-publish permission
 IG_API = env("IG_API", "graph.facebook.com")  # graph.facebook.com (Facebook Login) or graph.instagram.com (Instagram Login)
-IG_API_VERSION = env("IG_API_VERSION", "v25.0")
+IG_API_VERSION = env("IG_API_VERSION", "v27.0")
 IG_SHARE_TO_FEED = env("IG_SHARE_TO_FEED", "1") == "1"
 # Minimum minutes between two posts. Slots are 4 hours apart, so a late scheduled run that would land
 # within this gap of the previous post skips itself instead of double-posting.
