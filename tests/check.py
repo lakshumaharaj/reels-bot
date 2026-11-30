@@ -72,3 +72,12 @@ _sg._gemini = _orig
 assert fx["scenes"][0]["narration"] == "One two three." and fx["scenes"][0]["card"]["title"] == "SHORT", fx["scenes"][0]
 assert "blob" not in fx["drawn"] and all(p["name"] != "blob" for sc in fx["scenes"] for p in sc["props"])
 print("autofix ok")
+
+# backup AI: Gemini-style parts convert to OpenAI-style messages
+from reelbot.llm_fallback import _messages, _size  # noqa: E402
+m, v = _messages([{"text": "hi"}])
+assert m[0]["content"] == "hi" and not v
+m, v = _messages([{"text": "look"}, {"inline_data": {"mime_type": "image/jpeg", "data": "QUJD"}}])
+assert v and m[0]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+assert _size("llama-3.3-70b-versatile") == 70.0
+print("fallback ok")

@@ -246,7 +246,10 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     if _fast_model in order:
         order = [_fast_model] + [m for m in order if m != _fast_model]
     last_err, t_all = None, time.time()
-    for rnd, model in enumerate(order + ["__pause__"] + order):
+    from . import llm_fallback
+    # with a backup AI set up, don't wait for Gemini's limits to reset: go round once, then switch
+    rounds = order if llm_fallback.available() else order + ["__pause__"] + order
+    for model in rounds:
         if model == "__pause__":  # every model was busy: wait for the per-minute limits to reset, then go round once more
             print(f"[{tag}] all models busy; waiting 65s")
             time.sleep(65)
@@ -294,6 +297,11 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
                 continue
             _fast_model = model
             print(f"[{tag}] {model} answered in {time.time() - t0:.0f}s (total {time.time() - t_all:.0f}s)")
+            return out
+    if llm_fallback.available():
+        print(f"[{tag}] Gemini unavailable ({last_err}); switching to the free backup AI")
+        out = llm_fallback.call(parts, temperature, tag=tag)
+        if out is not None:
             return out
     raise ScriptError(f"Gemini failed after {time.time() - t_all:.0f}s: {last_err}")
 

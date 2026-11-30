@@ -1,0 +1,116 @@
+"""Free backup AI for when Gemini's free limits run out.
+
+Tries, in order, every provider whose key is set (both have free tiers, OpenAI-style APIs):
+  GROQ_API_KEY        console.groq.com           (fast open models)
+  OPENROUTER_API_KEY  openrouter.ai              (only models priced at $0, the ":free" ones)
+Models are discovered from each provider's model list, so retired models never break the bot.
+Image checks (visual review) only go to models that accept images.
+"""
+import os
+import re
+import time
+
+import requests
+
+PROVIDERS = [
+    {"name": "groq", "key": "GROQ_API_KEY", "base": "https://api.groq.com/openai/v1"},
+    {"name": "openrouter", "key": "OPENROUTER_API_KEY", "base": "https://openrouter.ai/api/v1"},
+]
+_SKIP = ("whisper", "tts", "guard", "embed", "moderation", "audio", "transcribe", "orpheus", "playai", "compound")
+_VISION_HINTS = ("vision", "scout", "maverick", "-vl", "vl-", "llava", "pixtral", "gemma-3", "omni")
+_cache: dict[str, list[tuple[str, bool]]] = {}
+
+
+def available() -> bool:
+    return any(os.environ.get(p["key"], "").strip() for p in PROVIDERS)
+
+
+def _size(mid: str) -> float:
+    m = re.findall(r"(\d+(?:\.\d+)?)b\b", mid.lower())
+    return max(float(x) for x in m) if m else 0.0
+
+
+def _models(p: dict, key: str) -> list[tuple[str, bool]]:
+    """[(model_id, accepts_images)], best first."""
+    if p["name"] in _cache:
+        return _cache[p["name"]]
+    out: list[tuple[str, bool, float]] = []
+    try:
+        r = requests.get(f"{p['base']}/models", headers={"Authorization": f"Bearer {key}"}, timeout=30)
+        r.raise_for_status()
+        for m in r.json().get("data", []):
+            mid = m.get("id", "")
+            if not mid or any(s in mid.lower() for s in _SKIP):
+                continue
+            if p["name"] == "openrouter":
+                pr = m.get("pricing") or {}
+                if str(pr.get("prompt", "1")) not in ("0", "0.0") or str(pr.get("completion", "1")) not in ("0", "0.0"):
+                    continue  # never use a paid model
+                vision = "image" in ((m.get("architecture") or {}).get("input_modalities") or [])
+                score = float(m.get("context_length") or 0) / 1e6 + _size(mid)
+            else:
+                if m.get("active") is False:
+                    continue
+                vision = any(h in mid.lower() for h in _VISION_HINTS)
+                score = _size(mid) + float(m.get("context_window") or 0) / 1e6
+            out.append((mid, vision, score))
+    except Exception as e:  # noqa: BLE001
+        print(f"[fallback] {p['name']}: couldn't list models: {e}")
+    out.sort(key=lambda x: x[2], reverse=True)
+    _cache[p["name"]] = [(a, b) for a, b, _ in out]
+    print(f"[fallback] {p['name']} models: {[a for a, _ in _cache[p['name']][:5]]}")
+    return _cache[p["name"]]
+
+
+def _messages(parts: list[dict]) -> tuple[list[dict], bool]:
+    content, has_image = [], False
+    for part in parts:
+        if "text" in part:
+            content.append({"type": "text", "text": part["text"]})
+        elif "inline_data" in part:
+            d = part["inline_data"]
+            content.append({"type": "image_url", "image_url": {"url": f"data:{d['mime_type']};base64,{d['data']}"}})
+            has_image = True
+    if not has_image:  # plain string is the most widely supported form
+        return [{"role": "user", "content": "\n".join(c["text"] for c in content)}], False
+    return [{"role": "user", "content": content}], True
+
+
+def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict | None:
+    """Same contract as Gemini: returns parsed JSON, or None if no backup could answer."""
+    from .script_gen import _parse_json
+    messages, needs_vision = _messages(parts)
+    messages[0]["content"] = messages[0]["content"] if needs_vision else \
+        messages[0]["content"] + "\n\nReply with ONE valid JSON object only."
+    for p in PROVIDERS:
+        key = os.environ.get(p["key"], "").strip()
+        if not key:
+            continue
+        cands = [m for m, vision in _models(p, key) if vision or not needs_vision][:4]
+        for model in cands:
+            body = {"model": model, "messages": messages, "temperature": temperature,
+                    "response_format": {"type": "json_object"}}
+            for attempt in range(2):
+                t0 = time.time()
+                try:
+                    r = requests.post(f"{p['base']}/chat/completions", json=body, timeout=240,
+                                      headers={"Authorization": f"Bearer {key}"})
+                except requests.RequestException as e:
+                    print(f"[{tag}] {p['name']}/{model}: {type(e).__name__}")
+                    break
+                if r.status_code == 400 and "response_format" in body:
+                    body.pop("response_format")  # model doesn't support JSON mode: ask again without it
+                    continue
+                if r.status_code != 200:
+                    print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code}")
+                    break
+                try:
+                    text = r.json()["choices"][0]["message"]["content"] or ""
+                    text = text[text.find("{"): text.rfind("}") + 1]
+                    out = _parse_json(text)
+                except (KeyError, IndexError, ValueError) as e:
+                    print(f"[{tag}] {p['name']}/{model}: bad answer ({type(e).__name__})")
+                    break
+                print(f"[{tag}] backup AI {p['name']}/{model} answered in {time.time() - t0:.0f}s")
+                return out
+    return None

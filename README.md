@@ -32,6 +32,13 @@ aistudio.google.com → *Get API key*. Use a key from a **different Google Cloud
 free-tier limits are per project, and 6 + 6 videos a day (plus repairs) on one key will run out of free voice quota.
 Repo → **Settings → Secrets and variables → Actions → New repository secret**: `GEMINI_API_KEY`.
 
+### 1b. Free backup AI (optional, recommended)
+When Gemini's free limits run out, the bot switches to these free services instead of skipping the slot.
+Add either or both as secrets:
+- `GROQ_API_KEY`: console.groq.com → API Keys → Create
+- `OPENROUTER_API_KEY`: openrouter.ai → Keys → Create (the bot only uses models priced at $0)
+The voice falls back to Kokoro (free, built in).
+
 ### 2. Instagram
 1. Instagram app → switch the account to a **Professional** account (Creator or Business).
 2. Link it to a **Facebook Page** (an empty Page is fine).
