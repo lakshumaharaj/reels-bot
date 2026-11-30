@@ -174,10 +174,16 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             if offline:
                 bad = technical_checks(final, check_length=False)
                 return (final if not bad else None), script, bad
-            try:
-                report = check_video(final, script, spec, work / f"qa_report_{rnd}.json")
-            except QAError as e:
-                print(f"[qa] the visual review couldn't run: {e}")
+            report = None
+            for tries in range(2):  # a busy AI shouldn't throw away a finished video: wait and ask again once
+                try:
+                    report = check_video(final, script, spec, work / f"qa_report_{rnd}.json")
+                    break
+                except QAError as e:
+                    print(f"[qa] the visual review couldn't run ({e}); {'retrying in 60s' if tries == 0 else 'giving up'}")
+                    if tries == 0:
+                        time.sleep(60)
+            if report is None:
                 feedback.append("the AI review was unavailable")
                 break
             if report["pass"]:

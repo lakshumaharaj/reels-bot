@@ -209,48 +209,73 @@ def _models() -> list[str]:
     return _models_cache
 
 
-def _gemini(prompt: str, temperature: float) -> dict:
+_fast_model: str | None = None  # the model that answered last time: tried first on the next call
+
+
+def _thinking(model: str) -> dict:
+    """Keep 'thinking' short: these are quick, structured tasks, and long thinking made every call take minutes."""
+    if re.search(r"gemini-(3|[4-9])", model):
+        return {"thinkingLevel": "low"}
+    if "2.5" in model:
+        return {"thinkingBudget": 1024}
+    return {}
+
+
+def call_gemini(parts: list[dict], temperature: float, timeout: int = 180, tag: str = "gemini") -> dict:
+    """One JSON request to Gemini, shared by every step. Logs each wait, so slow runs are easy to diagnose."""
+    global _fast_model
     if not config.GEMINI_API_KEY:
         raise ScriptError("GEMINI_API_KEY is not set (get a free key at aistudio.google.com).")
-    last_err = None
-    for model in _models()[:6]:
+    order = _models()[:6]
+    if _fast_model in order:
+        order = [_fast_model] + [m for m in order if m != _fast_model]
+    last_err, t_all = None, time.time()
+    for model in order:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        body = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"},
-        }
+        gen = {"temperature": temperature, "responseMimeType": "application/json"}
+        if _thinking(model):
+            gen["thinkingConfig"] = _thinking(model)
         for attempt in range(3):
+            body = {"contents": [{"role": "user", "parts": parts}], "generationConfig": gen}
+            t0 = time.time()
             try:
-                r = requests.post(url, json=body, timeout=90,
-                                  headers={"x-goog-api-key": config.GEMINI_API_KEY})
+                r = requests.post(url, json=body, timeout=timeout, headers={"x-goog-api-key": config.GEMINI_API_KEY})
             except requests.RequestException as e:
-                last_err = e
-                time.sleep(5 * (attempt + 1))
+                last_err = ScriptError(f"{model}: {type(e).__name__} after {time.time() - t0:.0f}s")
+                print(f"[{tag}] {last_err}")
+                if isinstance(e, requests.Timeout):
+                    break  # this model is too slow right now: try the next one instead of waiting again
+                time.sleep(5)
                 continue
-            if r.status_code in (403, 404) or (r.status_code == 400 and "not supported" in r.text):
-                # model retired / not on free tier -> try the next one
-                last_err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:200]}")
-                print(f"[script] skipping {last_err}")
-                break
+            if r.status_code == 400 and "thinking" in r.text.lower() and "thinkingConfig" in gen:
+                gen.pop("thinkingConfig")  # this model doesn't accept the setting: ask again without it
+                continue
             if r.status_code == 400 and "API key" in r.text:
                 raise ScriptError(f"Gemini rejected the API key: {r.text[:300]}")
-            if r.status_code == 429 and "limit: 0" in r.text:  # not available on free tier
-                last_err = ScriptError(f"{model}: no free quota")
-                print(f"[script] skipping {last_err}")
+            if r.status_code in (400, 403, 404) or (r.status_code == 429 and "limit: 0" in r.text):
+                last_err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:160]}")
+                print(f"[{tag}] skipping {last_err}")
                 break
             if r.status_code in (429, 500, 502, 503, 504):
-                last_err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:200]}")
-                time.sleep(10 * (attempt + 1))
+                wait = 15 * (attempt + 1)
+                last_err = ScriptError(f"{model}: HTTP {r.status_code}")
+                print(f"[{tag}] {last_err}, waiting {wait}s")
+                time.sleep(wait)
                 continue
-            if r.status_code != 200:
-                raise ScriptError(f"{model}: HTTP {r.status_code} {r.text[:500]}")
             try:
-                text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-                return _parse_json(text)
+                out = _parse_json(r.json()["candidates"][0]["content"]["parts"][0]["text"])
             except (KeyError, IndexError, ValueError) as e:
-                last_err = ScriptError(f"{model}: bad response {e}: {r.text[:300]}")
+                last_err = ScriptError(f"{model}: bad response {e}")
+                print(f"[{tag}] {last_err}")
                 continue
-    raise ScriptError(f"Gemini failed: {last_err}")
+            _fast_model = model
+            print(f"[{tag}] {model} answered in {time.time() - t0:.0f}s (total {time.time() - t_all:.0f}s)")
+            return out
+    raise ScriptError(f"Gemini failed after {time.time() - t_all:.0f}s: {last_err}")
+
+
+def _gemini(prompt: str, temperature: float, tag: str = "script") -> dict:
+    return call_gemini([{"text": prompt}], temperature, tag=tag)
 
 
 def _parse_json(text: str) -> dict:
@@ -299,7 +324,7 @@ def write_script(previous_titles: list[str], category: str | None = None,
         draft = _validate(_gemini(WRITER_PROMPT.format(
             category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0))
         n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
-        if not (110 <= n_words <= 200) and attempt < 2:
+        if not (125 <= n_words <= 190) and attempt < 2:
             print(f"[script] draft {attempt + 1} is {n_words} words (target 130-170), rewriting")
             continue
         narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))

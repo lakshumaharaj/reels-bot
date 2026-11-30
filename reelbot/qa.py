@@ -14,10 +14,7 @@ import json
 import re
 import subprocess
 import tempfile
-import time
 from pathlib import Path
-
-import requests
 
 from . import config
 
@@ -64,33 +61,11 @@ Return ONLY JSON: {{"pass": true, "problems": [{{"frame": 1, "issue": "short des
 
 # ---------------------------------------------------------------- Gemini helpers
 def _gemini_parts(parts: list[dict], temperature: float = 0.1) -> dict:
-    from .script_gen import _models, _parse_json  # reuse the writer's model discovery
-    if not config.GEMINI_API_KEY:
-        raise QAError("GEMINI_API_KEY is not set")
-    last = None
-    for model in _models()[:5]:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        body = {"contents": [{"role": "user", "parts": parts}],
-                "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
-        for attempt in range(3):
-            try:
-                r = requests.post(url, json=body, timeout=120, headers={"x-goog-api-key": config.GEMINI_API_KEY})
-            except requests.RequestException as e:
-                last = e
-                time.sleep(5 * (attempt + 1))
-                continue
-            if r.status_code in (400, 403, 404) or (r.status_code == 429 and "limit: 0" in r.text):
-                last = QAError(f"{model}: HTTP {r.status_code} {r.text[:200]}")
-                break
-            if r.status_code in (429, 500, 502, 503, 504):
-                last = QAError(f"{model}: HTTP {r.status_code}")
-                time.sleep(10 * (attempt + 1))
-                continue
-            try:
-                return _parse_json(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-            except (KeyError, IndexError, ValueError) as e:
-                last = QAError(f"{model}: bad response {e}")
-    raise QAError(f"AI review unavailable: {last}")
+    from .script_gen import ScriptError, call_gemini
+    try:
+        return call_gemini(parts, temperature, timeout=300, tag="qa")  # images take longer to read
+    except ScriptError as e:
+        raise QAError(f"AI review unavailable: {e}") from e
 
 
 # ---------------------------------------------------------------- 1. script safety
