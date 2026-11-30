@@ -76,7 +76,7 @@ MUSIC_VOLUME = float(env("MUSIC_VOLUME", "0.12"))
 
 # Absurd / "dumb" questions, always answered with real science. Rotated so topics don't cluster.
 CATEGORIES = [
-    "ridiculous food questions (what if you ate..., could you survive on only...)",
+    "ridiculous food questions (what if a food was giant / alive / rained from the sky...)",
     "absurd body questions (what if you never..., could a human...)",
     "silly animal matchups and animal 'what ifs' (could a... beat a..., what if cats were...)",
     "dumb space questions (what if you sneezed / farted / sat on... in space)",

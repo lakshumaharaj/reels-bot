@@ -121,6 +121,7 @@ jobs:
       - name: Publish preview to 'demos' branch
         if: success() && inputs.publish_demo
         run: |
+          ls output/*.mp4 >/dev/null 2>&1 || { echo 'no video this run'; exit 0; }
           mkdir -p /tmp/demo && cp output/*.mp4 output/voice-samples/*.mp3 /tmp/demo/ 2>/dev/null || true
           cp output/*/script.json /tmp/demo/ 2>/dev/null || true
           cd /tmp/demo && git init -q -b demos && git add -A

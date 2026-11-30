@@ -8,6 +8,8 @@ from reelbot import config
 # prompts must format without KeyError (literal braces must be doubled)
 WRITER_PROMPT.format(category="x", previous="- a", feedback="", catalog=prompt_catalog(), schema=SCHEMA_HINT)
 CHECK_PROMPT.format(title="t", narration="0: a", claims="[]")
+from reelbot.script_gen import LENGTH_PROMPT  # noqa: E402
+LENGTH_PROMPT.format(n=1, script="{}", catalog="x")
 
 # visuals -> lines flattening keeps the visual on screen
 s = normalize_script({"title": "T", "visuals": [

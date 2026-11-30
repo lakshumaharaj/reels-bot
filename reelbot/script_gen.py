@@ -71,13 +71,14 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
 1) PICK A GLORIOUSLY DUMB QUESTION (most important):
 - A silly, absurd question that sounds stupid at first, makes people laugh or say "wait... what WOULD happen?",
   but has a surprising, REAL scientific answer. Examples:
-  "What if you sneezed in space?", "Could you survive eating only pizza?", "What if everyone on Earth jumped at once?",
+  "What if you sneezed in space?", "Could you fill the ocean with soda?", "What if everyone on Earth jumped at once?",
   "Could 100 humans beat a gorilla?", "What if your dog was the size of a house?", "What if it rained soup?",
   "Could you dig a hole through the Earth and jump in?", "What if you never cut your hair... for 500 years?",
   "What would happen if you swallowed a fly?", "Could a penguin survive in the desert?",
   "What if your cat could talk but only to lie?", "Could you fill the Moon with ketchup?".
 - It must be SILLIER than a normal explainer: our sister channel already does the serious, meaningful questions.
   If the question could be the title of a school documentary, it's not silly enough; pick a more ridiculous one.
+- No diet, fasting, "survive eating only X", weight or eating-restriction questions (they read as eating-disorder content).
 - It must be harmless to wonder about. NEVER pick a question whose answer could inspire a dangerous copycat stunt
   (eating non-food, chemicals, challenges, breath holding, fire, electricity, medicine) or one that mocks any group of people.
 - Tone: playful, witty, a bit absurd, never mean. The science must be real and the payoff satisfying.
@@ -98,7 +99,7 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
 
 3) PACE & LENGTH:
 - Calm, clear, unhurried narration with room to breathe. Short sentences (6-14 words), one idea per line.
-- 50-70 seconds spoken: about 130-170 words.
+- 50-70 seconds spoken: the narration MUST total 140-165 words (about 14-18 lines). Count them. Under 130 words is rejected.
 
 4) VOICE: write for the ear; "?" for questions, "..." before reveals, "!" rarely. Set "emotion" on every line and
   vary it (calm, mysterious, dramatic, shocked, sad, excited, funny).
@@ -168,6 +169,20 @@ Check narration, card text, popups AND the title. Only include fixes for inaccur
 Set "pass" to false only if the core premise of the video is false or misleading."""
 
 
+LENGTH_PROMPT = """This short-video script's narration is {n} words. It MUST be 140-165 words in total.
+Keep the same question, story, style, humour and JSON shape. If too short, add 2-5 new lines (each with its own
+visual fields from the catalog) that deepen the real science or add a funny consequence, and lengthen thin lines.
+If too long, cut the weakest lines. Every narration line stays 6-14 words. Keep "claims" accurate and complete.
+
+Script JSON:
+{script}
+
+Catalog:
+{catalog}
+
+Return ONLY the full revised script JSON (same keys, with "scenes")."""
+
+
 class ScriptError(RuntimeError):
     pass
 
@@ -231,7 +246,11 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     if _fast_model in order:
         order = [_fast_model] + [m for m in order if m != _fast_model]
     last_err, t_all = None, time.time()
-    for model in order:
+    for rnd, model in enumerate(order + ["__pause__"] + order):
+        if model == "__pause__":  # every model was busy: wait for the per-minute limits to reset, then go round once more
+            print(f"[{tag}] all models busy; waiting 65s")
+            time.sleep(65)
+            continue
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         gen = {"temperature": temperature, "responseMimeType": "application/json"}
         if quick and _thinking(model):  # full thinking for writing and checks; short only for simple steps
@@ -257,11 +276,15 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
                 last_err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:160]}")
                 print(f"[{tag}] skipping {last_err}")
                 break
-            if r.status_code in (429, 500, 502, 503, 504):
-                wait = 15 * (attempt + 1)
+            if r.status_code == 429 or (r.status_code in (500, 502, 503, 504) and attempt >= 1):
+                # this model's quota is used up / it's overloaded: another model has its own quota, so move on
                 last_err = ScriptError(f"{model}: HTTP {r.status_code}")
-                print(f"[{tag}] {last_err}, waiting {wait}s")
-                time.sleep(wait)
+                print(f"[{tag}] {last_err}, trying another model")
+                break
+            if r.status_code in (500, 502, 503, 504):
+                last_err = ScriptError(f"{model}: HTTP {r.status_code}")
+                print(f"[{tag}] {last_err}, retrying in 10s")
+                time.sleep(10)
                 continue
             try:
                 out = _parse_json(r.json()["candidates"][0]["content"]["parts"][0]["text"])
@@ -325,9 +348,21 @@ def write_script(previous_titles: list[str], category: str | None = None,
         draft = _validate(_gemini(WRITER_PROMPT.format(
             category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0))
         n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
-        if not (125 <= n_words <= 190) and attempt < 2:
-            print(f"[script] draft {attempt + 1} is {n_words} words (target 130-170), rewriting")
-            continue
+        if not (125 <= n_words <= 190):
+            # keep the idea and fix the length (one cheap call) instead of writing a whole new script
+            print(f"[script] draft {attempt + 1} is {n_words} words (target 140-165), adjusting length")
+            try:
+                draft = _validate(_gemini(LENGTH_PROMPT.format(
+                    n=n_words, script=json.dumps({k: draft[k] for k in ("title", "scenes", "cast", "objects", "costume",
+                                                                        "description", "tags", "claims") if k in draft},
+                                                 ensure_ascii=False),
+                    catalog=prompt_catalog()), 0.7, tag="script"))
+                n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
+            except (ScriptError, ValueError, KeyError) as e:
+                print(f"[script] length fix failed: {e}")
+            if not (125 <= n_words <= 190):
+                feedback.append(f"a draft was {n_words} words; it must be 140-165 words")
+                continue
         narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
         review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
                                              claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
