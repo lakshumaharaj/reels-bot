@@ -82,7 +82,9 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
 - It must be harmless to wonder about. NEVER pick a question whose answer could inspire a dangerous copycat stunt
   (eating non-food, chemicals, challenges, breath holding, fire, electricity, medicine) or one that mocks any group of people.
 - Tone: playful, witty, a bit absurd, never mean. The science must be real and the payoff satisfying.
-- Audience: teens and adults. Simple everyday words, no jargon; explain with funny, familiar comparisons.
+- Audience: anyone aged 13-50. Talk like explaining to a friend: everyday words a 13-year-old knows, no science or
+  technical terms (quantum, molecule, magnetic field, neurons...), short sentences, and funny familiar comparisons
+  ("as heavy as 10 elephants"). Not babyish.
 
 2) STORY (cinematic "what if" storytelling, like the best animated explainer channels):
 - Turn the question into a STORY that "you" (shown as SYNAPTIC) live through, moving forward in time or scale:
@@ -356,6 +358,45 @@ def screen_text(sc: dict) -> str:
     return " | ".join(b for b in bits if b)
 
 
+# Words most 13-year-olds wouldn't know. If any survive the writer and the check, those lines get one quick rewrite.
+HARD_WORDS = ("quantum", "molecule", "molecular", "atom", "magnetic field", "electromagnetic", "neuron", "photon",
+              "enzyme", "metabolism", "wavelength", "particle", "radiation", "thermodynamic", "kinetic", "velocity",
+              "gravitational", "atmospheric", "cellular", "hormone", "isotope", "frequency", "momentum", "orbital",
+              "equilibrium", "hypothesis", "phenomenon", "spectrum", "magnetoreception", "circadian", "neural")
+
+SIMPLIFY_PROMPT = """Rewrite these lines of a short video so anyone aged 13-50 understands them instantly.
+Use everyday words a 13-year-old knows; replace hard words by saying what the thing DOES or what it's LIKE
+("tiny pieces", "signals in your brain", "light", "how fast"). Keep the meaning true, the same length (6-14 words)
+and the same tone. Not babyish. Lines (index: text):
+{lines}
+Return ONLY JSON: {{"lines": [{{"index": 0, "text": "rewritten line"}}]}}"""
+
+
+def _hard(text: str) -> list[str]:
+    t = text.lower()
+    return [w for w in HARD_WORDS if re.search(rf"\b{re.escape(w)}", t)]
+
+
+def simplify_language(draft: dict) -> None:
+    """Free word scan; one small Gemini request only if hard words are found."""
+    bad = {i: sc["narration"] for i, sc in enumerate(draft["scenes"]) if _hard(sc["narration"])}
+    if not bad:
+        return
+    print(f"[script] hard words in {len(bad)} line(s): {sorted({w for t in bad.values() for w in _hard(t)})}")
+    try:
+        res = _gemini(SIMPLIFY_PROMPT.format(lines="\n".join(f"{i}: {t}" for i, t in bad.items())), 0.4)
+    except Exception as e:  # noqa: BLE001 - keep the original lines rather than lose the video
+        print(f"[script] simplify failed: {e}")
+        return
+    for it in res.get("lines") or []:
+        try:
+            i, txt = int(it["index"]), str(it["text"]).strip()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if i in bad and txt and 4 <= len(txt.split()) <= 20:
+            draft["scenes"][i]["narration"] = txt[:400]
+
+
 def write_script(previous_titles: list[str], category: str | None = None,
                  previous_categories: list[str] | None = None, feedback: list[str] | None = None) -> dict:
     if not category:
@@ -435,6 +476,7 @@ def write_script(previous_titles: list[str], category: str | None = None,
         if str(review.get("title_fix") or "").strip():
             draft["title"] = str(review["title_fix"]).strip()[:90]
             print(f"[script] title-fix: {draft['title']}")
+        simplify_language(draft)
         draft["category"] = category
         draft["fact_check"] = review.get("verdicts", [])
         draft["quality"] = scores

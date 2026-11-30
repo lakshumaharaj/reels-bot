@@ -80,3 +80,8 @@ m, v = _messages([{"text": "look"}, {"inline_data": {"mime_type": "image/jpeg", 
 assert v and m[0]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 assert _size("llama-3.3-70b-versatile") == 70.0
 print("fallback ok")
+
+from reelbot.script_gen import _hard, SIMPLIFY_PROMPT  # noqa: E402
+SIMPLIFY_PROMPT.format(lines="0: x")
+assert _hard("Quantum particles move") == ["quantum", "particle"] and not _hard("tiny pieces move")
+print("simple words ok")
