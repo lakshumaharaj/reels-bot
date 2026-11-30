@@ -70,7 +70,8 @@ def fix_scenes(script: dict, problems: list[dict]) -> bool:
     scenes = "\n".join(f"{i}: {json.dumps(script['scenes'][i], ensure_ascii=False)}" for i in idx)
     plist = "\n".join(f"- scene {p.get('scene', '?')}: {p['issue']}" for p in problems)
     res = _gemini(FIX_PROMPT.format(problems=plist, scenes=scenes, catalog=prompt_catalog(),
-                                    objects=", ".join(script.get("drawn", {})) or "(none)"), 0.3)
+                                    objects=", ".join(script.get("drawn", {})) or "(none)"), 0.3,
+                  tag="autofix", quick=True)
     changed = False
     for item in res.get("scenes") or []:
         try:

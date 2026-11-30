@@ -221,7 +221,8 @@ def _thinking(model: str) -> dict:
     return {}
 
 
-def call_gemini(parts: list[dict], temperature: float, timeout: int = 180, tag: str = "gemini") -> dict:
+def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: str = "gemini",
+                quick: bool = False) -> dict:
     """One JSON request to Gemini, shared by every step. Logs each wait, so slow runs are easy to diagnose."""
     global _fast_model
     if not config.GEMINI_API_KEY:
@@ -233,7 +234,7 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 180, tag: 
     for model in order:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         gen = {"temperature": temperature, "responseMimeType": "application/json"}
-        if _thinking(model):
+        if quick and _thinking(model):  # full thinking for writing and checks; short only for simple steps
             gen["thinkingConfig"] = _thinking(model)
         for attempt in range(3):
             body = {"contents": [{"role": "user", "parts": parts}], "generationConfig": gen}
@@ -274,8 +275,8 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 180, tag: 
     raise ScriptError(f"Gemini failed after {time.time() - t_all:.0f}s: {last_err}")
 
 
-def _gemini(prompt: str, temperature: float, tag: str = "script") -> dict:
-    return call_gemini([{"text": prompt}], temperature, tag=tag)
+def _gemini(prompt: str, temperature: float, tag: str = "script", quick: bool = False) -> dict:
+    return call_gemini([{"text": prompt}], temperature, tag=tag, quick=quick)
 
 
 def _parse_json(text: str) -> dict:

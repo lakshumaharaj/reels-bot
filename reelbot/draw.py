@@ -1,6 +1,5 @@
 """Draws objects the library doesn't have, as flat vector art in the house style (via Gemini),
 so videos never fall back to emoji. Output is sanitized SVG markup."""
-import json
 import re
 import xml.etree.ElementTree as ET
 
@@ -52,7 +51,8 @@ def draw_objects(objects: dict) -> dict:
     if not objects:
         return {}
     try:
-        res = script_gen._gemini(PROMPT.format(objects="\n".join(f"- {k}: {v}" for k, v in objects.items())), 0.4)
+        res = script_gen._gemini(PROMPT.format(objects="\n".join(f"- {k}: {v}" for k, v in objects.items())), 0.4,
+                                 tag="draw", quick=True)
     except Exception as e:  # noqa: BLE001
         print(f"[draw] failed: {e}")
         return {}
