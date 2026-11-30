@@ -35,6 +35,9 @@ Fail the video ("pass": false) if any frame shows:
 - a frame that is completely blank or black in the MIDDLE of the video (a dark fade at the very start/end is fine);
 - anything inappropriate: offensive symbols or gestures, nudity, gore.
 Dark, moody, minimal cinematic scenes are the intended style and are NOT a problem. Small stylistic choices are fine.
+NOT problems (timing, not bugs): the reference text is for the WHOLE video, so a frame showing only some of it, or none,
+is fine; numbers on gauges, counters, clocks and bars animate (count up), so a partial or in-between number is fine;
+cards and popups fade in and out. Only report text that IS on screen but broken, cut off, overlapping or misspelled.
 
 Return ONLY JSON: {{"pass": true, "problems": [{{"frame": 1, "issue": "short description"}}]}}"""
 
