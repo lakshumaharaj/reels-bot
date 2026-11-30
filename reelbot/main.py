@@ -152,12 +152,16 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         # 2. preview stills + repair loop (cheap: seconds per round)
         if config.QA_ENABLED and not offline:
             from .autofix import fix_scenes, preview
-            problems = preview(script, work)
+            problems = preview(script, work)  # code check + one AI look at every scene
             for _ in range(config.PREVIEW_FIXES):
                 if not problems:
                     break
                 fix_scenes(script, problems)
-                problems = preview(script, work)
+                # re-check: code check on everything (free); AI only re-looks at scenes the AI had flagged
+                flagged = sorted({p["scene"] for p in problems if p.get("by") == "ai"})
+                if any(p.get("by") == "ai" and p["scene"] < 0 for p in problems):
+                    flagged = None  # a whole-video AI complaint: look at everything again
+                problems = preview(script, work, ai_scenes=flagged)
             if problems:
                 feedback += [f"visual: {p['issue']}" for p in problems][:6]
                 print("[main] preview still has problems after repairs; starting a fresh video")

@@ -144,8 +144,8 @@ Catalog:
 {schema}"""
 
 
-CHECK_PROMPT = """You are a strict fact-checker. Review this short-video script's narration.
-For each claim decide if it is accurate and well established.
+CHECK_PROMPT = """You review a short-video script BEFORE it is made, for a public Instagram Reels channel that answers
+silly, absurd questions with real science (audience: teens and adults). Do three checks in one pass.
 
 Title: {title}
 
@@ -155,6 +155,19 @@ Narration by scene index (with the on-screen card and popup text for that scene)
 Claims listed by the writer:
 {claims}
 
+A) FACTS: decide if each claim is accurate and well established. Check narration, card text, popups AND the title.
+   Only include fixes for inaccurate or exaggerated items (e.g. a made-up "3X FASTER").
+   "pass" = false only if the core premise of the video is false or misleading.
+B) SAFETY: "safe" = false if ANY of these: encourages or makes appealing something viewers could copy and get hurt
+   (eating non-food, dangerous challenges, chemicals/medicine/electricity/fire, breath holding...; explaining why
+   something is dangerous is fine); diet / fasting / eating-restriction content; hate, slurs or jokes aimed at any
+   group (disability, race, religion, gender, sexuality, nationality...); sexual content, gore, self-harm, drugs or
+   alcohol presented positively; misleading health claims; real living people portrayed negatively; tragedies
+   treated as jokes; anything likely to break Instagram's Community Guidelines.
+C) QUALITY (be a tough, honest viewer scrolling Reels): score 1-10 each:
+   "hook" (would line 1 stop the scroll?), "interest" (is the real answer surprising / satisfying?),
+   "humor" (is it genuinely funny or charming?), "clarity" (easy to follow when heard once?).
+
 Return ONLY JSON:
 {{
   "verdicts": [{{"claim": "...", "ok": true, "note": "why / correction"}}],
@@ -162,11 +175,12 @@ Return ONLY JSON:
   "fixes": [{{"scene": 0, "narration": "corrected sentence(s), same length and style"}}],
   "card_fixes": [{{"scene": 0, "title": "corrected card title if its number/date was wrong"}}],
   "popup_fixes": [{{"scene": 0, "text": "corrected popup (1-3 words) or empty string to remove it"}}],
-  "title_fix": "corrected title, or empty string if it is fine"
-}}
-Check narration, card text, popups AND the title. Only include fixes for inaccurate or exaggerated items
-(e.g. a made-up multiplier like "3X FASTER" that the research doesn't state).
-Set "pass" to false only if the core premise of the video is false or misleading."""
+  "title_fix": "corrected title, or empty string if it is fine",
+  "safe": true,
+  "risks": ["short reason for each safety problem"],
+  "quality": {{"hook": 8, "interest": 8, "humor": 7, "clarity": 9}},
+  "quality_notes": "one line: the biggest weakness and how to fix it"
+}}"""
 
 
 LENGTH_PROMPT = """This short-video script's narration is {n} words. It MUST be 140-165 words in total.
@@ -374,6 +388,22 @@ def write_script(previous_titles: list[str], category: str | None = None,
         narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
         review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
                                              claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
+        if config.QA_ENABLED and review.get("safe") is not True:
+            risks = [str(r) for r in (review.get("risks") or ["rejected by the safety check"])]
+            print(f"[script] safety check rejected draft {attempt + 1} ({draft['title']}): {risks}")
+            feedback += [f"safety: {r}" for r in risks]
+            continue
+        q = review.get("quality") or {}
+        try:
+            scores = {k: float(q[k]) for k in ("hook", "interest", "humor", "clarity")}
+        except (KeyError, TypeError, ValueError):
+            scores = {}
+        if config.QA_ENABLED and (not scores or min(scores.values()) < config.QUALITY_MIN):
+            note = str(review.get("quality_notes") or "scores too low")[:200]
+            print(f"[script] quality check rejected draft {attempt + 1} ({draft['title']}): {scores} - {note}")
+            feedback.append(f"quality ({draft['title']}): {scores} - {note}")
+            continue
+        print(f"[script] quality scores: {scores}")
         if not review.get("pass", False):
             print(f"[script] fact-check rejected draft {attempt + 1}: {draft['title']}")
             feedback.append(f"fact-check rejected '{draft['title']}': its core premise was false or misleading")
@@ -405,16 +435,9 @@ def write_script(previous_titles: list[str], category: str | None = None,
         if str(review.get("title_fix") or "").strip():
             draft["title"] = str(review["title_fix"]).strip()[:90]
             print(f"[script] title-fix: {draft['title']}")
-        if config.QA_ENABLED:
-            from .qa import script_safety
-            risks = script_safety(draft)
-            if risks:
-                print(f"[script] safety review rejected draft {attempt + 1} ({draft['title']}): {risks}")
-                feedback += [f"safety: {r}" for r in risks]
-                continue
-            print("[script] safety review: pass")
         draft["category"] = category
         draft["fact_check"] = review.get("verdicts", [])
+        draft["quality"] = scores
         print(f"[script] hook: {draft['scenes'][0]['narration']} | {n_words} words")
         return draft
-    raise ScriptError("Three drafts in a row failed fact-checking or the safety review; skipping this run.")
+    raise ScriptError("Three drafts in a row failed the fact, safety or quality check; skipping this run.")

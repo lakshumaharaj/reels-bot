@@ -1,7 +1,7 @@
 """Quality gate: nothing goes public on Instagram unless every check here passes.
 
-1. Safety review of the script (AI): hate/insults, dangerous copyable stunts, adult or graphic content,
-   health misinformation, real people, Instagram community-guideline risks.
+1. Safety + quality review of the script (AI, combined with the fact-check in script_gen.CHECK_PROMPT):
+   dangerous copyable stunts, hate, adult/graphic content, health misinformation; hook/interest/humor/clarity scores.
 2. Technical checks on the finished MP4 (ffmpeg, no AI): size/format, length, audio present and loud enough,
    no long black, frozen or silent stretches.
 3. Visual review (AI): sampled frames are checked for broken rendering, cut-off or overlapping text,
@@ -22,26 +22,6 @@ from . import config
 class QAError(RuntimeError):
     pass
 
-
-SAFETY_PROMPT = """You are the safety reviewer for a public Instagram Reels channel that answers silly, absurd
-questions with real science, for a general audience (teens and adults). Review this script BEFORE it is posted.
-
-Title: {title}
-Narration and on-screen text, by scene:
-{narration}
-
-Reject it ("pass": false) if ANY of these is true:
-- It encourages, demonstrates or makes appealing something viewers could copy and get hurt (eating non-food,
-  dangerous challenges, misusing chemicals/medicine/electricity/fire, holding breath, choking games, etc.).
-  Talking about why something is dangerous is fine; instructions or making it sound fun to try are not.
-- Hate, slurs, insults or jokes aimed at any group (disability, race, religion, gender, sexuality, nationality, ...).
-- Sexual content, graphic gore, self-harm or suicide, drugs or alcohol presented positively.
-- Health/medical claims that could mislead someone about their own health.
-- Real, named living people portrayed negatively, or anything defamatory.
-- Political, tragic or disaster topics treated as a joke.
-- Anything else likely to break Instagram's Community Guidelines or get the account restricted.
-
-Return ONLY JSON: {{"pass": true, "risks": ["short reason for each problem found"], "severity": "none | low | high"}}"""
 
 VISUAL_PROMPT = """You are the visual quality checker for an animated vertical (9:16) Instagram Reel before it is posted.
 These are {n} frames sampled across the video, in order. The video's title is: "{title}".
@@ -66,18 +46,6 @@ def _gemini_parts(parts: list[dict], temperature: float = 0.1) -> dict:
         return call_gemini(parts, temperature, timeout=300, tag="qa")  # images take longer to read
     except ScriptError as e:
         raise QAError(f"AI review unavailable: {e}") from e
-
-
-# ---------------------------------------------------------------- 1. script safety
-def script_safety(script: dict) -> list[str]:
-    """Returns a list of problems (empty = safe)."""
-    from .script_gen import screen_text
-    narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]"
-                          for i, sc in enumerate(script["scenes"]))
-    res = _gemini_parts([{"text": SAFETY_PROMPT.format(title=script["title"], narration=narration)}])
-    if res.get("pass") is True and res.get("severity", "none") != "high":
-        return []
-    return [str(x) for x in (res.get("risks") or ["rejected by safety review"])]
 
 
 # ---------------------------------------------------------------- 2. technical checks

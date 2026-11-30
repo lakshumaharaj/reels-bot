@@ -39,10 +39,9 @@ for c in cards:
     screen_text(sc)
 
 # quality-gate prompts format, and the gate is on by default
-from reelbot.qa import SAFETY_PROMPT, VISUAL_PROMPT  # noqa: E402
-SAFETY_PROMPT.format(title="t", narration="0: a")
+from reelbot.qa import VISUAL_PROMPT  # noqa: E402
 VISUAL_PROMPT.format(n=3, title="t", texts="x")
-assert config.QA_ENABLED
+assert config.QA_ENABLED and config.QUALITY_MIN >= 6
 
 # Instagram caption stays inside Instagram's limits
 from reelbot.instagram import caption_for  # noqa: E402

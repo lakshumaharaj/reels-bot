@@ -40,8 +40,11 @@ def _est_durations(script: dict) -> list[float]:
     return [max(1.6, len(sc["narration"].split()) / 2.6 + 0.35) for sc in script["scenes"]]
 
 
-def preview(script: dict, workdir: Path, durations: list[float] | None = None) -> list[dict]:
-    """Returns problems [{"scene": i, "issue": str}] (empty = looks clean)."""
+def preview(script: dict, workdir: Path, durations: list[float] | None = None,
+            ai_scenes: list[int] | None = None) -> list[dict]:
+    """Returns problems [{"scene": i, "issue": str, "by": "code"|"ai"}] (empty = looks clean).
+    The free code check runs on every scene. The AI image check (one request) looks at every scene, or only at
+    ai_scenes when given ([] = skip the AI check)."""
     spec = build_render_spec(script, [], durations or _est_durations(script), "")
     # mid-scene stills, plus one just before the end (wordmark)
     times = [round((sc["start"] + sc["end"]) / 2, 3) for sc in spec["scenes"]]
@@ -52,11 +55,14 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None) -
     subprocess.run(["node", str(config.ROOT / "renderer" / "render.mjs"), str(spec_path), str(out), "--preview"],
                    check=True, timeout=600)
     audit = json.loads((out / "audit.json").read_text())
-    problems = [{"scene": i, "issue": msg} for i, msgs in enumerate(audit) for msg in msgs]
-    from .qa import review_images
-    stills = [(out / f"still-{i:02d}.jpg").read_bytes() for i in range(len(times))]
-    for p in review_images(stills, script, final=False):
-        problems.append({"scene": p["frame"] if 0 <= p["frame"] < len(times) else -1, "issue": p["issue"]})
+    problems = [{"scene": i, "issue": msg, "by": "code"} for i, msgs in enumerate(audit) for msg in msgs]
+    idx = list(range(len(times))) if ai_scenes is None else [i for i in ai_scenes if 0 <= i < len(times)]
+    if idx:
+        from .qa import review_images
+        stills = [(out / f"still-{i:02d}.jpg").read_bytes() for i in idx]
+        for p in review_images(stills, script, final=False):
+            f = p["frame"]
+            problems.append({"scene": idx[f] if 0 <= f < len(idx) else -1, "issue": p["issue"], "by": "ai"})
     print(f"[preview] {len(problems)} problem(s): {json.dumps(problems, ensure_ascii=False)[:500]}")
     return problems
 
