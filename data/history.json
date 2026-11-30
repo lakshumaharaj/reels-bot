@@ -9,5 +9,16 @@
       "script writing failed: Gemini failed after 686s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer a",
       "script writing failed: Gemini failed after 488s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer a"
     ]
+  },
+  {
+    "date": "20261130-180231",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: Bad scene count: 0",
+      "script writing failed: Gemini failed after 1s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava",
+      "script writing failed: Gemini failed after 1s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava"
+    ]
   }
 ]
