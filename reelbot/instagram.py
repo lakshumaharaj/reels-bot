@@ -5,7 +5,7 @@ Flow (Meta "Content Publishing" docs):
   2. POST https://rupload.facebook.com/ig-api-upload/{version}/{container-id}  (the video bytes)
   3. GET  /{container-id}?fields=status_code  until FINISHED
   4. POST /{ig-user-id}/media_publish  creation_id={container-id}
-Instagram allows 50 API posts per rolling 24 hours; this bot uses 12.
+Instagram allows 50 API posts per rolling 24 hours; this bot uses 6.
 """
 import time
 from pathlib import Path
