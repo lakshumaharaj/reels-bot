@@ -18,7 +18,9 @@ FIX_PROMPT = """You fix scenes of an animated vertical video so they pass a stri
 Change ONLY what is needed to fix each listed problem. Never change "narration" or "emotion".
 Typical fixes: shorten card/label/popup text (headline max ~16 chars, label max ~14), remove a popup that
 overlaps a card, use a library prop instead of a broken drawn object, use fewer props, pick a simpler card type,
-or switch a cluttered shot to a close-up. Only use values from the catalog. Never use emoji.
+or switch a cluttered shot to a close-up. If the picture doesn't show what the line says, SHOW IT: add the right
+props/people, an action or state (e.g. swimming in honey -> effect {{"type": "flood", "color": "#D9961E"}} and
+character action "swim"), or a fitting background. Only use values from the catalog. Never use emoji.
 
 Problems found:
 {problems}
@@ -56,11 +58,30 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None,
                    check=True, timeout=600)
     audit = json.loads((out / "audit.json").read_text())
     problems = [{"scene": i, "issue": msg, "by": "code"} for i, msgs in enumerate(audit) for msg in msgs]
+    # free check: the main subject (e.g. the cat) must be on screen in most wide shots
+    from .spec import _prop_name
+    subj = _prop_name(script.get("subject")) or (script.get("subject") if script.get("subject") in script.get("drawn", {}) else None)
+    if subj:
+        wide = [i for i, sc in enumerate(script["scenes"])
+                if sc.get("shot") != "closeup" and sc["card"].get("type") in ("none", "headline")]
+        has = [i for i in wide if any(p["name"] == subj for p in script["scenes"][i].get("props", []))]
+        if wide and len(has) < max(1, round(len(wide) * 0.6)):
+            for i in [i for i in wide if i not in has][:5]:
+                problems.append({"scene": i, "by": "code", "issue": f"the main subject '{subj}' is not on screen: show "
+                                 f"the {subj} doing what this line says (action, jump_onto, grow_big, walk_in...)"})
+    # free check: a wide shot needs a real environment (at least 2 props/people, or a data card)
+    for i, sc in enumerate(script["scenes"]):
+        if sc.get("shot") == "closeup" or sc["card"].get("type") not in ("none", "headline"):
+            continue
+        n = sum(max(1, int(p.get("count") or 1)) for p in sc.get("props", [])) + len(sc.get("symbols", []))
+        if n < 2:
+            problems.append({"scene": i, "by": "code", "issue": "the scene looks empty: build an environment with 2-4 "
+                             "props/people in different slots, reacting or doing an action that fits the line"})
     idx = list(range(len(times))) if ai_scenes is None else [i for i in ai_scenes if 0 <= i < len(times)]
     if idx:
         from .qa import review_images
         stills = [(out / f"still-{i:02d}.jpg").read_bytes() for i in idx]
-        for p in review_images(stills, script, final=False):
+        for p in review_images(stills, script, final=False, lines=[script["scenes"][i]["narration"] for i in idx]):
             f = p["frame"]
             problems.append({"scene": idx[f] if 0 <= f < len(idx) else -1, "issue": p["issue"], "by": "ai"})
     print(f"[preview] {len(problems)} problem(s): {json.dumps(problems, ensure_ascii=False)[:500]}")

@@ -118,7 +118,7 @@ def _frames(video: Path, n: int, dur: float) -> list[bytes]:
     return out
 
 
-def review_images(images: list[bytes], script: dict, final: bool = True) -> list[dict]:
+def review_images(images: list[bytes], script: dict, final: bool = True, lines: list[str] | None = None) -> list[dict]:
     """AI visual review of frames. Returns [{"frame": 0-based index, "issue": str}] (empty = pass)."""
     from .script_gen import screen_text
     texts = "; ".join(t for t in (screen_text(sc) for sc in script["scenes"]) if t)[:1500]
@@ -126,8 +126,13 @@ def review_images(images: list[bytes], script: dict, final: bool = True) -> list
     if not final:
         prompt += "\nThese are preview stills, one from the middle of each scene (no fades), before the final render."
     parts = [{"text": prompt}]
+    if lines:
+        prompt_extra = ("\nEach frame is shown with the line spoken over it. ALSO fail a frame if the picture doesn't show what "
+                        "its line is about (e.g. the line is about swimming in honey but no honey or swimming is visible), "
+                        "or if it's just a person standing on an empty background while the line describes something.")
+        parts[0]["text"] += prompt_extra
     for i, jpg in enumerate(images):
-        parts.append({"text": f"Frame {i + 1}:"})
+        parts.append({"text": f"Frame {i + 1}:" + (f' (spoken: "{lines[i]}")' if lines and i < len(lines) else "")})
         parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(jpg).decode()}})
     res = _gemini_parts(parts)
     if res.get("pass") is True and not res.get("problems"):
@@ -163,10 +168,21 @@ def visual_review(video: Path, script: dict, spec: dict | None = None) -> list[d
 
 
 # ---------------------------------------------------------------- the gate
+def motion_check(video: Path, spec: dict | None, max_still: float = 2.0) -> list[dict]:
+    """Finds stretches where the picture barely moves (boring for viewers). Free, no AI."""
+    log = _filter_log(video, vf=f"scale=270:-2,freezedetect=n=0.003:d={max_still}")
+    starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", log)]
+    durs = [float(x) for x in re.findall(r"freeze_duration: ([\d.]+)", log)]
+    end = float(spec["duration"]) - 2.2 if spec else 1e9  # the brand ending may hold still
+    return [{"scene": scene_at(spec, st + 0.5) if spec else -1,
+             "issue": f"the picture barely moves for {d:.1f}s: add movement (an action, a prop, a close-up, an effect)"}
+            for st, d in zip(starts, durs) if st < end]
+
+
 def check_video(video: Path, script: dict, spec: dict | None = None, report_path: Path | None = None) -> dict:
     """Runs checks 2 and 3 (check 1 runs earlier, right after the script is written)."""
     report = {"technical": technical_checks(video)}
-    report["visual"] = visual_review(video, script, spec) if not report["technical"] else []
+    report["visual"] = (motion_check(video, spec) + visual_review(video, script, spec)) if not report["technical"] else []
     report["pass"] = not report["technical"] and not report["visual"]
     if report_path:
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False))

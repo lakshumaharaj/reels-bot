@@ -43,10 +43,12 @@ def _require() -> None:
 
 def caption_for(script: dict) -> str:
     tags = [t.strip("# ").lower().replace(" ", "") for t in script.get("tags", []) if t.strip("# ")]
-    tags = list(dict.fromkeys(tags))[:8]  # Instagram allows up to 30 hashtags; fewer, relevant ones read better
+    tags = list(dict.fromkeys([t for t in tags if t != "whatif"][:4] + ["whatif"]))  # 3-5 searched hashtags
     hook = script["title"].strip()[:150]
-    body = (script.get("description") or "").strip()[:1200]  # caption limit is 2,200 characters
-    return f"{hook}\n\n{body}\n\nFollow for more dumb questions with real answers.\n\n" + " ".join(f"#{t[:40]}" for t in tags)
+    body = (script.get("description") or "").strip()[:600]  # caption limit is 2,200 characters
+    cta = (script.get("cta") or "Would you? 👇").strip()[:120]
+    return f"{hook} 🤯\n\n{body}\n\n{cta}\n\nFollow @synaptic.whatif for more dumb questions with real answers.\n\n" + \
+        " ".join(f"#{t[:40]}" for t in tags)
 
 
 def publishing_quota() -> dict | None:

@@ -189,6 +189,8 @@
     for (let k = 0; k < count; k++) {
       let px = x + (k - (count - 1) / 2) * spread, py = y, s = sc * (count > 1 ? 0.85 + ((k * 37) % 10) / 40 : 1), rot = 0, op = 1;
       const kt = lt - k * 0.05;
+      let walking = false;
+      if (p.size && anim !== "grow_big") s *= p.size;
       switch (anim) {
         case "pop": s *= kt < 0 ? 0 : kt < 0.4 ? easeOutBack(kt / 0.4) : 1; break;
         case "rise": py += kt < 0 ? 500 : (1 - easeOut(clamp(kt / 0.7))) * 500; break;
@@ -203,6 +205,14 @@
         case "fly_in": { const q = easeOut(clamp(kt / 1.2)); px += (1 - q) * -700; py += (1 - q) * -900; if (kt < 0) s = 0; break; }
         case "orbit": { const a = local * 1.4 + k * 2; px += Math.cos(a) * 230; py += Math.sin(a) * 120; break; }
         case "zoom_in": s *= 0.4 + 0.6 * easeOut(clamp(kt / 1.0)); break;
+        case "jump_onto": {  // leaps in from the left and lands on its spot (e.g. a cat onto the couch)
+          const q = clamp(kt / 0.9); if (kt < 0) { s = 0; break; }
+          px += (1 - q) * -360; py += -Math.sin(Math.PI * q) * 300 - (p.perch || 0) * q * sc;
+          if (q >= 1) s *= 1 + Math.max(0, 0.08 - (kt - 0.9) * 0.3) * Math.sin((kt - 0.9) * 30); break;
+        }
+        case "walk_in": { const q = clamp(kt / 1.6); if (kt < 0) { s = 0; break; } px += (1 - q) * -620; walking = q < 1; break; }
+        case "hop": py -= Math.abs(Math.sin(local * 4 + k)) * 60; break;
+        case "grow_big": s *= 1 + ((p.size || 3) - 1) * easeOut(clamp(lt / Math.max(0.8, (sceneDur - delay) * 0.8))); break;
       }
       if (s <= 0.01) continue;
       let sign = "";
@@ -210,7 +220,7 @@
         const L = esc(String(p.label).toUpperCase().slice(0, 26)), w = Math.max(160, L.length * 24 + 50);
         sign = `<g transform="translate(0,${p.label_y ?? (p.name === "building" ? -330 : -250)})"><rect x="${-w / 2}" y="-34" width="${w}" height="56" rx="8" fill="#2B2420" opacity=".92"/><text x="0" y="5" text-anchor="middle" font-family="Inter" font-weight="800" font-size="34" fill="#FFCD3C">${L}</text></g>`;
       }
-      out += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})" opacity="${op}">${(CINE_ON && CINE.personProp(p.name, local + k, { action: p.action, state: p.state, hold: p.hold, st: local - delay, expr: p.expression })) || drawProp(p.name)}${sign}</g>`;
+      out += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})" opacity="${op}">${(CINE_ON && CINE.personProp(p.name, local + k, { action: walking ? "walk" : p.action, state: p.state, hold: p.hold, st: local - delay, expr: p.expression, expression: p.expression })) || drawProp(p.name)}${sign}</g>`;
     }
     return out;
   }
@@ -334,15 +344,37 @@
     const charX = pos ? pos[0] : null;
 
     // camera: slow push-in per scene (stronger on close-ups), gentle sideways drift on wide shots, optional shake
+    // + a new framing on every spoken line (a quick "cut"), so the picture never sits still for long
     const prog = clamp(local / Math.max(1, dur));
-    let cam = 1 + (CINE_ON && s.shot === "closeup" ? 0.07 : 0.035) * prog;
-    let sx = CINE_ON && s.shot !== "closeup" ? ((runStart[i] % 2 ? 1 : -1) * (prog - 0.5) * 40) : 0, sy = 0;
+    const lineProg = clamp(lineLocal / Math.max(1, s.end - s.start));
+    const FRAMES = [[1.0, 0, 0], [1.1, -70, -50], [1.06, 80, -20], [1.13, 10, -70]];
+    // a new framing every ~2.2 s (several per line), so the picture never holds still for 2+ seconds
+    const SEG = 2.2, seg = Math.floor(lineLocal / SEG), li = i - runStart[i];
+    const idx = li * 3 + seg + runStart[i];
+    const fr = FRAMES[idx % FRAMES.length];
+    const pf = li > 0 || seg > 0 ? FRAMES[(idx - 1 + FRAMES.length) % FRAMES.length] : [1, 0, 0];
+    const k = CINE_ON ? easeOut(clamp((lineLocal - seg * SEG) / 0.45)) : 1;
+    const base = [0, 1, 2].map((j) => pf[j] + (fr[j] - pf[j]) * k);
+    let cam = (CINE_ON ? base[0] : 1) + (CINE_ON && s.shot === "closeup" ? 0.09 : 0.05) * (CINE_ON ? lineProg : prog);
+    let sx = CINE_ON ? (s.shot !== "closeup" ? base[1] + (runStart[i] % 2 ? 1 : -1) * (lineProg - 0.5) * 50
+                                         : Math.sin(lineLocal * 1.3) * 18) : 0;  // close-ups sway gently
+    let sy = CINE_ON && s.shot !== "closeup" ? base[2] : 0;
+    if (CINE_ON) {  // never move further than the zoom allows, so the background's edge never shows
+      const room = 540 * (cam - 1) - 4;
+      sx = Math.max(-room, Math.min(room, sx));
+      sy = Math.max(-1300 * (cam - 1), Math.min(0, sy));
+    }
     if (s.effect === "shake" || s.effect?.type === "shake" || s.effect === "explosion") { const k = clamp(1 - local / 0.8); sx = Math.sin(local * 60) * 14 * k; sy = Math.cos(local * 50) * 10 * k; }
     $("world").setAttribute("transform", `translate(${540 + sx},${1300 + sy}) scale(${cam.toFixed(4)}) translate(-540,-1300)`);
 
     const props = s.props || [];
     let back = "", front = "";
+    // an animal that jumps onto something in the same spot (cat onto couch / cow) lands ON TOP of it
+    const L = window.ANIMALS_LIB, FH = { couch: 150, bed: 110, chair: 110, table: 150, fridge: 380, tv: 260, bathtub: 120 };
+    const topOf = (q) => { const a = L && L.ANIMALS[q.name]; const h = a ? (a.leg + a.bh) * (a.scale || 1) : FH[q.name] || 0; return h * (q.size || 1); };
     props.forEach((p, k) => {
+      const base = props.slice(0, k).find((q) => q.slot === p.slot && q.name !== p.name);
+      if (p.anim === "jump_onto" && base) p = { ...p, perch: topOf(base) * 0.92 };
       const svg = propSvg(p, k, local, dur, charX);
       if (String(p.slot || "").startsWith("front") || p.slot === "center") front += svg; else back += svg;
     });
@@ -358,7 +390,7 @@
       const enter = clamp(lineLocal / 0.25);
       const hop = i > 0 && (spec.scenes[i - 1].character?.position || "center") !== (ch.position || "center") ? (1 - easeOut(enter)) * 40 : 0;
       if (CINE_ON) {
-        $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${(pos[1] * 1.15).toFixed(3)})">${CINE.synaptic({ pose: ch.pose || "idle", expr: ch.expression || "neutral", t, walk, action: ch.action, state: ch.state, hold: ch.hold, st: lineLocal })}</g>`;
+        $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${(pos[1] * 1.15).toFixed(3)})">${CINE.synaptic({ pose: ch.pose || "idle", expr: ch.expression || "neutral", t, walk, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal })}</g>`;
       } else {
         $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${pos[1]})">${drawSynaptic({ pose: walk ? "idle" : (ch.pose || "idle"), expr: ch.expression || "neutral", costume: spec.costume, talk: talkAt(t), blink, t, walk })}</g>`;
       }
@@ -375,14 +407,19 @@
     if (CINE_ON && s.shot === "closeup") {
       $("bg").setAttribute("filter", "url(#cublur)");
       $("propsBack").innerHTML = ""; $("propsFront").innerHTML = "";
-      const act = { expr: ch.expression || "neutral", t, action: ch.action, state: ch.state, hold: ch.hold, st: lineLocal };
+      const act = { expr: ch.expression || "neutral", t, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal };
       $("char").innerHTML = ch.who && ch.who !== "synaptic" ? CINE.closeupOf(ch.who, act) : CINE.synapticCloseup(act);
     } else $("bg").removeAttribute("filter");
 
     // overlays
     const cardIn = easeOutBack(clamp(local / 0.35));
     const card = $("card");
-    card.style.transform = `translateX(-50%) scale(${(0.6 + 0.4 * cardIn).toFixed(3)})`;
+    // data cards (charts, stats, pairs) sit bigger and lower in the cinematic style, and breathe slowly,
+    // so data shots fill the frame instead of leaving a big empty area
+    const dataCard = CINE_ON && /infocard|stat|pair/.test(card.className);
+    const fitW = dataCard ? Math.min(1.32, 1000 / Math.max(1, card.offsetWidth)) : 1;  // never wider than the screen
+    const big = dataCard ? Math.max(1, fitW) * (1 + 0.012 * Math.sin(t * 1.6)) : 1, drop = dataCard ? 230 : 0;
+    card.style.transform = `translateX(-50%) translateY(${drop}px) scale(${((0.6 + 0.4 * cardIn) * big).toFixed(3)})`;
     card.style.opacity = clamp(local / 0.2).toFixed(2);
     $("label").style.opacity = clamp(local / 0.2).toFixed(2);
 

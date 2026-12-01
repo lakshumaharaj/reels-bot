@@ -241,10 +241,14 @@
     phone: [[-30, 70], [-16, 140], [48, 10], [30, -58]], read: [[-40, 60], [-10, 40], [40, 60], [10, 40]],
     run: [[-50, 40], [-10, 90], [50, -20], [80, 40]], cough: [[-30, 70], [-16, 140], [44, 26], [-2, -30]],
     carry: [[-50, 60], [-30, 20], [50, 60], [30, 20]],
+    push: [[-50, -10], [-130, -30], [50, -10], [130, -30]], lift: [[-60, -60], [-60, -150], [60, -60], [60, -150]],
+    fly: [[-80, -20], [-160, -40], [80, -20], [160, -40]], jump: [[-60, -50], [-80, -130], [60, -50], [80, -130]],
+    fall: [[-70, -30], [-120, -90], [70, -30], [120, -90]],
   };
   // ---------- actions & body states (animated with o.st = seconds since the line started) ----------
-  const ACTIONS = ["drink", "eat", "phone", "read", "run", "sleep", "cough", "point_at", "carry"];
-  const STATES = ["red_face", "sweat", "tears", "steam", "fire_mouth", "shiver", "sick", "zzz", "dizzy", "glow", "cold"];
+  const ACTIONS = ["drink", "eat", "phone", "read", "run", "sleep", "cough", "point_at", "carry", "swim",
+    "walk", "jump", "fall", "push", "lift", "dance", "fly", "wave", "sit"];
+  const STATES = ["red_face", "sweat", "tears", "steam", "fire_mouth", "shiver", "sick", "zzz", "dizzy", "glow", "cold", "submerged"];
   function headFill(o) {
     const k = Math.min(1, (o.st || 0) / 1.2);
     if (o.state === "red_face") return mixHex("#0B0D16", "#B3261E", 0.25 + 0.6 * k);
@@ -298,21 +302,48 @@
     return o.hold;
   }
 
+  const easeIn = (x) => x * x;
+  // liquid around the body up to the chest (honey, soup, water...) with a moving surface and ripples
+  function liquidFront(color, t, sh) {
+    const top = sh + 70, pts = [];
+    for (let x = -900; x <= 900; x += 45) pts.push(`${x},${(top + Math.sin(t * 2.4 + x / 60) * 8).toFixed(1)}`);
+    const r = 70 + ((t * 40) % 60);
+    // a full-width pool surface at chest height that reaches below the screen, so it reads as one pool, not a box
+    return `<path d="M-900,900 L${pts.join(" L")} L900,900 Z" fill="${color}" opacity=".95"/>` +
+      `<path d="M${pts.join(" L")}" stroke="#FFF1C8" stroke-width="5" fill="none" opacity=".55"/>` +
+      `<ellipse cx="0" cy="${top}" rx="${r.toFixed(0)}" ry="${(r / 6).toFixed(1)}" fill="none" stroke="#FFF1C8" stroke-width="3" opacity="${(0.5 - (r - 70) / 140).toFixed(2)}"/>`;
+  }
   function figure(o) {
     const R = 52, c = o.color || "#F4B731", t = o.t || 0;
     const sh = -300, hy = -360;
     const pose = (o.action && ARMS[o.action] ? o.action : null) || o.pose || (o.hold ? "hold" : "idle");
-    const a = ARMS[pose] || ARMS.idle;
+    let a = ARMS[pose] || ARMS.idle;
+    if (o.action === "dance") {  // arms swing in turn
+      const p = Math.sin(t * 5);
+      a = [[-50, -20 + p * 40], [-90, -90 + p * 70], [50, -20 - p * 40], [90, -90 - p * 70]];
+    }
+    if (o.action === "wave") {
+      const p = Math.sin(t * 9);
+      a = [[-30, 70], [-16, 140], [60, -40], [90 + p * 30, -120]];
+    }
+    if (o.action === "swim") {  // alternating arm strokes
+      const p = Math.sin(t * 3.2);
+      a = [[-46, -30 + p * 50], [-40, -110 + p * 90], [46, -30 - p * 50], [40, -110 - p * 90]];
+    }
     const armC = o.body === "bandage" ? "#E8DFC8" : o.body === "armor" ? "#9AA3AD" : o.body === "spacesuit" ? "#E8ECF2" : INK;
     const arm = (s, e, h) => `<path d="M${s * 24},${sh + 10} l${e[0]},${e[1]} l${h[0] - e[0]},${h[1] - e[1]}" stroke="${armC}" stroke-width="${armC === INK ? 11 : 16}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     let bob = Math.sin(t * 2.2) * 3;
     if (o.action === "run") bob = Math.abs(Math.sin(t * 9)) * -14;
     if (o.action === "drink") bob += 0;
     if (o.state === "shiver") bob += Math.sin(t * 60) * 2;
+    // jumping / flying lift the WHOLE body (legs too); the shadow stays on the ground
+    const lift = o.action === "jump" ? -Math.abs(Math.sin(t * 4)) * 70 : o.action === "fly" ? -110 + Math.sin(t * 2) * 12 : 0;
+    const inLiquid = o.state === "submerged" || o.action === "swim";
+    if (inLiquid) bob = Math.sin(t * 1.6) * 7;
     const [behind, body, details] = outfit(o.coat === "lab" ? "lab" : o.body, c, sh);
     const legC = o.legs || (o.body === "bandage" ? "#E8DFC8" : o.body === "spacesuit" ? "#E8ECF2" : INK);
     const legW = legC === INK ? 13 : 18;
-    const walkAmt = o.walk || (o.action === "run" ? Math.sin(t * 9) * 26 : 0);
+    const walkAmt = o.walk || (o.action === "run" ? Math.sin(t * 9) * 26 : o.action === "walk" ? Math.sin(t * 6) * 20 : 0);
     o = { ...o, walk: walkAmt };
     const legs = o.walk
       ? `<path d="M-12,-170 L${-14 + o.walk},0 M12,-170 L${14 - o.walk},0" stroke="${legC}" stroke-width="${legW}" stroke-linecap="round"/>`
@@ -323,9 +354,14 @@
     const beard = o.beard ? `<path d="M${-R * 0.7},${R * 0.62} Q0,${R * 1.75} ${R * 0.7},${R * 0.62} Q0,${R * 0.95} ${-R * 0.7},${R * 0.62}Z" fill="${o.beard === true ? "#5A4636" : o.beard}"/>` : "";
     const tilt = o.action === "drink" ? -12 : o.action === "sleep" ? 18 : o.action === "cough" ? 10 * Math.max(0, Math.sin((o.st || t) * 8)) : 0;
     const head = `<g transform="rotate(${tilt.toFixed(1)})">${hair(R, o.hair)}<circle r="${R}" fill="${headFill(o)}"/>${eyesFace(R, o.action === "sleep" ? { ...o, expr: "laugh" } : o)}${beard}${headwear(R, o.head, o.head_color)}${stateFx(R, o.action === "sleep" && !o.state ? { ...o, state: "zzz" } : o)}</g>`;
-    return `<g><ellipse cx="0" cy="2" rx="60" ry="9" fill="#000" opacity=".35"/>${cape}${behind}${legs}<g transform="translate(0,${bob.toFixed(1)})">${body}${details}${arm(-1, a[0], a[1])}${arm(1, a[2], a[3])}` +
+    // whole-body motion: falling over, dancing sway
+    const st = o.st != null ? o.st : t;
+    const bodyRot = o.action === "fall" ? 80 * easeIn(Math.min(1, st / 0.9)) : o.action === "dance" ? Math.sin(t * 5) * 9 : 0;
+    const shadow = `<ellipse cx="0" cy="2" rx="${(60 * (1 + lift / 300)).toFixed(0)}" ry="9" fill="#000" opacity=".35"/>`;
+    return `<g transform="rotate(${bodyRot.toFixed(1)})">${shadow}<g transform="translate(0,${lift.toFixed(1)})">${cape}${behind}${legs}<g transform="translate(0,${bob.toFixed(1)})">${body}${details}${arm(-1, a[0], a[1])}${arm(1, a[2], a[3])}` +
       `<g transform="translate(0,${hy})">${head}</g>${item(actionItem(o), handR[0], handR[1])}${rim}` +
-      (pose === "notepad" ? `<rect x="-26" y="${sh + 60}" width="52" height="64" rx="6" fill="#9AE0FF" opacity=".9"/>` : "") + `</g></g>`;
+      (pose === "notepad" ? `<rect x="-26" y="${sh + 60}" width="52" height="64" rx="6" fill="#9AE0FF" opacity=".9"/>` : "") + `</g>` +
+      `</g>` + (inLiquid ? liquidFront(o.liquid || "#D9961E", t, sh) : "") + `</g>`;
   }
   function eyesFace(R, o) {
     if (o.eyes === "glow") {
@@ -398,6 +434,12 @@
     synapticCloseup(o) { return closeup({ ...SYNAPTIC, ...o }); },
     closeupOf(name, o) { const p = this.lookup(name); return p ? closeup({ ...p, ...o }) : closeup({ ...SYNAPTIC, ...o }); },
     personProp(name, t, extra) {
+      const L = window.ANIMALS_LIB;
+      if (L && L.ANIMALS[name]) {
+        const ex = Object.fromEntries(Object.entries(extra || {}).filter(([, v]) => v != null));
+        return L.animal({ kind: name, ...ex, t });
+      }
+      if (L && L.FURNITURE[name]) return L.FURNITURE[name]();
       const p = this.lookup(name); if (!p) return null;
       const ex = Object.fromEntries(Object.entries(extra || {}).filter(([, v]) => v != null && !(typeof v === "number" && isNaN(v))));
       const sc = p.scale || 0.8; return `<g transform="scale(${sc})">${figure({ expr: "neutral", ...p, ...ex, t })}</g>`;

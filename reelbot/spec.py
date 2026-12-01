@@ -3,6 +3,7 @@
 The allowed backgrounds / props / poses / expressions / costumes are read from
 the renderer's JS files, so there is one source of truth.
 """
+import json
 import re
 import unicodedata
 
@@ -36,11 +37,17 @@ _pm = re.search(r"const PEOPLE = \{(.*?)\n  \};", _cine, re.S)
 CINE_PEOPLE = re.findall(r"(\w+): \{", _pm.group(1)) if _pm else []
 HAIR = ["none", "tuft", "ponytail", "curly", "bun"]
 ACTIONS, STATES = _cine_list("ACTIONS"), _cine_list("STATES")
+_animals_js = (R / "animals.js").read_text(encoding="utf-8")
+def _obj_keys(var):
+    m = re.search(rf"const {var} = \{{(.*?)\n  \}};", _animals_js, re.S)
+    return re.findall(r"^\s{4}(\w+):", m.group(1), re.M) if m else []
+ANIMAL_NAMES, FURNITURE_NAMES = _obj_keys("ANIMALS"), _obj_keys("FURNITURE")
 _EXTRA_NAMES: set[str] = set()
 
 SLOTS = ["back_left", "back_center", "back_right", "front_left", "front_right", "center",
          "sky_left", "sky_center", "sky_right"]
-ANIMS = ["pop", "rise", "fall", "float", "shake", "spin", "grow", "pulse", "march", "flash", "fly_in", "orbit", "zoom_in", "none"]
+ANIMS = ["pop", "rise", "fall", "float", "shake", "spin", "grow", "pulse", "march", "flash", "fly_in", "orbit", "zoom_in",
+         "jump_onto", "walk_in", "hop", "grow_big", "none"]
 EFFECTS = ["flood", "rain", "snow", "explosion", "fire_glow", "spotlight", "sparkles", "shake", "shockwave", "impact",
            "speed_lines", "dust", "light_rays", "stars"]
 SHOTS = ["wide", "closeup"]
@@ -78,7 +85,7 @@ def _prop_name(name) -> str | None:
     if _is_emoji(raw):
         return None  # no emoji: objects are drawn (library, characters, or newly drawn "objects")
     key = raw.lower().replace(" ", "_").replace("-", "_")
-    if key in PROPS or key in CINE_PEOPLE or key in _EXTRA_NAMES:
+    if key in PROPS or key in CINE_PEOPLE or key in ANIMAL_NAMES or key in FURNITURE_NAMES or key in _EXTRA_NAMES:
         return key
     if key in SYNONYMS:
         return SYNONYMS[key]
@@ -187,6 +194,12 @@ def normalize_scene(s: dict, idx: int) -> dict:
                 **({"expression": p["expression"]} if p.get("expression") in EXPRESSIONS else {}),
                 "count": max(1, min(12, int(p.get("count") or 1))) if str(p.get("count") or "1").isdigit() else 1,
                 "anim": _pick(p.get("anim"), ANIMS, "pop")}
+        try:
+            size = float(p.get("size") or 1)
+            if abs(size - 1) > 0.05:
+                item["size"] = max(0.3, min(6.0, size))
+        except (TypeError, ValueError):
+            pass
         if _text(p.get("label"), 26):
             item["label"] = _text(p.get("label"), 26)
         props.append(item)
@@ -200,6 +213,9 @@ def normalize_scene(s: dict, idx: int) -> dict:
             effect["color"] = eff["color"]
     elif _pick(eff, EFFECTS, None):
         effect = _pick(eff, EFFECTS, None)
+    if effect is None:  # always some gentle motion in the air, so no shot is ever completely still
+        bg = str(s.get("background") or "")
+        effect = "stars" if any(k in bg for k in ("glow", "space", "planet", "orbit", "alien", "night")) else "dust"
 
     pop = s.get("popup") or {}
     popup = None
@@ -313,6 +329,35 @@ def normalize_script(script: dict) -> dict:
         for sc in (scenes[0], scenes[-1]):
             if sc["character"]["position"] == "hidden":
                 sc["character"]["position"] = "corner"
+    # AT MOST ONE data card per video: later charts become a big glowing headline of their key number/title,
+    # so the story is acted out instead of shown as charts
+    DATA = ("stat", "bars", "gauge", "thermometer", "clock", "pie", "calendar", "icon_grid", "timeline", "equation", "pair")
+    first_data = None
+    for sc in scenes:
+        c = sc["card"]
+        if c.get("type") in DATA:
+            key = json.dumps(c, sort_keys=True)
+            if first_data is None:
+                first_data = key
+            elif key != first_data:
+                label = c.get("title") or c.get("display") or c.get("value")
+                sc["card"] = {"type": "headline", "title": _text(label, 22).upper()} if label else {"type": "none"}
+    # PACE: never more than 2 lines on the same picture. Lines 3, 5, ... of a long visual (or of the same card shown
+    # across several visuals) become close-up reactions, so the screen changes at least every ~2 lines.
+    run_key, run_len = None, 0
+    for n, sc in enumerate(scenes):
+        key = json.dumps([sc.get("background"), sc.get("card")], sort_keys=True)
+        run_len = run_len + 1 if key == run_key else 1
+        run_key = key
+        last = n == len(scenes) - 1  # the ending stays wide (it carries the brand wordmark)
+        if run_len >= 3 and run_len % 2 == 1 and not last:
+            if sc.get("shot") != "closeup":  # wide -> close-up reaction
+                sc["shot"] = "closeup"
+                if sc["card"].get("type") not in ("none", "headline"):
+                    sc["card"] = {"type": "none"}
+            else:  # close-up -> back to the wide scene, with SYNAPTIC acting it out
+                sc["shot"] = "wide"
+                sc["character"] = {**sc["character"], "position": "center"}
     # close-ups are pure reaction shots: only a short glowing headline may sit above the face
     for sc in scenes:
         if sc.get("shot") == "closeup" and sc["card"].get("type") not in ("none", "headline"):
@@ -359,6 +404,8 @@ def prompt_catalog() -> str:
             f"character positions: {', '.join(POSITIONS)}\n"
             f"costumes (one per video): {', '.join(COSTUMES)}\n"
             f"ready-made characters: {', '.join(CINE_PEOPLE)}\n"
+            f"ANIMATED ANIMALS (use as props; they walk/run/jump/sit/sleep/fall via \"action\", any \"size\" 0.3-6): {', '.join(ANIMAL_NAMES)}\n"
+            f"furniture & home props: {', '.join(FURNITURE_NAMES)}\n"
             f"character parts (for new cast members): head: {', '.join(HEADWEAR)}; body: {', '.join(OUTFITS)}; "
             f"hold: {', '.join(ITEMS)}; hair: {', '.join(HAIR)}; also color/legs/cape/head_color as #hex, beard, eyes:\"glow\", glasses, child\n"
             f"character actions: {', '.join(ACTIONS)}\n"
