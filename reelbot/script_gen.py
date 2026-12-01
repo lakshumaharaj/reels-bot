@@ -28,9 +28,10 @@ SCHEMA_HINT = """Return ONLY JSON in this exact shape:
       "shot": "wide | closeup",
       "background": "one background from the list",
       "mood": "day | dusk | night",
+      "light": "sunny | normal | dim | dark (follows the story)",
       "label": "2-3 word section tag, e.g. THE PROBLEM",
       "card": {"type": "headline", "title": "BIG SHORT TEXT, a date/number/name (max 22 chars)", "subtitle": "small line"},
-      "props": [{"name": "library prop or ONE emoji", "slot": "back_right", "count": 1, "anim": "pop", "label": "optional sign text, e.g. HORSE SHOE BREWERY"}],
+      "props": [{"name": "the line's subject FIRST: an animal, ready-made object, library prop or drawn object (up to 4)", "slot": "back_right", "count": 1, "anim": "pop", "state": "optional: glow | off | dying | wilted | broken | frozen | burning | grow | shrink | stretch | shake | spin", "label": "optional sign text, e.g. HORSE SHOE BREWERY"}],
       "effect": null,
       "symbols": ["0-3 library props or drawn objects that fill empty space and match the idea"],
       "lines": [
@@ -144,6 +145,16 @@ Recent closing lines (do NOT reuse their wording or form):
 - If the subject isn't in the catalog (soup, lava, jelly, a giant donut...), draw it: add it to "objects" with a clear
   description and use that exact name as "subject" and as a prop. Coloured weather: effect {{"type": "rain",
   "color": "#C0392B"}} for soup rain, flood with the same colour for soup floods.
+- EVERY LINE CHANGES THE STAR, visibly, and the picture EXPLAINS the line (shows the idea happening), never just
+  decorates it. Put the line's real subject FIRST in "props": the video cuts to it in a huge glowing close-up.
+  Set a prop's "state" when the line says so: "glow" (shining, alive, powered), "off" (dead, switched off),
+  "dying" (fading out), "wilted" (plants dying), "broken" (it breaks, cracks, shatters, collapses, sinks - it really
+  splits apart on screen), "frozen", "burning", "grow", "shrink", "stretch" (pulled long like spaghetti), "shake",
+  "spin". If the line says the boat breaks, the boat breaks; if the crops die, the crops wilt.
+- LIGHT follows the story: set "light" on each visual: "sunny" (warm golden sunlight, the sun glowing), "normal",
+  "dim" (fading, colder), "dark" (the light is gone: everything dull and grey).
+- USE THE EXACT THING THE LINE NAMES: crops are "crops" (or corn_plant), never a tree; grass is "grass"; a boat is
+  "boat"; the Sun is "sun". If there is no exact object, add it to "objects" so it gets drawn, never a lookalike.
 - SHOW CHANGES HAPPENING: when the line says something turns into / gets covered by something ("Earth becomes a red
   ball of soup"), show the normal thing first, then the change: e.g. "earth" with "cover": "#C0392B" (the soup slowly
   pours over it). Use the READY-MADE OBJECTS (sun, moon, planets, buildings, vehicles, food...) to build real places:
@@ -472,109 +483,128 @@ def simplify_language(draft: dict) -> None:
             draft["scenes"][int(key)]["narration"] = txt[:400]
 
 
+def _n_words(draft: dict) -> int:
+    return sum(len(sc["narration"].split()) for sc in draft["scenes"])
+
+
+def draft_script(category: str, previous_titles: list[str], feedback: list[str] | None = None,
+                 endings: list[str] | None = None, fmt: str = "", performance: str = "") -> dict:
+    """The writer: one script draft (plus one cheap length fix if needed). Raises ScriptError if unusable."""
+    previous = "\n".join(f"- {t}" for t in previous_titles[-150:]) or "- (none yet)"
+    feedback = list(feedback or [])
+    fb = ("\nEARLIER ATTEMPTS FAILED QUALITY CHECKS. Avoid these problems this time:\n"
+          + "\n".join(f"- {f}" for f in feedback[-12:]) + "\n") if feedback else ""
+    draft = _validate(_gemini(WRITER_PROMPT.format(
+        category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT,
+        endings="\n".join(f"- {e}" for e in (endings or [])[-12:]) or "- (none yet)",
+        fmt=fmt or "classic what-if", performance=performance or "- (no stats yet: new channel)"), 1.0))
+    n_words = _n_words(draft)
+    if not (70 <= n_words <= 150):
+        # keep the idea and fix the length (one cheap call) instead of writing a whole new script
+        print(f"[script] draft is {n_words} words (accepted 70-150), adjusting length")
+        try:
+            draft = _validate(_gemini(LENGTH_PROMPT.format(
+                n=n_words, script=json.dumps(core(draft), ensure_ascii=False), catalog=prompt_catalog()), 0.7,
+                tag="script"))
+            n_words = _n_words(draft)
+        except (ScriptError, ValueError, KeyError) as e:
+            print(f"[script] length fix failed: {e}")
+        if not (70 <= n_words <= 150):
+            raise ScriptError(f"a draft was {n_words} words; aim for 100-120 words (70-150 accepted)")
+    draft["category"] = category
+    return draft
+
+
+def core(d: dict) -> dict:
+    """The parts of a script the AI edits (the rest is bookkeeping)."""
+    return {k: d[k] for k in ("title", "subject", "star", "scenes", "cast", "objects", "costume", "description", "cta",
+                              "tags", "claims", "music", "voice_style") if k in d}
+
+
+def review_draft(draft: dict) -> list[str]:
+    """Fact + safety + quality + punch-up review (one AI request). Applies the safe fixes in place.
+    Returns [] if the draft is approved, else the reasons it was rejected."""
+    narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
+    review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
+                                         claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
+    if config.QA_ENABLED and review.get("safe") is not True:
+        risks = [str(r) for r in (review.get("risks") or ["rejected by the safety check"])]
+        print(f"[script] safety check rejected ({draft['title']}): {risks}")
+        return [f"safety: {r}" for r in risks]
+    q = review.get("quality") or {}
+    try:
+        scores = {k: float(q[k]) for k in ("hook", "interest", "humor", "clarity")}
+    except (KeyError, TypeError, ValueError):
+        scores = {}
+    if config.QA_ENABLED and (not scores or min(scores.values()) < config.QUALITY_MIN):
+        note = str(review.get("quality_notes") or "scores too low")[:200]
+        print(f"[script] quality check rejected ({draft['title']}): {scores} - {note}")
+        return [f"quality ({draft['title']}): {scores} - {note}"]
+    print(f"[script] quality scores: {scores}")
+    if not review.get("pass", False):
+        print(f"[script] fact-check rejected: {draft['title']}")
+        return [f"fact-check rejected '{draft['title']}': its core premise was false or misleading"]
+    for fx in review.get("fixes") or []:
+        try:
+            i = int(fx["scene"])
+            if 0 <= i < len(draft["scenes"]) and fx.get("narration"):
+                print(f"[script] fact-fix scene {i}: {fx['narration'][:80]}")
+                draft["scenes"][i]["narration"] = str(fx["narration"]).strip()[:400]
+        except (KeyError, ValueError, TypeError):
+            pass
+    for fx in review.get("card_fixes") or []:
+        try:
+            i = int(fx["scene"])
+            card = draft["scenes"][i]["card"]
+            if fx.get("title") and "title" in card:
+                card["title"] = str(fx["title"]).upper()[:40]
+        except (KeyError, ValueError, TypeError, IndexError):
+            pass
+    for fx in review.get("popup_fixes") or []:
+        try:
+            i = int(fx["scene"])
+            txt = str(fx.get("text") or "").strip()[:24]
+            draft["scenes"][i]["popup"] = {**(draft["scenes"][i].get("popup") or {}), "text": txt} if txt else None
+            print(f"[script] popup-fix scene {i}: {txt or '(removed)'}")
+        except (KeyError, ValueError, TypeError, IndexError):
+            pass
+    for fx in (review.get("punchups") or [])[:3]:
+        try:
+            i, txt = int(fx["scene"]), str(fx["narration"]).strip()
+            if 0 < i < len(draft["scenes"]) and txt and 4 <= len(txt.split()) <= 18:
+                print(f"[script] punch-up scene {i}: {txt[:80]}")
+                draft["scenes"][i]["narration"] = txt[:400]
+        except (KeyError, ValueError, TypeError):
+            pass
+    draft["sources"] = [str(x)[:60] for x in (review.get("sources") or [])][:3]
+    if str(review.get("title_fix") or "").strip():
+        draft["title"] = str(review["title_fix"]).strip()[:90]
+        print(f"[script] title-fix: {draft['title']}")
+    simplify_language(draft)
+    draft["fact_check"] = review.get("verdicts", [])
+    draft["quality"] = scores
+    print(f"[script] hook: {draft['scenes'][0]['narration']} | {_n_words(draft)} words")
+    return []
+
+
 def write_script(previous_titles: list[str], category: str | None = None,
                  previous_categories: list[str] | None = None, feedback: list[str] | None = None,
                  endings: list[str] | None = None, fmt: str = "", performance: str = "") -> dict:
+    """Writer + review in one go (used by tools and tests; the main pipeline runs them as separate agents)."""
     if not category:
         recent = [c for c in (previous_categories or [])][-4:]
         fresh = [c for c in config.CATEGORIES if c not in recent] or config.CATEGORIES
         category = random.choice(fresh)
-    previous = "\n".join(f"- {t}" for t in previous_titles[-150:]) or "- (none yet)"
     feedback = list(feedback or [])
     for attempt in range(3):
-        fb = ("\nEARLIER ATTEMPTS FAILED QUALITY CHECKS. Avoid these problems this time:\n"
-              + "\n".join(f"- {f}" for f in feedback[-12:]) + "\n") if feedback else ""
         try:
-            raw = _gemini(WRITER_PROMPT.format(
-            category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT,
-            endings="\n".join(f"- {e}" for e in (endings or [])[-12:]) or "- (none yet)",
-            fmt=fmt or "classic what-if", performance=performance or "- (no stats yet: new channel)"), 1.0)
-            draft = _validate(raw)
+            draft = draft_script(category, previous_titles, feedback, endings, fmt, performance)
         except ScriptError as e:
-            if "Bad scene count" not in str(e):
-                raise
-            print(f"[script] draft {attempt + 1} came back in the wrong shape; writing again")
-            feedback.append("the script must use the exact JSON shape with a \"visuals\" list of scenes")
+            print(f"[script] draft {attempt + 1} unusable: {e}")
+            feedback.append(str(e)[:200])
             continue
-        n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
-        if not (70 <= n_words <= 150):
-            # keep the idea and fix the length (one cheap call) instead of writing a whole new script
-            print(f"[script] draft {attempt + 1} is {n_words} words (accepted 70-150), adjusting length")
-            try:
-                draft = _validate(_gemini(LENGTH_PROMPT.format(
-                    n=n_words, script=json.dumps({k: draft[k] for k in ("title", "scenes", "cast", "objects", "costume",
-                                                                        "description", "tags", "claims") if k in draft},
-                                                 ensure_ascii=False),
-                    catalog=prompt_catalog()), 0.7, tag="script"))
-                n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
-            except (ScriptError, ValueError, KeyError) as e:
-                print(f"[script] length fix failed: {e}")
-            if not (70 <= n_words <= 150):
-                feedback.append(f"a draft was {n_words} words; aim for 100-120 words (70-150 accepted)")
-                continue
-        narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
-        review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
-                                             claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
-        if config.QA_ENABLED and review.get("safe") is not True:
-            risks = [str(r) for r in (review.get("risks") or ["rejected by the safety check"])]
-            print(f"[script] safety check rejected draft {attempt + 1} ({draft['title']}): {risks}")
-            feedback += [f"safety: {r}" for r in risks]
-            continue
-        q = review.get("quality") or {}
-        try:
-            scores = {k: float(q[k]) for k in ("hook", "interest", "humor", "clarity")}
-        except (KeyError, TypeError, ValueError):
-            scores = {}
-        if config.QA_ENABLED and (not scores or min(scores.values()) < config.QUALITY_MIN):
-            note = str(review.get("quality_notes") or "scores too low")[:200]
-            print(f"[script] quality check rejected draft {attempt + 1} ({draft['title']}): {scores} - {note}")
-            feedback.append(f"quality ({draft['title']}): {scores} - {note}")
-            continue
-        print(f"[script] quality scores: {scores}")
-        if not review.get("pass", False):
-            print(f"[script] fact-check rejected draft {attempt + 1}: {draft['title']}")
-            feedback.append(f"fact-check rejected '{draft['title']}': its core premise was false or misleading")
-            continue
-        for fx in review.get("fixes") or []:
-            try:
-                i = int(fx["scene"])
-                if 0 <= i < len(draft["scenes"]) and fx.get("narration"):
-                    print(f"[script] fact-fix scene {i}: {fx['narration'][:80]}")
-                    draft["scenes"][i]["narration"] = str(fx["narration"]).strip()[:400]
-            except (KeyError, ValueError, TypeError):
-                pass
-        for fx in review.get("card_fixes") or []:
-            try:
-                i = int(fx["scene"])
-                card = draft["scenes"][i]["card"]
-                if fx.get("title") and "title" in card:
-                    card["title"] = str(fx["title"]).upper()[:40]
-            except (KeyError, ValueError, TypeError, IndexError):
-                pass
-        for fx in review.get("popup_fixes") or []:
-            try:
-                i = int(fx["scene"])
-                txt = str(fx.get("text") or "").strip()[:24]
-                draft["scenes"][i]["popup"] = {**(draft["scenes"][i].get("popup") or {}), "text": txt} if txt else None
-                print(f"[script] popup-fix scene {i}: {txt or '(removed)'}")
-            except (KeyError, ValueError, TypeError, IndexError):
-                pass
-        for fx in (review.get("punchups") or [])[:3]:
-            try:
-                i, txt = int(fx["scene"]), str(fx["narration"]).strip()
-                if 0 < i < len(draft["scenes"]) and txt and 4 <= len(txt.split()) <= 18:
-                    print(f"[script] punch-up scene {i}: {txt[:80]}")
-                    draft["scenes"][i]["narration"] = txt[:400]
-            except (KeyError, ValueError, TypeError):
-                pass
-        draft["sources"] = [str(x)[:60] for x in (review.get("sources") or [])][:3]
-        if str(review.get("title_fix") or "").strip():
-            draft["title"] = str(review["title_fix"]).strip()[:90]
-            print(f"[script] title-fix: {draft['title']}")
-        simplify_language(draft)
-        draft["category"] = category
-        draft["fact_check"] = review.get("verdicts", [])
-        draft["quality"] = scores
-        print(f"[script] hook: {draft['scenes'][0]['narration']} | {n_words} words")
-        return draft
+        problems = review_draft(draft)
+        if not problems:
+            return draft
+        feedback += problems
     raise ScriptError("Three drafts in a row failed the fact, safety or quality check; skipping this run.")

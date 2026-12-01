@@ -108,3 +108,23 @@ assert slot_has_video([{"date": "20261201-110500", "media_id": "1"}], st)
 assert not slot_has_video([{"date": "20261201-090000", "media_id": "1"}, {"date": "20261201-110500"}], st)
 assert slot_start(datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc)).day == 30
 print("slot guard ok")
+
+# shot planner, story-driven states and light, and the audit agent's free checks
+from reelbot.spec import plan_shots, infer_states  # noqa: E402
+from reelbot.agents.audit import code_checks  # noqa: E402
+_sc = [{"start": 0, "end": 5, "props": [{"name": "boat"}], "shot": "wide"},
+       {"start": 5, "end": 9, "props": [{"name": "boat", "state": "broken", "state_t0": 5}], "shot": "wide"},
+       {"start": 9, "end": 12, "props": [], "shot": "closeup"}]
+_shots = plan_shots(_sc, "boat")
+assert all(b["start"] < a["end"] + 1e-6 and a["end"] - a["start"] <= 2.5 for a, b in zip(_shots, _shots[1:])), _shots
+assert all(a["kind"] != b["kind"] or a["scene"] != b["scene"] for a, b in zip(_shots, _shots[1:])), _shots
+assert any(s["kind"] == "hero" and s.get("subject") == "boat" for s in _shots), _shots
+_st = [{"narration": "Then the sun goes out.", "props": [{"name": "sun"}, {"name": "crops"}]},
+       {"narration": "The crops die and the boat breaks apart.", "props": [{"name": "crops"}, {"name": "boat"}]}]
+infer_states(_st)
+assert _st[0]["light"] == "dark" and _st[0]["props"][0]["state"] == "off", _st
+assert _st[1]["props"][0]["state"] == "wilted" and _st[1]["props"][1]["state"] == "broken", _st
+assert code_checks({"scenes": [{"narration": "What if the sun switched off?", "card": {"title": "SUN OFF"}}] +
+                    [{"narration": t, "props": []} for t in ("Plants stop growing.", "Oceans start to freeze.",
+                     "Your boat gets stuck.", "Snacks run out fast.", "So say thanks today.")], "title": "x"}) == []
+print("shots + states + audit ok")
