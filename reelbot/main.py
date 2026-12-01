@@ -314,6 +314,15 @@ def run(upload: bool, offline: bool) -> int:
         print("[main] Instagram/Gemini secrets aren't set up yet; scheduled run does nothing until they are")
         return 0
     slot_run = scheduled or os.environ.get("SLOT_RUN") == "true"
+    pause = os.environ.get("PAUSE_UNTIL", "").strip()  # repo variable, e.g. 2026-12-02T08:00Z: no slot runs before it
+    if (slot_run or reserve_fill) and pause and not offline:
+        try:
+            until = datetime.fromisoformat(pause.replace("Z", "+00:00"))
+            if datetime.now(timezone.utc) < until:
+                print(f"[main] posting is paused until {until:%Y-%m-%d %H:%M} UTC (AI limits refill); nothing to do")
+                return 0
+        except ValueError:
+            print(f"[main] ignoring a bad PAUSE_UNTIL value: {pause}")
     if slot_run and upload and not offline and slot_has_video(_latest_remote_history(), slot_start()):
         print(f"[main] the {slot_start():%H:%M} UTC slot already has a reel; nothing to do")
         return 0
