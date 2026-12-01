@@ -28,5 +28,13 @@
     "media_id": null,
     "qa": "pass",
     "post_error": "InstagramError: video upload failed (HTTP 400): {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}"
+  },
+  {
+    "date": "20261201-045409",
+    "title": "What If Everyone Jumped at Once?",
+    "category": "shower-thought questions that sound dumb but have real answers",
+    "media_id": null,
+    "qa": "pass",
+    "post_error": "InstagramError: video upload failed (HTTP 400): {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}"
   }
 ]
