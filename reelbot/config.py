@@ -37,8 +37,8 @@ KOKORO_VOICE = env("KOKORO_VOICE", "am_fenrir")
 KOKORO_SPEED = float(env("KOKORO_SPEED", "1.0"))
 PITCH_SHIFT = env("PITCH_SHIFT", "0") == "1"
 # Target video length: 50-70 s, with a buffer (45-80 s allowed). Voice is gently sped up / slowed down to fit.
-MIN_SECONDS = float(env("MIN_SECONDS", "32"))
-MAX_SECONDS = float(env("MAX_SECONDS", "55"))
+MIN_SECONDS = float(env("MIN_SECONDS", "25"))
+MAX_SECONDS = float(env("MAX_SECONDS", "60"))
 GEMINI_VOICE = env("GEMINI_VOICE", "Charon")  # used when VOICE_ENGINE=gemini
 TTS_VOICE = env("TTS_VOICE", "en-US-AndrewMultilingualNeural")
 TTS_RATE = env("TTS_RATE", "+8%")

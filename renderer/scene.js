@@ -221,7 +221,7 @@
         const L = esc(String(p.label).toUpperCase().slice(0, 26)), w = Math.max(160, L.length * 24 + 50);
         sign = `<g transform="translate(0,${p.label_y ?? (p.name === "building" ? -330 : -250)})"><rect x="${-w / 2}" y="-34" width="${w}" height="56" rx="8" fill="#2B2420" opacity=".92"/><text x="0" y="5" text-anchor="middle" font-family="Inter" font-weight="800" font-size="34" fill="#FFCD3C">${L}</text></g>`;
       }
-      out += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})" opacity="${op}">${(CINE_ON && CINE.personProp(p.name, local + k, { action: walking ? "walk" : p.action, state: p.state, hold: p.hold, st: local - delay, expr: p.expression, expression: p.expression })) || drawProp(p.name)}${sign}</g>`;
+      out += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})" opacity="${op}">${(CINE_ON && CINE.personProp(p.name, local + k, { action: walking ? "walk" : p.action, state: p.state, hold: p.hold, st: local - delay, expr: p.expression, expression: p.expression, cover: p.cover })) || drawProp(p.name)}${sign}</g>`;
     }
     return out;
   }

@@ -42,6 +42,9 @@ def _obj_keys(var):
     m = re.search(rf"const {var} = \{{(.*?)\n  \}};", _animals_js, re.S)
     return re.findall(r"^\s{4}(\w+):", m.group(1), re.M) if m else []
 ANIMAL_NAMES, FURNITURE_NAMES = _obj_keys("ANIMALS"), _obj_keys("FURNITURE")
+_objects_js = (R / "objects.js").read_text(encoding="utf-8")
+_om = re.search(r"const O = \{(.*?)\n  \};", _objects_js, re.S)
+OBJECT_NAMES = re.findall(r"^\s{4}(\w+):", _om.group(1), re.M) if _om else []
 _EXTRA_NAMES: set[str] = set()
 
 SLOTS = ["back_left", "back_center", "back_right", "front_left", "front_right", "center",
@@ -86,7 +89,8 @@ def _prop_name(name) -> str | None:
     if _is_emoji(raw):
         return None  # no emoji: objects are drawn (library, characters, or newly drawn "objects")
     key = raw.lower().replace(" ", "_").replace("-", "_")
-    if key in PROPS or key in CINE_PEOPLE or key in ANIMAL_NAMES or key in FURNITURE_NAMES or key in _EXTRA_NAMES:
+    if key in PROPS or key in CINE_PEOPLE or key in ANIMAL_NAMES or key in FURNITURE_NAMES or key in OBJECT_NAMES \
+            or key in _EXTRA_NAMES:
         return key
     if key in SYNONYMS:
         return SYNONYMS[key]
@@ -183,7 +187,7 @@ def normalize_scene(s: dict, idx: int) -> dict:
                           left=_text(card.get("left"), 24).upper(), right=_text(card.get("right"), 24).upper())
 
     props = []
-    for p in (s.get("props") or [])[:3]:
+    for p in (s.get("props") or [])[:4]:
         if not isinstance(p, dict):
             continue
         name = _prop_name(p.get("name"))
@@ -195,6 +199,8 @@ def normalize_scene(s: dict, idx: int) -> dict:
                 **({"expression": p["expression"]} if p.get("expression") in EXPRESSIONS else {}),
                 "count": max(1, min(12, int(p.get("count") or 1))) if str(p.get("count") or "1").isdigit() else 1,
                 "anim": _pick(p.get("anim"), ANIMS, "pop")}
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", str(p.get("cover", ""))):
+            item["cover"] = p["cover"]  # slowly coats the object in this colour (e.g. Earth covered in soup)
         try:
             size = float(p.get("size") or 1)
             if abs(size - 1) > 0.05:
@@ -418,6 +424,8 @@ def prompt_catalog() -> str:
             f"ready-made characters: {', '.join(CINE_PEOPLE)}\n"
             f"ANIMATED ANIMALS (use as props; they walk/run/jump/sit/sleep/fall via \"action\", any \"size\" 0.3-6): {', '.join(ANIMAL_NAMES)}\n"
             f"furniture & home props: {', '.join(FURNITURE_NAMES)}\n"
+            f"READY-MADE OBJECTS (sky & space, buildings, vehicles, nature, food, everyday; animated; any \"size\"; "
+            f"\"cover\": \"#hex\" coats it in that colour over time): {', '.join(OBJECT_NAMES)}\n"
             f"character parts (for new cast members): head: {', '.join(HEADWEAR)}; body: {', '.join(OUTFITS)}; "
             f"hold: {', '.join(ITEMS)}; hair: {', '.join(HAIR)}; also color/legs/cape/head_color as #hex, beard, eyes:\"glow\", glasses, child\n"
             f"character actions: {', '.join(ACTIONS)}\n"

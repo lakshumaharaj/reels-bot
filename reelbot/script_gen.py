@@ -116,7 +116,7 @@ Recent closing lines (do NOT reuse their wording or form):
 
 3) PACE & LENGTH:
 - Calm, clear, unhurried narration with room to breathe. Short sentences (6-14 words), one idea per line.
-- 35-45 seconds spoken (Reels keep viewers when short): the narration MUST total 95-112 words (about 10-12 lines).
+- About 40 seconds spoken (give or take 15 s): aim for about 100-120 words (about 10-13 lines); anything from 70 to 150 words is fine if it fits the story.
   Count them.
 
 4) VOICE: write for the ear; "?" for questions, "..." before reveals, "!" rarely. Set "emotion" on every line and
@@ -136,6 +136,10 @@ Recent closing lines (do NOT reuse their wording or form):
 - If the subject isn't in the catalog (soup, lava, jelly, a giant donut...), draw it: add it to "objects" with a clear
   description and use that exact name as "subject" and as a prop. Coloured weather: effect {{"type": "rain",
   "color": "#C0392B"}} for soup rain, flood with the same colour for soup floods.
+- SHOW CHANGES HAPPENING: when the line says something turns into / gets covered by something ("Earth becomes a red
+  ball of soup"), show the normal thing first, then the change: e.g. "earth" with "cover": "#C0392B" (the soup slowly
+  pours over it). Use the READY-MADE OBJECTS (sun, moon, planets, buildings, vehicles, food...) to build real places:
+  a city has apartment + skyscraper + taxi + street_lamp; space has earth + moon + satellite_dish...
 - SHOW THE SUBJECT LITERALLY: if the question is about being in/with a thing (a pool of honey, lava, soup, a giant cat),
   put it on screen and put SYNAPTIC in it: e.g. effect {{"type": "flood", "color": "#D9961E"}} + character action "swim"
   or state "submerged". Never a person just standing on an empty background while the line describes something.
@@ -230,7 +234,7 @@ Return ONLY JSON:
 }}"""
 
 
-LENGTH_PROMPT = """This short-video script's narration is {n} words. It MUST be 95-112 words in total.
+LENGTH_PROMPT = """This short-video script's narration is {n} words. It should be about 100-120 words (70-150 is acceptable).
 Keep the same question, story, style, humour and JSON shape. If too short, add 2-5 new lines (each with its own
 visual fields from the catalog) that deepen the real science or add a funny consequence, and lengthen thin lines.
 If too long, cut the weakest lines. Every narration line stays 6-14 words. Keep "claims" accurate and complete.
@@ -480,9 +484,9 @@ def write_script(previous_titles: list[str], category: str | None = None,
             feedback.append("the script must use the exact JSON shape with a \"visuals\" list of scenes")
             continue
         n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
-        if not (88 <= n_words <= 122):
+        if not (70 <= n_words <= 150):
             # keep the idea and fix the length (one cheap call) instead of writing a whole new script
-            print(f"[script] draft {attempt + 1} is {n_words} words (target 95-112), adjusting length")
+            print(f"[script] draft {attempt + 1} is {n_words} words (accepted 70-150), adjusting length")
             try:
                 draft = _validate(_gemini(LENGTH_PROMPT.format(
                     n=n_words, script=json.dumps({k: draft[k] for k in ("title", "scenes", "cast", "objects", "costume",
@@ -492,8 +496,8 @@ def write_script(previous_titles: list[str], category: str | None = None,
                 n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
             except (ScriptError, ValueError, KeyError) as e:
                 print(f"[script] length fix failed: {e}")
-            if not (88 <= n_words <= 122):
-                feedback.append(f"a draft was {n_words} words; it must be 95-112 words")
+            if not (70 <= n_words <= 150):
+                feedback.append(f"a draft was {n_words} words; aim for 100-120 words (70-150 accepted)")
                 continue
         narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
         review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
