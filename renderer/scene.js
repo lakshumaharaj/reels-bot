@@ -338,9 +338,12 @@
     const prog = clamp(local / Math.max(1, dur));
     const lineProg = clamp(lineLocal / Math.max(1, s.end - s.start));
     const FRAMES = [[1.0, 0, 0], [1.1, -70, -50], [1.06, 80, -20], [1.13, 10, -70]];
-    const li = i - runStart[i], fr = FRAMES[(li + runStart[i]) % FRAMES.length];
-    const pf = li > 0 ? FRAMES[(li - 1 + runStart[i]) % FRAMES.length] : [1, 0, 0];
-    const k = CINE_ON ? easeOut(clamp(lineLocal / 0.45)) : 1;
+    // a new framing every ~2.2 s (several per line), so the picture never holds still for 2+ seconds
+    const SEG = 2.2, seg = Math.floor(lineLocal / SEG), li = i - runStart[i];
+    const idx = li * 3 + seg + runStart[i];
+    const fr = FRAMES[idx % FRAMES.length];
+    const pf = li > 0 || seg > 0 ? FRAMES[(idx - 1 + FRAMES.length) % FRAMES.length] : [1, 0, 0];
+    const k = CINE_ON ? easeOut(clamp((lineLocal - seg * SEG) / 0.45)) : 1;
     const base = [0, 1, 2].map((j) => pf[j] + (fr[j] - pf[j]) * k);
     let cam = (CINE_ON ? base[0] : 1) + (CINE_ON && s.shot === "closeup" ? 0.09 : 0.05) * (CINE_ON ? lineProg : prog);
     let sx = CINE_ON ? (s.shot !== "closeup" ? base[1] + (runStart[i] % 2 ? 1 : -1) * (lineProg - 0.5) * 50

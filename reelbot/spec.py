@@ -321,14 +321,18 @@ def normalize_script(script: dict) -> dict:
     # across several visuals) become close-up reactions, so the screen changes at least every ~2 lines.
     run_key, run_len = None, 0
     for n, sc in enumerate(scenes):
-        key = json.dumps([sc.get("background"), sc.get("card"), sc.get("shot")], sort_keys=True)
+        key = json.dumps([sc.get("background"), sc.get("card")], sort_keys=True)
         run_len = run_len + 1 if key == run_key else 1
         run_key = key
         last = n == len(scenes) - 1  # the ending stays wide (it carries the brand wordmark)
-        if run_len >= 3 and run_len % 2 == 1 and sc.get("shot") != "closeup" and not last:
-            sc["shot"] = "closeup"
-            if sc["card"].get("type") not in ("none", "headline"):
-                sc["card"] = {"type": "none"}
+        if run_len >= 3 and run_len % 2 == 1 and not last:
+            if sc.get("shot") != "closeup":  # wide -> close-up reaction
+                sc["shot"] = "closeup"
+                if sc["card"].get("type") not in ("none", "headline"):
+                    sc["card"] = {"type": "none"}
+            else:  # close-up -> back to the wide scene, with SYNAPTIC acting it out
+                sc["shot"] = "wide"
+                sc["character"] = {**sc["character"], "position": "center"}
     # close-ups are pure reaction shots: only a short glowing headline may sit above the face
     for sc in scenes:
         if sc.get("shot") == "closeup" and sc["card"].get("type") not in ("none", "headline"):
