@@ -247,7 +247,7 @@
   };
   // ---------- actions & body states (animated with o.st = seconds since the line started) ----------
   const ACTIONS = ["drink", "eat", "phone", "read", "run", "sleep", "cough", "point_at", "carry", "swim",
-    "walk", "jump", "fall", "push", "lift", "dance", "fly", "wave"];
+    "walk", "jump", "fall", "push", "lift", "dance", "fly", "wave", "sit"];
   const STATES = ["red_face", "sweat", "tears", "steam", "fire_mouth", "shiver", "sick", "zzz", "dizzy", "glow", "cold", "submerged"];
   function headFill(o) {
     const k = Math.min(1, (o.st || 0) / 1.2);
@@ -434,6 +434,12 @@
     synapticCloseup(o) { return closeup({ ...SYNAPTIC, ...o }); },
     closeupOf(name, o) { const p = this.lookup(name); return p ? closeup({ ...p, ...o }) : closeup({ ...SYNAPTIC, ...o }); },
     personProp(name, t, extra) {
+      const L = window.ANIMALS_LIB;
+      if (L && L.ANIMALS[name]) {
+        const ex = Object.fromEntries(Object.entries(extra || {}).filter(([, v]) => v != null));
+        return L.animal({ kind: name, ...ex, t });
+      }
+      if (L && L.FURNITURE[name]) return L.FURNITURE[name]();
       const p = this.lookup(name); if (!p) return null;
       const ex = Object.fromEntries(Object.entries(extra || {}).filter(([, v]) => v != null && !(typeof v === "number" && isNaN(v))));
       const sc = p.scale || 0.8; return `<g transform="scale(${sc})">${figure({ expr: "neutral", ...p, ...ex, t })}</g>`;

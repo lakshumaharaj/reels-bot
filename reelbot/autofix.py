@@ -58,6 +58,17 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None,
                    check=True, timeout=600)
     audit = json.loads((out / "audit.json").read_text())
     problems = [{"scene": i, "issue": msg, "by": "code"} for i, msgs in enumerate(audit) for msg in msgs]
+    # free check: the main subject (e.g. the cat) must be on screen in most wide shots
+    from .spec import _prop_name
+    subj = _prop_name(script.get("subject")) or (script.get("subject") if script.get("subject") in script.get("drawn", {}) else None)
+    if subj:
+        wide = [i for i, sc in enumerate(script["scenes"])
+                if sc.get("shot") != "closeup" and sc["card"].get("type") in ("none", "headline")]
+        has = [i for i in wide if any(p["name"] == subj for p in script["scenes"][i].get("props", []))]
+        if wide and len(has) < max(1, round(len(wide) * 0.6)):
+            for i in [i for i in wide if i not in has][:5]:
+                problems.append({"scene": i, "by": "code", "issue": f"the main subject '{subj}' is not on screen: show "
+                                 f"the {subj} doing what this line says (action, jump_onto, grow_big, walk_in...)"})
     # free check: a wide shot needs a real environment (at least 2 props/people, or a data card)
     for i, sc in enumerate(script["scenes"]):
         if sc.get("shot") == "closeup" or sc["card"].get("type") not in ("none", "headline"):

@@ -37,11 +37,17 @@ _pm = re.search(r"const PEOPLE = \{(.*?)\n  \};", _cine, re.S)
 CINE_PEOPLE = re.findall(r"(\w+): \{", _pm.group(1)) if _pm else []
 HAIR = ["none", "tuft", "ponytail", "curly", "bun"]
 ACTIONS, STATES = _cine_list("ACTIONS"), _cine_list("STATES")
+_animals_js = (R / "animals.js").read_text(encoding="utf-8")
+def _obj_keys(var):
+    m = re.search(rf"const {var} = \{{(.*?)\n  \}};", _animals_js, re.S)
+    return re.findall(r"^\s{4}(\w+):", m.group(1), re.M) if m else []
+ANIMAL_NAMES, FURNITURE_NAMES = _obj_keys("ANIMALS"), _obj_keys("FURNITURE")
 _EXTRA_NAMES: set[str] = set()
 
 SLOTS = ["back_left", "back_center", "back_right", "front_left", "front_right", "center",
          "sky_left", "sky_center", "sky_right"]
-ANIMS = ["pop", "rise", "fall", "float", "shake", "spin", "grow", "pulse", "march", "flash", "fly_in", "orbit", "zoom_in", "none"]
+ANIMS = ["pop", "rise", "fall", "float", "shake", "spin", "grow", "pulse", "march", "flash", "fly_in", "orbit", "zoom_in",
+         "jump_onto", "walk_in", "hop", "grow_big", "none"]
 EFFECTS = ["flood", "rain", "snow", "explosion", "fire_glow", "spotlight", "sparkles", "shake", "shockwave", "impact",
            "speed_lines", "dust", "light_rays", "stars"]
 SHOTS = ["wide", "closeup"]
@@ -79,7 +85,7 @@ def _prop_name(name) -> str | None:
     if _is_emoji(raw):
         return None  # no emoji: objects are drawn (library, characters, or newly drawn "objects")
     key = raw.lower().replace(" ", "_").replace("-", "_")
-    if key in PROPS or key in CINE_PEOPLE or key in _EXTRA_NAMES:
+    if key in PROPS or key in CINE_PEOPLE or key in ANIMAL_NAMES or key in FURNITURE_NAMES or key in _EXTRA_NAMES:
         return key
     if key in SYNONYMS:
         return SYNONYMS[key]
@@ -188,6 +194,12 @@ def normalize_scene(s: dict, idx: int) -> dict:
                 **({"expression": p["expression"]} if p.get("expression") in EXPRESSIONS else {}),
                 "count": max(1, min(12, int(p.get("count") or 1))) if str(p.get("count") or "1").isdigit() else 1,
                 "anim": _pick(p.get("anim"), ANIMS, "pop")}
+        try:
+            size = float(p.get("size") or 1)
+            if abs(size - 1) > 0.05:
+                item["size"] = max(0.3, min(6.0, size))
+        except (TypeError, ValueError):
+            pass
         if _text(p.get("label"), 26):
             item["label"] = _text(p.get("label"), 26)
         props.append(item)
@@ -379,6 +391,8 @@ def prompt_catalog() -> str:
             f"character positions: {', '.join(POSITIONS)}\n"
             f"costumes (one per video): {', '.join(COSTUMES)}\n"
             f"ready-made characters: {', '.join(CINE_PEOPLE)}\n"
+            f"ANIMATED ANIMALS (use as props; they walk/run/jump/sit/sleep/fall via \"action\", any \"size\" 0.3-6): {', '.join(ANIMAL_NAMES)}\n"
+            f"furniture & home props: {', '.join(FURNITURE_NAMES)}\n"
             f"character parts (for new cast members): head: {', '.join(HEADWEAR)}; body: {', '.join(OUTFITS)}; "
             f"hold: {', '.join(ITEMS)}; hair: {', '.join(HAIR)}; also color/legs/cape/head_color as #hex, beard, eyes:\"glow\", glasses, child\n"
             f"character actions: {', '.join(ACTIONS)}\n"

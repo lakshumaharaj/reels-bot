@@ -15,6 +15,7 @@ SCHEMA_HINT = """Return ONLY JSON in this exact shape:
   "topic": "short topic label",
   "category": "the category you used",
   "costume": "one costume from the list that fits the topic (or none)",
+  "subject": "the ONE main thing the question is about, as a prop name (e.g. cat, elephant, couch) or an object you draw",
   "objects": {"knocker_pole": "a long thin bamboo pole with a small hook at the top", "brass_pan": "a round shiny brass tray"},
   "cast": {"mummy_priest": {"color": "#E8DFC8", "body": "bandage", "head": "nemes", "eyes": "glow", "hold": "ankh"}},
   "hooks_considered": ["3 different hook lines you considered; line 1 below must be the strongest"],
@@ -112,6 +113,11 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
   Make it busy and alive like a cartoon world, never one person on an empty stage.
 - USE LOTS OF ACTION: walk, run, jump, fall, push, lift, dance, fly, wave, swim, eat, drink... on SYNAPTIC and on
   people props ("action"/"state" fields), matching what the line says.
+- THE SUBJECT IS THE STAR: name it in "subject" and put it on screen in MOST wide shots, DOING things that match the
+  line: animals walk/run/jump/sit/sleep ("action"), jump onto furniture or other animals (anim "jump_onto" in the same
+  slot as the thing it lands on), grow for size comparisons (anim "grow_big" with "size"), walk in (anim "walk_in").
+  Example: "What if your cat was as big as an elephant?" -> cat jump_onto couch; cat grow_big size 3 next to an
+  elephant; cat jump_onto a cow; dogs and sheep run away.
 - SHOW THE SUBJECT LITERALLY: if the question is about being in/with a thing (a pool of honey, lava, soup, a giant cat),
   put it on screen and put SYNAPTIC in it: e.g. effect {{"type": "flood", "color": "#D9961E"}} + character action "swim"
   or state "submerged". Never a person just standing on an empty background while the line describes something.

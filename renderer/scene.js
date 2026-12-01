@@ -189,6 +189,8 @@
     for (let k = 0; k < count; k++) {
       let px = x + (k - (count - 1) / 2) * spread, py = y, s = sc * (count > 1 ? 0.85 + ((k * 37) % 10) / 40 : 1), rot = 0, op = 1;
       const kt = lt - k * 0.05;
+      let walking = false;
+      if (p.size && anim !== "grow_big") s *= p.size;
       switch (anim) {
         case "pop": s *= kt < 0 ? 0 : kt < 0.4 ? easeOutBack(kt / 0.4) : 1; break;
         case "rise": py += kt < 0 ? 500 : (1 - easeOut(clamp(kt / 0.7))) * 500; break;
@@ -203,6 +205,14 @@
         case "fly_in": { const q = easeOut(clamp(kt / 1.2)); px += (1 - q) * -700; py += (1 - q) * -900; if (kt < 0) s = 0; break; }
         case "orbit": { const a = local * 1.4 + k * 2; px += Math.cos(a) * 230; py += Math.sin(a) * 120; break; }
         case "zoom_in": s *= 0.4 + 0.6 * easeOut(clamp(kt / 1.0)); break;
+        case "jump_onto": {  // leaps in from the left and lands on its spot (e.g. a cat onto the couch)
+          const q = clamp(kt / 0.9); if (kt < 0) { s = 0; break; }
+          px += (1 - q) * -360; py += -Math.sin(Math.PI * q) * 300 - (p.perch || 0) * q * sc;
+          if (q >= 1) s *= 1 + Math.max(0, 0.08 - (kt - 0.9) * 0.3) * Math.sin((kt - 0.9) * 30); break;
+        }
+        case "walk_in": { const q = clamp(kt / 1.6); if (kt < 0) { s = 0; break; } px += (1 - q) * -620; walking = q < 1; break; }
+        case "hop": py -= Math.abs(Math.sin(local * 4 + k)) * 60; break;
+        case "grow_big": s *= 1 + ((p.size || 3) - 1) * easeOut(clamp(lt / Math.max(0.8, (sceneDur - delay) * 0.8))); break;
       }
       if (s <= 0.01) continue;
       let sign = "";
@@ -210,7 +220,7 @@
         const L = esc(String(p.label).toUpperCase().slice(0, 26)), w = Math.max(160, L.length * 24 + 50);
         sign = `<g transform="translate(0,${p.label_y ?? (p.name === "building" ? -330 : -250)})"><rect x="${-w / 2}" y="-34" width="${w}" height="56" rx="8" fill="#2B2420" opacity=".92"/><text x="0" y="5" text-anchor="middle" font-family="Inter" font-weight="800" font-size="34" fill="#FFCD3C">${L}</text></g>`;
       }
-      out += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})" opacity="${op}">${(CINE_ON && CINE.personProp(p.name, local + k, { action: p.action, state: p.state, hold: p.hold, st: local - delay, expr: p.expression })) || drawProp(p.name)}${sign}</g>`;
+      out += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})" opacity="${op}">${(CINE_ON && CINE.personProp(p.name, local + k, { action: walking ? "walk" : p.action, state: p.state, hold: p.hold, st: local - delay, expr: p.expression, expression: p.expression })) || drawProp(p.name)}${sign}</g>`;
     }
     return out;
   }
@@ -359,7 +369,12 @@
 
     const props = s.props || [];
     let back = "", front = "";
+    // an animal that jumps onto something in the same spot (cat onto couch / cow) lands ON TOP of it
+    const L = window.ANIMALS_LIB, FH = { couch: 150, bed: 110, chair: 110, table: 150, fridge: 380, tv: 260, bathtub: 120 };
+    const topOf = (q) => { const a = L && L.ANIMALS[q.name]; const h = a ? (a.leg + a.bh) * (a.scale || 1) : FH[q.name] || 0; return h * (q.size || 1); };
     props.forEach((p, k) => {
+      const base = props.slice(0, k).find((q) => q.slot === p.slot && q.name !== p.name);
+      if (p.anim === "jump_onto" && base) p = { ...p, perch: topOf(base) * 0.92 };
       const svg = propSvg(p, k, local, dur, charX);
       if (String(p.slot || "").startsWith("front") || p.slot === "center") front += svg; else back += svg;
     });
