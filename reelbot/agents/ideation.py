@@ -99,7 +99,8 @@ def plan_batch(previous_titles: list[str], performance: str = "") -> list[dict]:
     return ideas
 
 
-def next_idea(previous_titles: list[str], performance: str = "", avoid_formats: list[str] | None = None) -> dict:
+def next_idea(previous_titles: list[str], performance: str = "", avoid_formats: list[str] | None = None,
+              from_end: bool = False) -> dict:
     """The next unused idea from the current batch; plans a new batch when it runs out. The idea is only marked
     used once a reel is made from it (mark_used), so a skipped slot doesn't waste it."""
     plan = load_plan()
@@ -113,6 +114,8 @@ def next_idea(previous_titles: list[str], performance: str = "", avoid_formats: 
         save_plan(plan)
         fresh = ideas
     avoid = set(avoid_formats or [])
+    if from_end:  # the reserve run takes ideas from the end of the batch, so it never races a slot for the same idea
+        fresh = fresh[::-1]
     return next((i for i in fresh if i.get("format") not in avoid), fresh[0])
 
 

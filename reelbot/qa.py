@@ -113,9 +113,19 @@ def _frames(video: Path, n: int, dur: float) -> list[bytes]:
             t = dur * (k + 0.5) / n
             p = Path(d) / f"f{k}.jpg"
             subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
-                            "-vf", "scale=540:-2", "-q:v", "4", str(p)], check=True)
+                            "-vf", "scale=432:-2", "-q:v", "6", str(p)], check=True)
             out.append(p.read_bytes())
     return out
+
+
+def _shrink(jpg: bytes, width: int = 432) -> bytes:
+    """Downscale a still for the AI (preview stills are full 1080x1920). Returns the original if ffmpeg fails."""
+    try:
+        r = subprocess.run(["ffmpeg", "-v", "error", "-f", "image2pipe", "-i", "-", "-vf", f"scale='min({width},iw)':-2",
+                            "-q:v", "6", "-f", "image2", "-c:v", "mjpeg", "-"], input=jpg, capture_output=True, timeout=60)
+        return r.stdout if r.returncode == 0 and len(r.stdout) > 1000 else jpg
+    except Exception:  # noqa: BLE001
+        return jpg
 
 
 def review_images(images: list[bytes], script: dict, final: bool = True, lines: list[str] | None = None) -> list[dict]:
@@ -131,6 +141,7 @@ def review_images(images: list[bytes], script: dict, final: bool = True, lines: 
                         "its line is about (e.g. the line is about swimming in honey but no honey or swimming is visible), "
                         "or if it's just a person standing on an empty background while the line describes something.")
         parts[0]["text"] += prompt_extra
+    images = [_shrink(j) for j in images]  # small frames: far fewer tokens, so the per-minute limit isn't hit
     for i, jpg in enumerate(images):
         parts.append({"text": f"Frame {i + 1}:" + (f' (spoken: "{lines[i]}")' if lines and i < len(lines) else "")})
         parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(jpg).decode()}})

@@ -69,7 +69,7 @@ SISTER_HISTORY_URL = env("SISTER_HISTORY_URL",
 
 # --- Quality gate (runs before anything goes public) ---
 QA_ENABLED = env("QA_ENABLED", "1") == "1"
-QA_FRAMES = int(env("QA_FRAMES", "10"))   # frames sampled for the AI visual review
+QA_FRAMES = int(env("QA_FRAMES", "8"))   # frames sampled for the AI visual review
 QUALITY_MIN = float(env("QUALITY_MIN", "7"))      # every quality score (hook, interest, humor, clarity) must reach this
 MAX_ATTEMPTS = int(env("MAX_ATTEMPTS", "3"))        # whole new videos tried per slot before skipping it
 PREVIEW_FIXES = int(env("PREVIEW_FIXES", "2"))      # repair rounds on the preview stills per attempt

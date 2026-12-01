@@ -1,6 +1,7 @@
 """Make one reel end-to-end:  python -m reelbot.main [--no-upload] [--offline]"""
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -177,7 +178,8 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         else:
             try:
                 idea = ideation.next_idea(previous, style["performance"],
-                                          avoid_formats=[h.get("format") for h in history[-2:]])
+                                          avoid_formats=[h.get("format") for h in history[-2:]],
+                                          from_end=os.environ.get("RESERVE_FILL") == "true")
                 print(f"[ideas] this slot: {idea.get('title') or idea['topic']} ({idea.get('format')})")
                 fmt = idea.get("format") if idea.get("format") in config.FORMATS else style["format"]
                 script = ideation.write(idea, previous, feedback, [h["ending"] for h in history if h.get("ending")],

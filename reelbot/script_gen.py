@@ -336,11 +336,19 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     last_err, t_all = None, time.time()
     from . import llm_fallback
     # with a backup AI set up, don't wait for Gemini's limits to reset: go round once, then switch
-    rounds = order if llm_fallback.available() else order + ["__pause__"] + order
+    # image checks are heavy on the per-minute token limit: give them a longer pause and one extra round
+    pauses = 2 if tag == "qa" else 1
+    rounds = order if llm_fallback.available() else (order + ["__pause__"]) * pauses + order
+    reasons: list[str] = []
     for model in rounds:
-        if model == "__pause__":  # every model was busy: wait for the per-minute limits to reset, then go round once more
-            print(f"[{tag}] all models busy; waiting 65s")
-            time.sleep(65)
+        if model == "__pause__":  # every model was busy: wait for the per-minute limits to reset, then go round again
+            if reasons and all(x == "per-day" for x in reasons):
+                print(f"[{tag}] every model's DAILY limit is used up; no point waiting")
+                break
+            wait = 125 if tag == "qa" else 65
+            print(f"[{tag}] all models busy ({', '.join(sorted(set(reasons))) or 'busy'}); waiting {wait}s")
+            time.sleep(wait)
+            reasons = []
             continue
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         gen = {"temperature": temperature, "responseMimeType": "application/json"}
@@ -369,7 +377,14 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
                 break
             if r.status_code == 429 or (r.status_code in (500, 502, 503, 504) and attempt >= 1):
                 # this model's quota is used up / it's overloaded: another model has its own quota, so move on
-                last_err = ScriptError(f"{model}: HTTP {r.status_code}")
+                why = ""
+                if r.status_code == 429:  # log Google's exact reason: per-minute (resets in a minute) or per-day
+                    txt = r.text
+                    kind = "per-day" if "PerDay" in txt else "per-minute" if "PerMinute" in txt else "limit"
+                    m = re.search(r'"quotaId":\s*"([^"]+)"', txt)
+                    why = f" ({kind}{': ' + m.group(1) if m else ''})"
+                    reasons.append(kind)
+                last_err = ScriptError(f"{model}: HTTP {r.status_code}{why}")
                 print(f"[{tag}] {last_err}, trying another model")
                 break
             if r.status_code in (500, 502, 503, 504):
