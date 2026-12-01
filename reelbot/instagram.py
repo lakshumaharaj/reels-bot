@@ -61,7 +61,86 @@ def publishing_quota() -> dict | None:
         return None
 
 
-def upload(video: Path, script: dict, timeout_s: int = 900) -> dict:
+def _wait(cid: str, timeout_s: int = 900) -> None:
+    tok, t0, status = config.IG_ACCESS_TOKEN, time.time(), ""
+    while time.time() - t0 < timeout_s:
+        r = requests.get(f"{_base()}/{cid}", timeout=30, params={"fields": "status_code,status", "access_token": tok})
+        s = _check(r, "status check")
+        status = s.get("status_code", "")
+        if status == "FINISHED":
+            return
+        if status in ("ERROR", "EXPIRED"):
+            raise InstagramError(f"Instagram couldn't process the video: {s.get('status') or status}")
+        time.sleep(10)
+    raise InstagramError(f"processing timed out (last status {status or 'unknown'})")
+
+
+def _container_resumable(video: Path, caption: str) -> str:
+    """Method 1: upload the file's bytes straight to Instagram."""
+    tok = config.IG_ACCESS_TOKEN
+    r = requests.post(f"{_base()}/{config.IG_USER_ID}/media", timeout=60, data={
+        "media_type": "REELS", "upload_type": "resumable", "caption": caption,
+        "share_to_feed": "true" if config.IG_SHARE_TO_FEED else "false", "access_token": tok})
+    c = _check(r, "create container")
+    cid = c["id"]
+    uri = c.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{config.IG_API_VERSION}/{cid}"
+    data = video.read_bytes()
+    r = requests.post(uri, data=data, timeout=600, headers={
+        "Authorization": f"OAuth {tok}", "offset": "0", "file_size": str(len(data)),
+        "Content-Type": "application/octet-stream"})
+    up = _check(r, "video upload")
+    if up.get("success") is False:
+        raise InstagramError(f"video upload not accepted: {up}")
+    print(f"[instagram] uploaded {len(data) / 1e6:.1f} MB to container {cid}")
+    _wait(cid)
+    return cid
+
+
+def host_video(video: Path) -> str:
+    """Puts the video on this public repo's `media` branch and returns its direct URL (for Instagram to fetch)."""
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    repo, token = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GH_TOKEN", "")
+    if not (repo and token):
+        raise InstagramError("can't host the video: GITHUB_REPOSITORY / GH_TOKEN not set")
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(video, Path(d) / video.name)
+        git = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True)  # noqa: E731
+        git("init", "-q", "-b", "media")
+        git("add", "-A")
+        git("-c", "user.name=reel-bot", "-c", "user.email=reel-bot@users.noreply.github.com", "commit", "-qm", "reel video")
+        git("push", "-qf", f"https://x-access-token:{token}@github.com/{repo}.git", "media")
+    url = f"https://raw.githubusercontent.com/{repo}/media/{video.name}"
+    time.sleep(10)  # let GitHub's file server catch up
+    return url
+
+
+def _container_url(video: Path, caption: str) -> str:
+    """Method 2: Instagram downloads the video from a public URL."""
+    url = host_video(video)
+    print(f"[instagram] hosted at {url}")
+    r = requests.post(f"{_base()}/{config.IG_USER_ID}/media", timeout=60, data={
+        "media_type": "REELS", "video_url": url, "caption": caption,
+        "share_to_feed": "true" if config.IG_SHARE_TO_FEED else "false", "access_token": config.IG_ACCESS_TOKEN})
+    cid = _check(r, "create container (url)")["id"]
+    print(f"[instagram] container {cid} (from url)")
+    _wait(cid)
+    return cid
+
+
+def make_container(video: Path, script: dict) -> str:
+    """Uploads and waits until Instagram has processed it. Tries direct upload, then the public-URL method."""
+    caption = caption_for(script)
+    try:
+        return _container_resumable(video, caption)
+    except InstagramError as e:
+        print(f"[instagram] direct upload failed ({e}); trying the public-URL method")
+        return _container_url(video, caption)
+
+
+def upload(video: Path, script: dict) -> dict:
     """Publishes the reel. Returns {"media_id": ..., "permalink": ...}."""
     _require()
     tok = config.IG_ACCESS_TOKEN
@@ -71,49 +150,13 @@ def upload(video: Path, script: dict, timeout_s: int = 900) -> dict:
         print(f"[instagram] posts in last 24h: {q['quota_usage']}/{total}")
         if q["quota_usage"] >= total:
             raise InstagramError("Instagram's 24-hour publishing limit is used up")
-
-    # 1. container
-    r = requests.post(f"{_base()}/{config.IG_USER_ID}/media", timeout=60, data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": caption_for(script),
-        "share_to_feed": "true" if config.IG_SHARE_TO_FEED else "false", "access_token": tok})
-    c = _check(r, "create container")
-    cid = c["id"]
-    uri = c.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{config.IG_API_VERSION}/{cid}"
-    print(f"[instagram] container {cid}")
-
-    # 2. upload bytes
-    size = video.stat().st_size
-    with open(video, "rb") as f:
-        r = requests.post(uri, data=f, timeout=600, headers={
-            "Authorization": f"OAuth {tok}", "offset": "0", "file_size": str(size)})
-    up = _check(r, "video upload")
-    if up.get("success") is False:
-        raise InstagramError(f"video upload not accepted: {up}")
-    print(f"[instagram] uploaded {size / 1e6:.1f} MB")
-
-    # 3. wait for Instagram to process it
-    t0, status = time.time(), ""
-    while time.time() - t0 < timeout_s:
-        r = requests.get(f"{_base()}/{cid}", timeout=30,
-                         params={"fields": "status_code,status", "access_token": tok})
-        s = _check(r, "status check")
-        status = s.get("status_code", "")
-        if status == "FINISHED":
-            break
-        if status in ("ERROR", "EXPIRED"):
-            raise InstagramError(f"Instagram couldn't process the video: {s.get('status') or status}")
-        time.sleep(10)
-    else:
-        raise InstagramError(f"processing timed out (last status {status or 'unknown'})")
-
-    # 4. publish
+    cid = make_container(video, script)
     r = requests.post(f"{_base()}/{config.IG_USER_ID}/media_publish", timeout=60,
                       data={"creation_id": cid, "access_token": tok})
     media_id = _check(r, "publish")["id"]
     permalink = ""
     try:
-        r = requests.get(f"{_base()}/{media_id}", timeout=30,
-                         params={"fields": "permalink", "access_token": tok})
+        r = requests.get(f"{_base()}/{media_id}", timeout=30, params={"fields": "permalink", "access_token": tok})
         permalink = _check(r, "permalink").get("permalink", "")
     except Exception as e:  # noqa: BLE001 - it's posted; the link is just nice to have
         print(f"[instagram] posted, but couldn't fetch the link: {e}")

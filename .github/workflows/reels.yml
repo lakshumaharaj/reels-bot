@@ -15,7 +15,7 @@ on:
       mode:
         description: "What to make"
         type: choice
-        options: [reel, voice_samples]
+        options: [reel, voice_samples, ig_test]
         default: reel
       publish_demo:
         description: "Also copy the result to the 'demos' branch (for previewing)"
@@ -78,6 +78,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}   # to host the video for Instagram's public-URL upload
           IG_API: ${{ vars.IG_API || 'graph.facebook.com' }}
           BRAND_NAME: ${{ vars.BRAND_NAME || 'SYNAPTIC WHAT IF?' }}
           QA_ENABLED: ${{ vars.QA_ENABLED || '1' }}
@@ -92,6 +93,17 @@ jobs:
           else
             python -m reelbot.main
           fi
+
+      - name: Instagram upload test (never posts)
+        if: inputs.mode == 'ig_test'
+        env:
+          PYTHONUNBUFFERED: "1"
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m reelbot.main --offline
+          python -m reelbot.ig_test
 
       - name: Make voice samples
         if: inputs.mode == 'voice_samples'
