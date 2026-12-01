@@ -50,5 +50,14 @@
     "category": "ridiculous history 'what ifs' (what if a caveman / a pharaoh / a knight had...)",
     "media_id": null,
     "qa": "pass"
+  },
+  {
+    "date": "20261201-063411",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "the AI check was unavailable (free quota used up)"
+    ]
   }
 ]
