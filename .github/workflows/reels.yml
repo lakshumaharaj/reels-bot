@@ -106,7 +106,8 @@ jobs:
           VOICE_ENGINE: ${{ vars.VOICE_ENGINE || 'gemini' }}
           GEMINI_VOICE: ${{ vars.GEMINI_VOICE || 'Charon' }}
           EVENT: ${{ github.event_name }}
-          PAUSE_UNTIL: ${{ vars.PAUSE_UNTIL || '' }}   # slot/reserve runs do nothing before this time (UTC)
+          # slot/reserve runs do nothing before this time (UTC); 2 Dec: wait for the AI limits to refill at 13:30 IST
+          PAUSE_UNTIL: ${{ vars.PAUSE_UNTIL || '2026-12-02T08:05Z' }}
           DO_UPLOAD: ${{ inputs.upload }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ] && [ "$DO_UPLOAD" != "true" ]; then
