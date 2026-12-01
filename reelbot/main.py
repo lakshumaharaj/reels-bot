@@ -76,17 +76,29 @@ def _latest_remote_history() -> list[dict]:
 
 
 def slot_start(now: datetime | None = None) -> datetime:
-    """Start time of the slot this run belongs to (the latest slot time at or before now, UTC)."""
+    """Start of the slot this run belongs to, UTC: the latest (post time - LEAD_MINUTES) at or before now.
+    Runs start early so the reel is ready at the post time."""
     from datetime import timedelta
     now = now or datetime.now(timezone.utc)
+    lead = timedelta(minutes=config.LEAD_MINUTES)
     cands = []
-    for day in (now.date(), (now - timedelta(days=1)).date()):
+    for day in (now.date() + timedelta(days=1), now.date(), (now - timedelta(days=1)).date()):
         for s in config.SLOTS_UTC:
             h, m = (int(x) for x in s.split(":"))
-            dt = datetime(day.year, day.month, day.day, h, m, tzinfo=timezone.utc)
+            dt = datetime(day.year, day.month, day.day, h, m, tzinfo=timezone.utc) - lead
             if dt <= now:
                 cands.append(dt)
     return max(cands)
+
+
+def wait_for_post_time(start: datetime) -> None:
+    """A reel finished early waits until its slot's post time (at most LEAD_MINUTES), so posts land on time."""
+    from datetime import timedelta
+    post_at = start + timedelta(minutes=config.LEAD_MINUTES)
+    wait = (post_at - datetime.now(timezone.utc)).total_seconds()
+    if 0 < wait <= config.LEAD_MINUTES * 60 + 60:
+        print(f"[main] reel ready early; waiting {wait / 60:.0f} min to post at {post_at:%H:%M} UTC")
+        time.sleep(wait)
 
 
 def slot_has_video(history: list[dict], start: datetime) -> bool:
@@ -297,6 +309,12 @@ def run(upload: bool, offline: bool) -> int:
         print(f"[main] another run posted {m:.0f} min ago; not posting this late duplicate")
         upload = False
         entry["skipped_duplicate"] = True
+    if upload and slot_run:
+        wait_for_post_time(slot_start())
+        if slot_has_video(_latest_remote_history(), slot_start()):
+            print("[main] another run posted this slot's reel while we waited; not posting a duplicate")
+            upload = False
+            entry["skipped_duplicate"] = True
     if upload:
         from .agents import publish
         try:
