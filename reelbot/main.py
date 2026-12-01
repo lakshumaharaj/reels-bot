@@ -92,6 +92,8 @@ def _sister_titles() -> list[str]:
 
 
 def _make_audio_and_spec(script: dict, work: Path, offline: bool):
+    from . import gemini_tts
+    gemini_tts.STYLE = str(script.get("voice_style") or "")
     t0 = time.time()
     voice, words, durations = tts.narrate(script["scenes"], work, offline=offline)
     print(f"[main] voice ({time.time() - t0:.0f}s): {sum(durations):.1f}s, {len(words)} words")

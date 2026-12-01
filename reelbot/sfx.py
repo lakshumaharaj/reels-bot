@@ -173,6 +173,102 @@ def pad(d, mood="mysterious"):
     return _norm(out)
 
 
+# ---------------------------------------------------------------- background music (made here: no copyright issues)
+MUSIC_STYLES = ["quirky", "upbeat", "lofi", "suspense", "epic", "playful"]
+_NOTE = lambda n: 440.0 * 2 ** ((n - 69) / 12)  # noqa: E731  MIDI note -> Hz
+
+
+def _tone(f, d, kind="pluck"):
+    t = _t(d)
+    if kind == "pluck":     # pizzicato / plucked synth
+        return (np.sin(2 * np.pi * f * t) + 0.35 * np.sin(4 * np.pi * f * t)) * np.exp(-t * 9)
+    if kind == "marimba":
+        return (np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 30)) * np.exp(-t * 7)
+    if kind == "keys":      # soft electric-piano-ish chord tone
+        return (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(4 * np.pi * f * t)) * np.exp(-t * 2.2) * (1 + 0.15 * np.sin(2 * np.pi * 5 * t))
+    if kind == "bass":
+        return np.sin(2 * np.pi * f * t) * np.exp(-t * 4) + 0.3 * np.sin(4 * np.pi * f * t) * np.exp(-t * 8)
+    return np.sin(2 * np.pi * f * t) * np.exp(-t * 3)
+
+
+def _kick(d=0.35):
+    t = _t(d)
+    return np.sin(2 * np.pi * (50 + 90 * np.exp(-t * 30)) * t) * np.exp(-t * 9)
+
+
+def _snare(d=0.25):
+    t = _t(d)
+    return (np.random.default_rng(3).standard_normal(len(t)) * 0.6 + np.sin(2 * np.pi * 190 * t)) * np.exp(-t * 18)
+
+
+def _hat(d=0.06):
+    t = _t(d)
+    return _band(np.random.default_rng(5).standard_normal(len(t)), 6000, 12000) * np.exp(-t * 60)
+
+
+def music(d: float, style: str = "quirky", seed: int = 0) -> np.ndarray:
+    """A looping instrumental bed in one of MUSIC_STYLES (drums + bass + chords/melody), quiet enough for voice."""
+    import random as _r
+    rnd = _r.Random(seed)
+    cfg = {  # bpm, chord roots (MIDI), scale for melody, melody instrument, drum pattern
+        "quirky": (118, [60, 65, 67, 60], [60, 62, 64, 67, 69, 72], "pluck", "bounce"),
+        "upbeat": (122, [57, 53, 60, 55], [57, 60, 62, 64, 67, 69], "pluck", "four"),
+        "lofi": (82, [57, 50, 55, 48], [57, 60, 62, 64, 67], "keys", "lofi"),
+        "suspense": (100, [57, 56, 57, 55], [57, 59, 60, 63, 64], "pluck", "pulse"),
+        "epic": (92, [50, 46, 53, 48], [50, 53, 55, 57, 60, 62], "keys", "toms"),
+        "playful": (112, [60, 67, 69, 65], [60, 62, 64, 67, 69, 72, 74], "marimba", "bounce"),
+    }[style if style in MUSIC_STYLES else "quirky"]
+    bpm, roots, scale, inst, drums = cfg
+    beat = 60.0 / bpm
+    n = int(SR * d)
+    out = np.zeros(n + SR * 2, np.float32)
+
+    def put(sig, at, g):
+        i = int(at * SR)
+        if 0 <= i < n:
+            seg = (sig * g).astype(np.float32)[: len(out) - i]
+            out[i:i + len(seg)] += seg
+
+    bar = beat * 4
+    for b in range(int(d / bar) + 1):
+        root = roots[b % len(roots)]
+        t0 = b * bar
+        # chords (minor/major triad from root), bass on 1 and 3
+        triad = [root, root + (3 if style in ("suspense", "lofi", "epic") else 4), root + 7]
+        for f in triad:
+            put(_tone(_NOTE(f), bar, "keys" if inst != "pluck" else "pad"), t0, 0.10)
+        put(_tone(_NOTE(root - 24), beat * 1.6, "bass"), t0, 0.5)
+        put(_tone(_NOTE(root - 24), beat * 1.6, "bass"), t0 + 2 * beat, 0.4)
+        # melody: 8th notes with rests, from the scale
+        for k in range(8):
+            if rnd.random() < (0.55 if style != "suspense" else 0.35):
+                put(_tone(_NOTE(rnd.choice(scale) + 12), beat * 0.9, inst), t0 + k * beat / 2, 0.16)
+        # drums
+        for k in range(4):
+            tb = t0 + k * beat
+            if drums in ("four", "bounce"):
+                if drums == "four" or k in (0, 2):
+                    put(_kick(), tb, 0.55)
+                if k in (1, 3):
+                    put(_snare(), tb, 0.22)
+                put(_hat(), tb + beat / 2, 0.25)
+            elif drums == "lofi":
+                if k in (0, 2):
+                    put(_kick(), tb + (0.03 if k else 0), 0.45)
+                if k in (1, 3):
+                    put(_snare(), tb, 0.16)
+                put(_hat(), tb + beat / 2 + 0.02, 0.12)
+            elif drums == "pulse":
+                put(_tone(_NOTE(root - 12), beat * 0.4, "bass"), tb, 0.25)
+                put(_tone(_NOTE(root - 12), beat * 0.4, "bass"), tb + beat / 2, 0.18)
+                put(_hat(), tb, 0.12)
+            elif drums == "toms":
+                put(_kick(0.5), tb, 0.5 if k in (0, 2) else 0.25)
+    if style == "lofi":
+        out[:n] += crackle(d)[:n] * 0.04
+    return _norm(out[:n], 0.9)
+
+
 # ---------------------------------------------------------------- timeline
 AMBIENCE_BY_EFFECT = {"rain": (rain, -27), "flood": (rain, -28), "snow": (wind, -29), "dust": (wind, -33),
                       "fire_glow": (crackle, -29), "light_rays": (shimmer, -40), "speed_lines": (wind, -27)}
@@ -246,12 +342,11 @@ def build(spec: dict, out: Path) -> Path:
     _place(track, boom(1.6), 0.9, -24)
     pad_d = total + 1
     import random as _r
-    mood = _r.Random(len(scenes) * 7 + int(total)).choice(["mysterious", "epic", "warm", "tense"])
-    p = pad(pad_d, mood) * _env(int(SR * pad_d), 2.5, 2.5)
-    swell = np.ones_like(p)
-    tail = int(SR * 6)
-    swell[-tail:] = np.linspace(1, 2.2, tail)
-    _place(track, p * swell, 0, -33)
+    rnd = _r.Random(len(scenes) * 7 + int(total))
+    style = spec.get("music") if spec.get("music") in MUSIC_STYLES else rnd.choice(MUSIC_STYLES)
+    m = music(pad_d, style, seed=len(scenes)) * _env(int(SR * pad_d), 0.4, 2.0)
+    _place(track, m, 0, -21)  # a real music bed (ducked under the voice in mix())
+    print(f"[sfx] music: {style}")
     _place(track, chime(), max(0, total - 2.6), -28)
 
     track = np.clip(track * 2.0, -1, 1)  # +6 dB bus gain: present but still under the voice

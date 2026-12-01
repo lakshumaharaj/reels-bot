@@ -57,8 +57,20 @@ def tagged_script(lines: list[tuple[str, str]]) -> str:
     return f"Emotion for each transcript line:\n{notes}\n\n#### TRANSCRIPT\n{script}"
 
 
+VOICE_STYLES = {
+    "playful": "playful storyteller: bouncy energy, smiling through the lines, comic timing on the jokes",
+    "dramatic": "dramatic movie-trailer narrator: big pauses, rising tension, then a punchy reveal",
+    "excited": "excited friend sharing something wild: fast, amazed, genuinely thrilled",
+    "deadpan": "deadpan comedian: calm, dry, understated delivery that makes the absurd parts funnier",
+    "curious": "curious explorer: wonder in the voice, thoughtful, then delighted by the answer",
+}
+STYLE = ""  # set per video (script "voice_style")
+
+
 def speak(text: str, voice: str | None = None, direction: str = DIRECTION) -> tuple[np.ndarray, int]:
     """Returns (float32 mono audio, sample_rate)."""
+    if STYLE in VOICE_STYLES:
+        direction = direction + f"\nOVERALL DELIVERY FOR THIS VIDEO: {VOICE_STYLES[STYLE]}.\n"
     if not config.GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY not set")
     voice = voice or config.GEMINI_VOICE

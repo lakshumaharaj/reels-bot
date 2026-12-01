@@ -178,6 +178,7 @@
     // keep front props from sitting on top of the character
     if ((p.slot === "front_left" || p.slot === "front_right") && charX != null && Math.abs(x - charX) < 260) x = charX < 540 ? x + 120 : x - 120;
     if (p.slot === "center" && charX != null) { x = charX <= 540 ? 860 : 220; sc *= 0.8; }  // never cover the host
+    if ((p.size || 1) > 1.6) x += (540 - x) * Math.min(0.7, ((p.size || 1) - 1) / 2.5);  // big things move toward the centre so they stay in frame
     const count = Math.max(1, Math.min(14, p.count || 1));
     const anim = p.anim || "pop";
     const delay = (p.delay ?? 0.15 + i * 0.25);
@@ -359,13 +360,35 @@
     let sx = CINE_ON ? (s.shot !== "closeup" ? base[1] + (runStart[i] % 2 ? 1 : -1) * (lineProg - 0.5) * 50
                                          : Math.sin(lineLocal * 1.3) * 18) : 0;  // close-ups sway gently
     let sy = CINE_ON && s.shot !== "closeup" ? base[2] : 0;
+    // camera angles
+    const shot = s.shot || "wide", dir = runStart[i] % 2 ? 1 : -1;
+    let rot = 0;
+    if (CINE_ON) {
+      if (shot === "low_angle") cam += 0.14;                       // pivot is near the ground: things tower over us
+      if (shot === "high_angle") { cam += 0.08; sy = -1300 * (cam - 1) * 0.85; }  // look down at the ground
+      if (shot === "dutch") { cam += 0.26; rot = dir * 6; }          // tilted, tense (zoomed so corners stay filled)
+      if (shot === "tracking") { cam += 0.12; sx = dir * (lineProg - 0.5) * 2 * 540 * (cam - 1.01); }
+      if (shot === "crash_zoom") cam += 0.32 * easeOut(clamp(local / 0.35));
+    }
     if (CINE_ON) {  // never move further than the zoom allows, so the background's edge never shows
       const room = 540 * (cam - 1) - 4;
       sx = Math.max(-room, Math.min(room, sx));
       sy = Math.max(-1300 * (cam - 1), Math.min(0, sy));
     }
+    // transitions into a new visual (a pro editor varies them)
+    const TR = ["whip", "zoom", "cut", "flash", "slide", "whip", "dip"];
+    const tr = i === 0 || runStart[i] !== i ? "none" : (s.transition || TR[runStart[i] % TR.length]);
+    const tq = easeOut(clamp(local / 0.32));
+    let blur = 0;
+    if (CINE_ON && local < 0.32 && tr !== "none") {
+      if (tr === "whip") { sx += (1 - tq) * 900 * dir; blur = (1 - tq) * 16; }
+      if (tr === "zoom") { cam *= 1 + 0.45 * (1 - tq); blur = (1 - tq) * 8; }
+      if (tr === "slide") sy += (1 - tq) * 700;
+    }
+    $("world").style.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : "";
+    window.__tr = tr;
     if (s.effect === "shake" || s.effect?.type === "shake" || s.effect === "explosion") { const k = clamp(1 - local / 0.8); sx = Math.sin(local * 60) * 14 * k; sy = Math.cos(local * 50) * 10 * k; }
-    $("world").setAttribute("transform", `translate(${540 + sx},${1300 + sy}) scale(${cam.toFixed(4)}) translate(-540,-1300)`);
+    $("world").setAttribute("transform", `translate(${540 + sx},${1300 + sy}) rotate(${rot}) scale(${cam.toFixed(4)}) translate(-540,-1300)`);
 
     const props = s.props || [];
     let back = "", front = "";
@@ -460,8 +483,11 @@
     // soft dip between visuals (cinematic), and the brand wordmark at the very end
     if (CINE_ON) {
       const runEnd = spec.scenes[rEnd].end, last = rEnd === spec.scenes.length - 1;
-      const dIn = 1 - clamp(local / 0.22), dOut = last ? 0 : clamp((t - (runEnd - 0.12)) / 0.12);
-      $("dip").style.opacity = (i === 0 ? 0 : Math.max(dIn, dOut) * 0.85).toFixed(2);
+      const trn = window.__tr || "dip";
+      const dIn = trn === "dip" || trn === "flash" ? 1 - clamp(local / 0.22) : 0;
+      const dOut = last || !(trn === "dip") ? 0 : clamp((t - (runEnd - 0.12)) / 0.12);
+      $("dip").style.background = trn === "flash" ? "#FFF6E0" : "#03040B";
+      $("dip").style.opacity = (i === 0 ? 0 : Math.max(dIn, dOut) * (trn === "flash" ? 0.9 : 0.85)).toFixed(2);
       const wm = clamp((t - (spec.duration - 1.6)) / 0.5);
       $("wordmark").style.opacity = wm.toFixed(2);
       if (wm > 0) { card.style.opacity = (parseFloat(card.style.opacity || 1) * (1 - wm)).toFixed(2); $("label").style.opacity = (1 - wm).toFixed(2); }

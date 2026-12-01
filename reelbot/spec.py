@@ -50,7 +50,8 @@ ANIMS = ["pop", "rise", "fall", "float", "shake", "spin", "grow", "pulse", "marc
          "jump_onto", "walk_in", "hop", "grow_big", "none"]
 EFFECTS = ["flood", "rain", "snow", "explosion", "fire_glow", "spotlight", "sparkles", "shake", "shockwave", "impact",
            "speed_lines", "dust", "light_rays", "stars"]
-SHOTS = ["wide", "closeup"]
+SHOTS = ["wide", "closeup", "low_angle", "high_angle", "dutch", "tracking", "crash_zoom"]
+TRANSITIONS = ["cut", "whip", "zoom", "flash", "dip", "slide"]
 PEOPLE = ["person", "man", "woman", "child", "scientist", "elder", "worker", "soldier", "farmer", "king"]
 CARDS = ["headline", "stat", "quote", "big_text", "pair", "pie", "calendar", "timeline", "bars", "icon_grid", "equation",
          "gauge", "clock", "thermometer", "none"]
@@ -229,6 +230,7 @@ def normalize_scene(s: dict, idx: int) -> dict:
         "emotion": _pick(s.get("emotion"), EMOTIONS, "calm"),
         "background": _pick(s.get("background"), BACKGROUNDS, "night_city"),
         "shot": _pick(s.get("shot"), SHOTS, "wide"),
+        "transition": _pick(s.get("transition"), TRANSITIONS, None),
         "mood": _pick(s.get("mood"), MOODS, "day"),
         "label": _text(s.get("label"), 24).upper(),
         "card": clean_card,
@@ -246,7 +248,7 @@ def normalize_scene(s: dict, idx: int) -> dict:
     }
 
 
-VISUAL_KEYS = ("background", "mood", "label", "card", "props", "effect", "symbols", "shot")
+VISUAL_KEYS = ("background", "mood", "label", "card", "props", "effect", "symbols", "shot", "transition")
 
 
 def _flatten_visuals(visuals: list) -> list[dict]:
@@ -391,6 +393,7 @@ def build_render_spec(script: dict, words: list[dict], durations: list[float], a
     return {"fps": config.FPS, "duration": round(t + 0.6, 3), "costume": script.get("costume", "none"),
             "style": config.STYLE, "captions": config.CAPTIONS, "cast": script.get("cast", {}),
             "objects": script.get("drawn", {}), "brand": config.BRAND_NAME,
+            "music": script.get("music"),
             "scenes": scenes, "words": words, "audio": audio}
 
 
@@ -411,6 +414,7 @@ def prompt_catalog() -> str:
             f"character actions: {', '.join(ACTIONS)}\n"
             f"body states (animated): {', '.join(STATES)}\n"
             f"effects: {', '.join(EFFECTS)}\n"
-            f"moods: {', '.join(MOODS)}\n"
+            f"moods: {', '.join(MOODS)}\n"            f"camera shots: {', '.join(SHOTS)}\n"
+            f"transitions into a new visual: {', '.join(TRANSITIONS)}\n"
             f"popup colors: {', '.join(POPUP_COLORS)}\n"
             f"emotions (voice delivery): {', '.join(EMOTIONS)}")

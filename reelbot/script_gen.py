@@ -15,6 +15,8 @@ SCHEMA_HINT = """Return ONLY JSON in this exact shape:
   "topic": "short topic label",
   "category": "the category you used",
   "costume": "one costume from the list that fits the topic (or none)",
+  "music": "background music style: quirky | upbeat | lofi | suspense | epic | playful (match the video's mood)",
+  "voice_style": "narration delivery: playful | dramatic | excited | deadpan | curious (vary it between videos)",
   "subject": "the ONE main thing the question is about, as a prop name (e.g. cat, elephant, couch) or an object you draw",
   "objects": {"knocker_pole": "a long thin bamboo pole with a small hook at the top", "brass_pan": "a round shiny brass tray"},
   "cast": {"mummy_priest": {"color": "#E8DFC8", "body": "bandage", "head": "nemes", "eyes": "glow", "hold": "ankh"}},
@@ -132,6 +134,11 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
   characters, animals and objects (e.g. "legs too weak" -> the giant cat's legs wobble and it falls; "overheats" ->
   the cat sweats with steam; "purr breaks windows" -> shockwave + broken windows). Props must be what the line is
   literally about: no unrelated symbols (no brain for a physics law, no tank for "built like a tank").
+- EDIT LIKE A PRO: vary camera "shot" per visual: wide, closeup (face reaction), low_angle (makes something huge
+  tower over us, great for giant things), high_angle (looking down at a scene), dutch (tilted, for chaos or danger),
+  tracking (camera glides along a scene), crash_zoom (sudden punch-in on a reveal). Use at least 4 different shots.
+  Set "transition" into each new visual: whip (fast swipe, for energy), zoom (punch-in), flash (white flash, for a
+  reveal or impact), slide, dip (calm fade), cut. Vary them; match the moment.
 - Big, clear composition: the main subject fills a good part of the frame; never a tiny character in a corner.
   Every wide shot has at least 1 prop or person besides SYNAPTIC.
 - Shots: each visual has "shot": "wide" (a scene: place + small characters + objects) or "closeup" (a giant close-up
