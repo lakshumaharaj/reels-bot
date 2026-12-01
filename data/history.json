@@ -55,5 +55,18 @@
     "voice_style": "sarcastic",
     "music": "playful",
     "permalink": "https://www.instagram.com/reel/DgZ1mPfO-Pn/"
+  },
+  {
+    "date": "20261201-122428",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: the scene looks empty: build an environment with 2-4 props/people in different slots, reacting or doing an action that fits the line",
+      "visual: The character's raised arm is disconnected from the shoulder, and the 'jet ski' is incorrectly rendered as a motorcycle with wheels.",
+      "visual: The visual fails to show 'friends rowing' as described in the audio, and the boat asset is floating incorrectly on the character's head.",
+      "visual: Rendering glitch: the horns are floating in the air and are not attached to the character's helmet.",
+      "the AI check was unavailable (free quota used up)"
+    ]
   }
 ]
