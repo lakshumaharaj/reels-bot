@@ -58,6 +58,14 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None,
                    check=True, timeout=600)
     audit = json.loads((out / "audit.json").read_text())
     problems = [{"scene": i, "issue": msg, "by": "code"} for i, msgs in enumerate(audit) for msg in msgs]
+    # free check: a wide shot needs a real environment (at least 2 props/people, or a data card)
+    for i, sc in enumerate(script["scenes"]):
+        if sc.get("shot") == "closeup" or sc["card"].get("type") not in ("none", "headline"):
+            continue
+        n = sum(max(1, int(p.get("count") or 1)) for p in sc.get("props", [])) + len(sc.get("symbols", []))
+        if n < 2:
+            problems.append({"scene": i, "by": "code", "issue": "the scene looks empty: build an environment with 2-4 "
+                             "props/people in different slots, reacting or doing an action that fits the line"})
     idx = list(range(len(times))) if ai_scenes is None else [i for i in ai_scenes if 0 <= i < len(times)]
     if idx:
         from .qa import review_images

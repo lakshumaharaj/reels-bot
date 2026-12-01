@@ -107,6 +107,11 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
   vary it (calm, mysterious, dramatic, shocked, sad, excited, funny).
 
 5) VISUALS - CINEMATIC STYLE (dark, moody, glowing; NOT cartoon wallpapers with emoji). Use ONLY catalog values.
+- BUILD A REAL ENVIRONMENT in every wide shot: a fitting background + 2-4 props/people placed in different slots
+  (back_left, back_right, front...) + an atmosphere effect. Other people REACT (scared, laugh, run, point_at, jump).
+  Make it busy and alive like a cartoon world, never one person on an empty stage.
+- USE LOTS OF ACTION: walk, run, jump, fall, push, lift, dance, fly, wave, swim, eat, drink... on SYNAPTIC and on
+  people props ("action"/"state" fields), matching what the line says.
 - SHOW THE SUBJECT LITERALLY: if the question is about being in/with a thing (a pool of honey, lava, soup, a giant cat),
   put it on screen and put SYNAPTIC in it: e.g. effect {{"type": "flood", "color": "#D9961E"}} + character action "swim"
   or state "submerged". Never a person just standing on an empty background while the line describes something.
