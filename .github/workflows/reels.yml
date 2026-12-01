@@ -3,11 +3,11 @@ name: Make & post reel
 on:
   schedule:
     # Times are UTC. GitHub may start scheduled runs late (sometimes over an hour).
-    # 4 reels/day, 2 hours after a Shorts-bot run:
-    # 02:37, 06:37, 10:37, 14:37 UTC (= 08:07, 12:07, 16:07, 20:07 IST)
-    - cron: "37 2,6,10,14 * * *"
+    # 4 reels/day, posted at 02:37, 06:37, 10:37, 14:37 UTC (= 08:07, 12:07, 16:07, 20:07 IST).
+    # Runs start 75 min early (01:22, 05:22, 09:22, 13:22 UTC) so the reel is ready; it then waits for the post time.
+    - cron: "22 1,5,9,13 * * *"
     # backup in case GitHub drops/delays the first one (the per-slot guard stops it if the slot already posted)
-    - cron: "57 3,7,11,15 * * *"
+    - cron: "52 2,6,10,14 * * *"
   workflow_dispatch:
     inputs:
       upload:

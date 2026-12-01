@@ -25,14 +25,26 @@
       for (let x = r; x >= -r; x -= r / 5) d += ` L${x},${lvl + Math.sin(x * 0.08 + o.t * 2) * 10 + ((Math.abs(x * 7) % 3) * 12)}`;
       s += P(d + ` L${-r - 10},${lvl} Z`, o.cover, 'opacity=".93"') + E(-r * 0.35, top + k * r * 0.5, r * 0.3, r * 0.08, "#FFFFFF", 'opacity=".25"');
     }
-    s += E(-r * 0.4, cy - r * 0.45, r * 0.35, r * 0.18, "#FFFFFF", `opacity=".18" transform="rotate(-30,${-r * 0.4},${cy - r * 0.45})"`) + `</g>`;
+    // surface texture (fine speckles) and real shading: lit from the top-left, a soft terminator on the bottom-right
+    let tex = "";
+    for (let i = 0; i < 40; i++) { const a = i * 2.39996, d = r * Math.sqrt((i + 0.5) / 40); tex += C((Math.cos(a) * d).toFixed(1), (cy + Math.sin(a) * d).toFixed(1), (r * (0.015 + (i % 4) * 0.008)).toFixed(1), i % 2 ? "#000000" : "#FFFFFF", `opacity="${i % 2 ? 0.08 : 0.06}"`); }
+    s += tex + C(0, cy, r, "url(#sphshade)") + E(-r * 0.4, cy - r * 0.45, r * 0.35, r * 0.18, "#FFFFFF", `opacity=".18" transform="rotate(-30,${-r * 0.4},${cy - r * 0.45})"`) + `</g>`;
     return s + C(0, cy, r, "none", `stroke="#FFFFFF" stroke-opacity=".12" stroke-width="4"`);
   };
   const coat = (o, w, h) => o.cover ? P(`M${-w / 2},${-h} L${w / 2},${-h} L${w / 2},${-h + 30} ` + Array.from({ length: 8 }, (_, i) => `L${w / 2 - (i + 1) * w / 8},${-h + 30 + ((i * 37) % 3) * 22}`).join(" ") + " Z", o.cover, 'opacity=".9"') : "";
 
   const O = {
     // ---------------- sky & space ----------------
-    sun: (o) => C(0, -200, 120, "#FFD23F", 'opacity=".25"') + C(0, -200, 95, "#FFC93C") + C(0, -200, 70, "#FFE27A") + Array.from({ length: 12 }, (_, i) => R(-5, -350, 10, 40, "#FFD23F", 5, `transform="rotate(${i * 30 + o.t * 15},0,-200)" opacity=".8"`)).join(""),
+    // the sun: a glowing, textured ball of plasma (bright core, darker orange limb, boiling granules, a pulsing corona)
+    sun: (o) => {
+      const t = o.t || 0, q = 0.85 + 0.15 * Math.sin(t * 2.4);
+      let gr = "";
+      for (let i = 0; i < 150; i++) { const a = i * 2.39996 + t * 0.12, d = 116 * Math.sqrt((i + 0.5) / 150), b = (Math.sin(t * 3 + i * 1.7) + 1) / 2;
+        gr += C((Math.cos(a) * d).toFixed(1), (-200 + Math.sin(a) * d).toFixed(1), (1.6 + (i % 3) * 1.3).toFixed(1), b > 0.5 ? "#FFF1B0" : "#B8400E", `opacity="${(0.12 + 0.16 * b).toFixed(2)}"`); }
+      return C(0, -200, 190 * q, "url(#corona)") + C(0, -200, 120, "url(#sunbody)") +
+        `<defs><clipPath id="sunclip"><circle cx="0" cy="-200" r="120"/></clipPath></defs><g clip-path="url(#sunclip)">${gr}</g>` +
+        C(0, -200, 120, "none", `stroke="#FFE7A0" stroke-opacity="${(0.35 * q).toFixed(2)}" stroke-width="5"`);
+    },
     moon: (o) => sphere(-200, 95, "#E9E4CC", C(-30, -220, 16, "#CFC8A8") + C(30, -170, 22, "#CFC8A8") + C(40, -240, 10, "#CFC8A8"), o),
     crescent_moon: () => C(0, -200, 95, "#F2E9C4") + C(40, -220, 85, "#0E1534"),
     earth: (o) => sphere(-200, 160, "#2F7FD0", P("M-120,-260 q30,-60 90,-40 q20,30 -10,60 q-40,10 -50,50 q-40,-10 -30,-70z M30,-320 q60,-10 90,40 q-30,20 -60,0 q-30,10 -30,-40z M10,-160 q50,-20 90,20 q10,50 -40,70 q-40,-10 -50,-90z M-90,-120 q30,0 40,30 q-20,20 -45,0z", "#4FAE58") + E(0, -350, 120, 30, "#FFFFFF", 'opacity=".7"'), o),

@@ -60,6 +60,9 @@ IG_SHARE_TO_FEED = env("IG_SHARE_TO_FEED", "1") == "1"
 POST_GAP_MINUTES = float(env("POST_GAP_MINUTES", "150"))
 # The 4 daily slots in UTC (08:07, 12:07, 16:07, 20:07 India time). Each slot posts at most one reel.
 SLOTS_UTC = [s for s in env("SLOTS_UTC", "02:37,06:37,10:37,14:37").split(",") if s]
+# Making a reel takes a while (writing, checks, rendering), so each slot's run starts this many minutes BEFORE the
+# post time; a finished reel then waits and is posted right at the slot time.
+LEAD_MINUTES = float(env("LEAD_MINUTES", "75"))
 # The serious sister channel (YouTube Shorts bot): its topics are never repeated here.
 SISTER_HISTORY_URL = env("SISTER_HISTORY_URL",
                          "https://raw.githubusercontent.com/lakshumaharaj/shorts-bot/main/data/history.json")

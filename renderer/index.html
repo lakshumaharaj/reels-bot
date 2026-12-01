@@ -77,7 +77,8 @@
              -webkit-text-stroke: 12px #111; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,.35); }
   #caption .hl { color: #FFCD3C; }
   /* cinematic subtitles: big, bold, 2-4 words at a time, readable muted */
-  body.cine #caption { top: 1470px; font-size: 74px; -webkit-text-stroke: 14px #0B0D16; text-shadow: 0 6px 18px rgba(0,0,0,.6); }
+  body.cine #caption { top: 1470px; font-size: 60px; text-transform: uppercase; letter-spacing: 1px; -webkit-text-stroke: 9px #0B0D16;
+             paint-order: stroke fill; text-shadow: 0 4px 16px rgba(0,0,0,.75); }
   body.cine #caption .hl { color: var(--accent, #F6C96B); }
   body.cine #caption .now { color: #FFFFFF; display: inline-block; transform: scale(1.08); }
   /* per-video colour grade + vignette (so every reel doesn't look the same) */
@@ -119,6 +120,19 @@
 <body>
 <div id="stage">
   <svg viewBox="0 0 1080 1920" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- surface grain: makes flat shapes look like real textured things (sun, planets, food...) -->
+      <filter id="grain" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.4 -0.2" result="g"/>
+        <feComposite in="g" in2="SourceGraphic" operator="in" result="gm"/>
+        <feBlend in="SourceGraphic" in2="gm" mode="overlay"/>
+      </filter>
+      <radialGradient id="sphshade" cx=".3" cy=".28" r=".95"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+      <radialGradient id="sunbody" cx=".45" cy=".42" r=".6"><stop offset="0" stop-color="#FFE48A"/><stop offset=".45" stop-color="#FFB13B"/><stop offset=".8" stop-color="#F07A22"/><stop offset="1" stop-color="#C8501A"/></radialGradient>
+      <radialGradient id="corona"><stop offset=".55" stop-color="#FFB040" stop-opacity=".75"/><stop offset=".7" stop-color="#FF8A2A" stop-opacity=".3"/><stop offset="1" stop-color="#FF7A1A" stop-opacity="0"/></radialGradient>
+      <radialGradient id="herovig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+    </defs>
     <g id="measure" visibility="hidden"></g><g id="world"><g id="bg"></g><g id="propsBack"></g><g id="char"></g><g id="propsFront"></g><g id="fxFront"></g></g>
   </svg>
   <div id="ptrack"><div id="progress"></div></div>

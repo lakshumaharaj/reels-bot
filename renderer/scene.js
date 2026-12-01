@@ -337,7 +337,7 @@
   // burning, growing, shrinking, stretching, shaking, spinning. (No blur filters anywhere: they make frames
   // many times slower; glows are gradient halos.)
   const OBJ_STATES = ["glow", "off", "dying", "wilted", "broken", "frozen", "burning", "grow", "shrink", "stretch", "shake", "spin"];
-  let stateUid = 0, CUR_T = 0, heroFitKey = null, heroFit = 1;
+  let stateUid = 0, CUR_T = 0;
   function withState(svg, state, st) {
     if (!state || !svg) return svg;
     const ek = easeOut(clamp(st / 1.6));
@@ -346,7 +346,7 @@
         const q = 0.75 + 0.25 * Math.sin(st * 3);
         return [340, 260, 190, 140].map((r, i) => `<circle cx="0" cy="-200" r="${(r * (0.95 + 0.05 * q)).toFixed(0)}" fill="${["#FF9A2A", "#FFB43C", "#FFC94A", "#FFE08A"][i]}" opacity="${(0.07 + i * 0.05).toFixed(2)}"/>`).join("") + svg;
       }
-      case "off": return `<g style="filter: grayscale(.55) brightness(.55) sepia(.5) hue-rotate(-12deg)">${svg}</g>`;
+      case "off": return `<g style="filter: brightness(.5) saturate(1.5) hue-rotate(-22deg)">${svg}</g>`;   // a dead sun: deep dull red
       case "dying": return `<g style="filter: grayscale(${(0.85 * ek).toFixed(2)}) brightness(${(1 - 0.5 * ek).toFixed(2)})">${svg}</g>`;
       case "wilted": return `<g transform="skewX(${(10 * ek).toFixed(1)}) scale(1,${(1 - 0.28 * ek).toFixed(3)})" style="filter: sepia(${(0.8 * ek).toFixed(2)}) saturate(${(1 - 0.5 * ek).toFixed(2)}) hue-rotate(${(-25 * ek).toFixed(0)}deg) brightness(${(1 - 0.3 * ek).toFixed(2)})">${svg}</g>`;
       case "frozen": return `<g style="filter: saturate(${(1 - 0.75 * ek).toFixed(2)}) brightness(${(1 + 0.25 * ek).toFixed(2)}) hue-rotate(${(170 * ek).toFixed(0)}deg) sepia(${(0.15 * ek).toFixed(2)})">${svg}</g>` +
@@ -395,36 +395,50 @@
     for (let k = sh.length - 1; k >= 0; k--) if (t >= sh[k].start) return [k, sh[k]];
     return [-1, null];
   }
-  // the scene's main subject (or the video's star), huge and glowing in the middle of the frame: the "hero" shot
-  function heroSvg(s, sl, sd, subject) {
+  // the scene's main subject (or the video's star), huge, textured and glowing on a vibrant background lit by it:
+  // the "hero" shot. Three camera moves, picked per shot: a slow push-in, a pull-back reveal, and a macro drift
+  // where the subject fills the frame (cropped by the edges), like the best space explainers.
+  const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  function heroSvg(s, sl, sd, subject, move) {
     const p = (subject && (s.props || []).find((q) => q.name === subject)) || (s.props || [])[0] || ((s.symbols || [])[0] ? { name: s.symbols[0] } : null) || (spec.star ? { name: spec.star } : null);
     if (!p) return "";
-    const grow = 1 + 0.07 * clamp(sl / Math.max(1, sd));
-    const sway = Math.sin(sl * 1.6) * 2.5, bob = Math.sin(sl * 2.2) * 10;
-    const body = stated((CINE_ON && CINE.personProp(p.name, sl, { action: p.action, state: OBJ_STATES.includes(p.state) ? undefined : p.state, st: sl, expr: p.expression, expression: p.expression, cover: p.cover })) || drawProp(p.name), p);
-    const isPerson = CINE_ON && CINE.lookup && CINE.lookup(p.name);
-    const sc = (isPerson ? 2.1 : 2.5) * grow;
+    const q = easeIO(clamp(sl / Math.max(0.6, sd)));
+    const k = move === "macro" ? 2.5 + 0.45 * q : move === "pull" ? 1.85 - 0.75 * q : 1.0 + 0.5 * q;   // zoom over the shot
+    const driftX = move === "macro" ? 260 - 160 * q : 0, driftY = move === "macro" ? 380 - 120 * q : 0;   // macro: the surface fills the frame
+    const sway = Math.sin(sl * 1.3) * 2, bob = Math.sin(sl * 1.9) * 8;
+    const raw = (CINE_ON && CINE.personProp(p.name, sl, { action: p.action, state: OBJ_STATES.includes(p.state) ? undefined : p.state, st: sl, expr: p.expression, expression: p.expression, cover: p.cover })) || drawProp(p.name);
+    const body = stated(raw, p);
+    // centre the subject and normalise its size from its bare drawing (no halo/state), so every subject reads the same
+    const nb = natBox(p.name, raw) || { x: -150, y: -300, w: 300, h: 300 };
+    const fit = Math.min(1.4, 620 / Math.max(1, nb.w), 760 / Math.max(1, nb.h));
+    const sc = fit * k, ox = -(nb.x + nb.w / 2), oy = -(nb.y + nb.h / 2);
+    // light colour follows the subject: warm when it shines, cold when it's off / frozen / dying
+    const cold = ["off", "frozen", "dying", "wilted"].includes(p.state) || s.light === "dark";
     const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#F6C96B";
-    let rays = "";
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * 360 + sl * 12;
-      rays += `<path d="M0,0 L-70,-1300 L70,-1300 Z" fill="${acc}" opacity="${(0.05 + 0.03 * Math.sin(sl * 2 + k)).toFixed(3)}" transform="rotate(${a.toFixed(1)})"/>`;
+    const glowC = cold ? "#5C7CFF" : p.name === "sun" || p.state === "burning" || p.state === "glow" ? "#FF9A2A" : acc;
+    const pulse = 0.75 + 0.25 * Math.sin(sl * 2.6);
+    const cx = 540 + driftX, cy = 1000 + driftY;
+    let stars = "";
+    for (let i = 0; i < 46; i++) {
+      const x = (i * 211 + 37) % 1080, y = (i * 389 + 91) % 1920, tw = (Math.sin(sl * 2.2 + i * 1.7) + 1) / 2;
+      stars += `<circle cx="${x}" cy="${y}" r="${(0.8 + (i % 3) * 0.9).toFixed(1)}" fill="#FFFFFF" opacity="${(0.25 + 0.6 * tw).toFixed(2)}"/>`;
     }
-    let dots = "";
-    for (let k = 0; k < 34; k++) {
-      const x = (k * 151) % 1080, y = 1500 - ((sl * (40 + (k % 5) * 18) + k * 97) % 1300), r = 2 + (k % 4);
-      dots += `<circle cx="${x}" cy="${y.toFixed(0)}" r="${r}" fill="#FFE7B0" opacity="${(0.25 + 0.35 * ((Math.sin(sl * 3 + k) + 1) / 2)).toFixed(2)}"/>`;
+    let motes = "";
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 151) % 1080, y = 1700 - ((sl * (30 + (i % 5) * 14) + i * 97) % 1500);
+      motes += `<circle cx="${x}" cy="${y.toFixed(0)}" r="${2 + (i % 3)}" fill="${glowC}" opacity="${(0.2 + 0.3 * ((Math.sin(sl * 3 + i) + 1) / 2)).toFixed(2)}"/>`;
     }
-    const sweepX = -600 + ((sl * 700) % 2400);
-    const pulse = 0.55 + 0.2 * Math.sin(sl * 3.2);
-    return `<defs><radialGradient id="heroglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${acc}" stop-opacity="${pulse.toFixed(2)}"/><stop offset=".45" stop-color="${acc}" stop-opacity=".18"/><stop offset="1" stop-color="${acc}" stop-opacity="0"/></radialGradient></defs>` +
-      `<rect width="1080" height="1920" fill="#04050C" opacity=".6"/>` +
-      `<g transform="translate(540,1000)">${rays}</g>` +
-      `<circle cx="540" cy="1050" r="620" fill="url(#heroglow)"/>` + dots +
-      `<ellipse cx="540" cy="1440" rx="${(300 * grow).toFixed(0)}" ry="40" fill="#000" opacity=".45"/>` +
-      `<g transform="translate(540,${(1440 + bob).toFixed(1)}) rotate(${sway.toFixed(2)}) scale(${sc.toFixed(3)})"><g class="herofit">${body}</g></g>` +
-      `<rect x="${sweepX.toFixed(0)}" y="-200" width="160" height="2400" fill="#FFFFFF" opacity=".06" transform="rotate(18,540,960)"/>`;
+    const R = 330 * k;   // the halo grows with the zoom, so the subject always sits in its own light
+    return `<defs><radialGradient id="heroamb" cx="${(cx / 1080).toFixed(3)}" cy="${(cy / 1920).toFixed(3)}" r=".85">` +
+      `<stop offset="0" stop-color="${glowC}" stop-opacity="${cold ? 0.28 : 0.55}"/><stop offset=".35" stop-color="${cold ? "#141C3A" : "#3A1606"}" stop-opacity=".95"/>` +
+      `<stop offset="1" stop-color="#04050C"/></radialGradient>` +
+      `<radialGradient id="herohalo"><stop offset=".45" stop-color="${glowC}" stop-opacity="${(0.85 * pulse).toFixed(2)}"/><stop offset=".62" stop-color="${glowC}" stop-opacity="${(0.32 * pulse).toFixed(2)}"/><stop offset="1" stop-color="${glowC}" stop-opacity="0"/></radialGradient></defs>` +
+      `<rect x="-300" y="-300" width="1680" height="2520" fill="url(#heroamb)"/>` + stars +
+      `<circle cx="${cx}" cy="${cy - 40}" r="${(R * 1.7).toFixed(0)}" fill="url(#herohalo)" opacity="${cold ? 0.45 : 1}"/>` + motes +
+      `<g transform="translate(${cx},${(cy + bob).toFixed(1)}) rotate(${sway.toFixed(2)}) scale(${sc.toFixed(3)}) translate(${ox.toFixed(1)},${oy.toFixed(1)})"><g filter="url(#grain)">${body}</g></g>` +
+      `<rect width="1080" height="1920" fill="url(#herovig)"/>`;
   }
+
   // bring drawn objects' marked layers to life (liquid sloshes, bubbles rise, the key part glows, parts move/spin/throb)
   function animateParts(t) {
     const root = document.getElementById("world");
@@ -600,18 +614,8 @@
       const act = { expr: ch.expression || "neutral", t, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal, talk: talkAt(t) };
       $("char").innerHTML = ch.who && ch.who !== "synaptic" ? CINE.closeupOf(ch.who, act) : CINE.synapticCloseup(act);
     } else if (CINE_ON && kind === "hero") {
-      $("propsBack").innerHTML = heroSvg(s, shotLocal, shotDur, shotObj && shotObj.subject);
-      // fit the subject to the frame whatever its drawn size (about 820 px wide / 1150 px tall at most)
-      const hf = $("propsBack").querySelector(".herofit");
-      if (hf) {
-        const key = (shotObj && shotObj.start) + "|" + ((s.props || [])[0] || {}).name;
-        if (heroFitKey !== key) {
-          heroFitKey = key; heroFit = 1;
-          try { const b = hf.getBBox(), z = hf.parentNode.transform.baseVal.consolidate().matrix.a;
-            heroFit = Math.min(1.25, 820 / Math.max(1, b.width * z), 1150 / Math.max(1, b.height * z)); } catch (e) { heroFit = 1; }
-        }
-        hf.setAttribute("transform", `scale(${heroFit.toFixed(3)})`);
-      }
+      const moves = ["push", "macro", "pull"];
+      $("propsBack").innerHTML = heroSvg(s, shotLocal, shotDur, shotObj && shotObj.subject, (shotObj && shotObj.move) || moves[Math.max(0, shotIdx) % 3]);
       $("propsFront").innerHTML = ""; $("char").innerHTML = "";
     }
     animateParts(t);
