@@ -20,5 +20,13 @@
       "script writing failed: Gemini failed after 1s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava",
       "script writing failed: Gemini failed after 1s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava"
     ]
+  },
+  {
+    "date": "20261201-040950",
+    "title": "What If Everyone Pointed a Laser at the Moon?",
+    "category": "everyone-on-Earth-at-once questions (what if everyone jumped / screamed / flushed at the same time)",
+    "media_id": null,
+    "qa": "pass",
+    "post_error": "InstagramError: video upload failed (HTTP 400): {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}"
   }
 ]
