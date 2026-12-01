@@ -36,7 +36,7 @@ on:
         default: false
 
 permissions:
-  actions: read     # grab_run: read another run's video
+  actions: write    # grab_run: read another run's video; start a reserve refill after a spare reel is used
   contents: write   # to save data/history.json so topics don't repeat
 
 concurrency:

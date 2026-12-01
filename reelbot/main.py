@@ -271,14 +271,38 @@ def fill_reserve(stamp: str, history: list[dict]) -> int:
     if n >= reserve.KEEP:
         print(f"[reserve] {n} reels already in reserve; nothing to do")
         return 0
-    final, script, problems = make_checked_reel(stamp, history, offline=False)
-    if not final:
-        print(f"[reserve] no reel passed the checks this time: {problems[-5:]}")
-        return 0
     from .agents.publish import metadata
-    script.update(metadata(script))
-    reserve.save(final, script, stamp)
+    t0 = time.time()
+    while n < reserve.KEEP:  # fill the reserve up (2 reels), one fully checked reel at a time
+        if time.time() - t0 > 70 * 60:  # the job has a 3-hour limit: leave the rest for the next reserve run
+            print("[reserve] out of time for another reel; the next reserve run tops it up")
+            break
+        t = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        final, script, problems = make_checked_reel(t, history, offline=False)
+        if not final:
+            print(f"[reserve] no reel passed the checks this time: {problems[-5:]}")
+            break
+        script.update(metadata(script))
+        n = reserve.save(final, script, t)
+        history = history + [{"date": t, "title": script["title"], "format": script.get("format", ""),
+                              "look": script.get("look", ""), "ending": script["scenes"][-1]["narration"]}]
     return 0
+
+
+def start_reserve_refill() -> None:
+    """A reserve reel was just used: start a reserve run now (TEST key) so the next slot is covered again."""
+    import requests
+    repo, token = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GH_TOKEN", "")
+    if not (repo and token):
+        return
+    try:
+        r = requests.post(f"https://api.github.com/repos/{repo}/actions/workflows/reels.yml/dispatches", timeout=30,
+                          headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+                          json={"ref": "main", "inputs": {"upload": True, "mode": "reserve"}})
+        print(f"[reserve] refill started (HTTP {r.status_code})" if r.status_code < 300 else
+              f"[reserve] couldn't start a refill: HTTP {r.status_code} {r.text[:200]}")
+    except Exception as e:  # noqa: BLE001
+        print(f"[reserve] couldn't start a refill: {e}")
 
 
 def run(upload: bool, offline: bool) -> int:
@@ -332,6 +356,7 @@ def run(upload: bool, offline: bool) -> int:
             print(f"[main] this slot's own reel couldn't be made ({problems[-3:]}); posting a reserve reel instead")
             final, script = got
             script["from_reserve"] = True
+            start_reserve_refill()  # make a new spare straight away (in its own queue, on the TEST key)
     if not final:
         # Skipped slot: recorded in history (the owner is told by Claude's check-in), no failed run / email.
         save_history(history + [{"date": stamp, "title": "(skipped)", "media_id": None, "qa": "fail",
