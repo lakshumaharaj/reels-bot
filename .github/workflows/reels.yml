@@ -15,14 +15,19 @@ on:
       mode:
         description: "What to make"
         type: choice
-        options: [reel, voice_samples, ig_test]
+        options: [reel, voice_samples, ig_test, grab_run]
         default: reel
+      run_id:
+        description: "grab_run only: run id whose video to copy to the 'demos' branch"
+        type: string
+        default: ""
       publish_demo:
         description: "Also copy the result to the 'demos' branch (for previewing)"
         type: boolean
         default: false
 
 permissions:
+  actions: read     # grab_run: read another run's video
   contents: write   # to save data/history.json so topics don't repeat
 
 concurrency:
@@ -105,6 +110,25 @@ jobs:
         run: |
           python -m reelbot.main --offline
           python -m reelbot.ig_test
+
+      - name: Copy an earlier run's video to the demos branch (for review)
+        if: inputs.mode == 'grab_run'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/grab
+
+      - name: Publish grabbed video
+        if: inputs.mode == 'grab_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/demo && find /tmp/grab -name '*.mp4' -o -name 'script.json' -o -name '*.jpg' | head -40 | xargs -I{} cp {} /tmp/demo/ || true
+          ls -la /tmp/demo
+          cd /tmp/demo && git init -q -b demos && git add -A
+          git -c user.name=reel-bot -c user.email=reel-bot@users.noreply.github.com commit -qm "grab ${{ inputs.run_id }}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" demos
 
       - name: Make voice samples
         if: inputs.mode == 'voice_samples'
