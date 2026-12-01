@@ -75,5 +75,14 @@
       "visual: The character on the right is missing arms entirely, while the character on the left has them.",
       "visual: The character's arm holding the tablet is detached from the shoulder."
     ]
+  },
+  {
+    "date": "20261201-084131",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "the AI check was unavailable (free quota used up)"
+    ]
   }
 ]
