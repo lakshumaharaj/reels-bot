@@ -428,9 +428,8 @@
       const r = rng(seed || 7);
       if (BG[name]) return DEFS + BG[name](r);
       if (BG[MAP_OLD[name]]) return DEFS + BG[MAP_OLD[name]](r);
-      // any other flat background: darkened, blurred, moody
-      return DEFS + `<g filter="url(#bgblur)">${window.drawBackground(name, "night", seed)}</g><rect width="${W}" height="${H}" fill="#0A0F2A" opacity=".55"/>` +
-        `<defs><filter id="bgblur"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+      // any other flat background: darkened and moody (no blur filter: it made every frame much slower)
+      return DEFS + `<g>${window.drawBackground(name, "night", seed)}</g><rect width="${W}" height="${H}" fill="#0A0F2A" opacity=".55"/>`;
     },
     figure, closeup, SYNAPTIC, PEOPLE, HEADWEAR, OUTFITS, ITEMS, ACTIONS, STATES,
     setCast(c) { CAST = c || {}; },

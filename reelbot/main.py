@@ -7,8 +7,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, tts
-from .spec import build_render_spec, normalize_script
+from . import config
+from .spec import normalize_script
 
 SAMPLE_SCRIPT = {
     "title": "Australia Lost a War to Emus",
@@ -118,49 +118,6 @@ def _sister_titles() -> list[str]:
         return []
 
 
-def _make_audio_and_spec(script: dict, work: Path, offline: bool):
-    from . import gemini_tts
-    gemini_tts.STYLE = str(script.get("voice_style") or "")
-    t0 = time.time()
-    voice, words, durations = tts.narrate(script["scenes"], work, offline=offline)
-    print(f"[main] voice ({time.time() - t0:.0f}s): {sum(durations):.1f}s, {len(words)} words")
-    audio = str(voice)
-    if config.SOUND_DESIGN:
-        try:
-            from . import sfx
-            sfx_path = sfx.build(build_render_spec(script, words, durations, audio), work / "sfx.wav")
-            audio = str(sfx.mix(voice, sfx_path, work / "mix.wav"))
-        except Exception as e:  # noqa: BLE001 - never lose a video over background sound
-            print(f"[main] sound design skipped: {type(e).__name__}: {e}")
-    return words, durations, audio
-
-
-def _render_final(script, words, durations, audio, work: Path, name: str) -> tuple[Path, dict]:
-    spec = build_render_spec(script, words, durations, audio)
-    spec_path = work / f"{name}_spec.json"
-    spec_path.write_text(json.dumps(spec, ensure_ascii=False))
-    final = config.OUT_DIR / f"{name}.mp4"
-    render(spec_path, final)
-    return final, spec
-
-
-def _preview_and_fix(script, work, preview, fix_scenes) -> list[dict]:
-    from .autofix import autofill
-    problems = preview(script, work)  # code check + one AI look at every scene
-    for _ in range(config.PREVIEW_FIXES):
-        if not problems:
-            break
-        ai_needed = autofill(script, problems)  # free repairs first (missing subject, empty scene)
-        if ai_needed:
-            fix_scenes(script, ai_needed)
-        # re-check: code check on everything (free); AI only re-looks at scenes the AI had flagged
-        flagged = sorted({p["scene"] for p in problems if p.get("by") == "ai"})
-        if any(p.get("by") == "ai" and p["scene"] < 0 for p in problems):
-            flagged = None  # a whole-video AI complaint: look at everything again
-        problems = preview(script, work, ai_scenes=flagged)
-    return problems
-
-
 def _pick_style(history: list[dict], offline: bool) -> dict:
     """Format (series), look (colour grade) and stats notes for this video, avoiding what we used recently."""
     import random
@@ -180,12 +137,14 @@ def _pick_style(history: list[dict], offline: bool) -> dict:
     look = rnd.choice([lk for lk in config.LOOKS if lk not in recent_l] or config.LOOKS)
     print(f"[main] format: {fmt} | look: {look}" + (f" | best so far: {best}" if best else ""))
     return {"format": fmt, "fmt_text": config.FORMATS[fmt].format(best=best or "our best video"), "look": look,
-            "performance": notes}
+            "performance": notes, "best": best}
 
 
 def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[Path | None, dict | None, list[str]]:
-    """Writes, previews, repairs, renders and checks a reel. Returns (video, script, problems).
-    video is None if no attempt passed the quality gate."""
+    """Runs the six agents in order (see reelbot/agents): ideation -> audit -> assets -> assembly -> qa.
+    (publish runs in run().) Returns (video, script, problems); video is None if no attempt passed the gate."""
+    from .agents import assembly, assets, audit, ideation
+    from .agents import qa as qa_agent
     t_start = time.time()
     left = lambda: config.TIME_BUDGET_MIN - (time.time() - t_start) / 60  # noqa: E731
     feedback: list[str] = []
@@ -199,32 +158,36 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         work.mkdir(parents=True, exist_ok=True)
         print(f"\n[main] ===== attempt {attempt}/{config.MAX_ATTEMPTS} ({left():.0f} min left) =====")
 
-        # 1. script (fact-check + safety review inside, with earlier failures as feedback)
+        # agents 1+2: topic & hook, then the script & statement audit
+        idea = None
         if offline:
             script = normalize_script(json.loads(json.dumps(SAMPLE_SCRIPT)))
         else:
-            from .script_gen import write_script
             try:
-                script = write_script(previous, previous_categories=[h.get("category", "") for h in history],
-                                      feedback=feedback, endings=[h["ending"] for h in history if h.get("ending")],
-                                      fmt=style["fmt_text"], performance=style["performance"])
-                script["format"], script["look"] = style["format"], style["look"]
-            except Exception as e:  # noqa: BLE001 - e.g. 3 drafts failed fact/safety checks, Gemini down
+                idea = ideation.next_idea(previous, style["performance"],
+                                          avoid_formats=[h.get("format") for h in history[-2:]])
+                print(f"[ideas] this slot: {idea.get('title') or idea['topic']} ({idea.get('format')})")
+                fmt = idea.get("format") if idea.get("format") in config.FORMATS else style["format"]
+                script = ideation.write(idea, previous, feedback, [h["ending"] for h in history if h.get("ending")],
+                                        config.FORMATS[fmt].format(best=style.get("best") or "our best video"),
+                                        style["performance"])
+                script["format"], script["look"] = fmt, style["look"]
+                script, problems = audit.audit(script)
+            except Exception as e:  # noqa: BLE001 - e.g. Gemini down / out of quota, unusable draft
                 print(f"[main] script writing failed: {e}")
                 feedback.append(f"script writing failed: {str(e)[:150]}")
                 continue
-            if script.get("objects"):
-                from .draw import draw_objects
-                from .spec import prune_undrawn
-                script["drawn"] = draw_objects(script["objects"])
-                prune_undrawn(script, script["drawn"])
-        print(f"[main] script: {script['title']} ({len(script['scenes'])} scenes)")
+            if problems:
+                feedback += problems
+                if any(p.startswith(("safety", "fact-check")) for p in problems):
+                    ideation.drop(idea, problems[0])  # a bad premise is never tried again
+                continue
+        print(f"[main] script: {script['title']} ({len(script['scenes'])} scenes, star: {script.get('star')})")
 
-        # 2. preview stills + repair loop (cheap: seconds per round)
-        if config.QA_ENABLED and not offline:
-            from .autofix import fix_scenes, preview
+        # agent 3a: drawn objects + preview stills + repair loop (cheap: seconds per round)
+        if not offline:
             try:
-                problems = _preview_and_fix(script, work, preview, fix_scenes)
+                problems = assets.visuals(script, work)
             except Exception as e:  # noqa: BLE001 - AI busy / out of quota: never crash, never post unchecked
                 print(f"[main] preview check couldn't run: {e}")
                 feedback.append("the AI check was unavailable (free quota used up)")
@@ -235,20 +198,21 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                 continue
         (work / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
 
-        # 3. voice + full render + final gate (one repair-and-re-render allowed)
-        words, durations, audio = _make_audio_and_spec(script, work, offline)
+        # agent 3b: voice + sound; agent 4: render + loudness + manifest; agent 5: pre-publish QA
+        words, durations, audio = assets.audio(script, work, offline)
         for rnd in range(2):
-            final, spec = _render_final(script, words, durations, audio, work, f"reel-{stamp}-{attempt}{'abc'[rnd]}")
+            name = f"reel-{stamp}-{attempt}{'abc'[rnd]}"
+            final, spec = assembly.build(script, words, durations, audio, work, name)
             if not config.QA_ENABLED:
                 return final, script, []
-            from .qa import QAError, check_video, technical_checks
+            from .qa import QAError, technical_checks
             if offline:
-                bad = technical_checks(final, check_length=False)
+                bad = qa_agent.basic(final, spec) + technical_checks(final, check_length=False)
                 return (final if not bad else None), script, bad
             report = None
             for tries in range(2):  # a busy AI shouldn't throw away a finished video: wait and ask again once
                 try:
-                    report = check_video(final, script, spec, work / f"qa_report_{rnd}.json")
+                    report = qa_agent.check(final, script, spec, work / f"qa_report_{rnd}.json")
                     break
                 except QAError as e:
                     print(f"[qa] the visual review couldn't run ({e}); {'retrying in 60s' if tries == 0 else 'giving up'}")
@@ -256,13 +220,17 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                         time.sleep(60)
             if report is None:
                 feedback.append("the AI review was unavailable")
+                qa_agent.quarantine(final, "AI review unavailable")
                 break
             if report["pass"]:
+                if idea:
+                    ideation.mark_used(idea, script["title"])
                 return final, script, []
             print(f"[main] final check failed: {report}")
+            qa_agent.quarantine(final, "; ".join(str(x) for x in (report["technical"] + report["visual"]))[:300])
             if report["technical"]:
                 if rnd == 0 and left() > 25:  # sound/length problems: re-record the voice once
-                    words, durations, audio = _make_audio_and_spec(script, work, offline)
+                    words, durations, audio = assets.audio(script, work, offline)
                     continue
                 feedback += [f"technical: {p}" for p in report["technical"]]
                 break
@@ -319,7 +287,8 @@ def run(upload: bool, offline: bool) -> int:
     entry = {"date": stamp, "title": script["title"], "category": script.get("category", ""),
              "media_id": None, "qa": "pass", "ending": script["scenes"][-1]["narration"],
              "voice_style": script.get("voice_style", ""), "music": script.get("music", ""),
-             "format": script.get("format", ""), "look": script.get("look", ""), "sources": script.get("sources", [])}
+             "format": script.get("format", ""), "look": script.get("look", ""), "sources": script.get("sources", []),
+             "star": script.get("star", "")}
     if upload and slot_run and slot_has_video(_latest_remote_history(), slot_start()):
         print("[main] another run posted this slot's reel meanwhile; not posting a duplicate")
         upload = False
@@ -329,17 +298,10 @@ def run(upload: bool, offline: bool) -> int:
         upload = False
         entry["skipped_duplicate"] = True
     if upload:
-        from .instagram import upload as ig_upload
+        from .agents import publish
         try:
-            res = ig_upload(final, script)
-            entry["media_id"], entry["permalink"] = res["media_id"], res.get("permalink", "")
-            try:
-                from . import engage
-                engage.first_comment(res["media_id"], script)
-                engage.reply_recent(history + [entry])
-            except Exception as e:  # noqa: BLE001 - community extras never block a post
-                print(f"[main] engagement skipped: {e}")
-            print(f"[main] posted to Instagram: {entry['permalink'] or entry['media_id']}")
+            publish.post(final, script, history, entry)
+            entry["title"] = script["title"]
         except Exception as e:  # noqa: BLE001 - recorded for the check-in instead of a failed run
             entry["post_error"] = f"{type(e).__name__}: {str(e)[:300]}"
             print(f"[main] posting to Instagram FAILED: {entry['post_error']}")

@@ -48,6 +48,7 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None,
     The free code check runs on every scene. The AI image check (one request) looks at every scene, or only at
     ai_scenes when given ([] = skip the AI check)."""
     spec = build_render_spec(script, [], durations or _est_durations(script), "")
+    spec["shots"] = []  # judge each scene's own layout (the hero/reaction cut-ins are checked in the final video)
     # mid-scene stills, plus one just before the end (wordmark)
     times = [round((sc["start"] + sc["end"]) / 2, 3) for sc in spec["scenes"]]
     spec["preview_times"] = times
