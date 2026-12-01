@@ -90,6 +90,32 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None,
     return problems
 
 
+def autofill(script: dict, problems: list[dict]) -> list[dict]:
+    """Free, no-AI repairs for the code checks: put the missing subject into the scene, fill empty scenes.
+    Returns the problems that still need the AI."""
+    subj_raw = str(script.get("subject") or "").strip().lower().replace(" ", "_")
+    left = []
+    for p in problems:
+        i = p.get("scene", -1)
+        if p.get("by") != "code" or not (0 <= i < len(script["scenes"])):
+            left.append(p)
+            continue
+        sc = script["scenes"][i]
+        props = sc.setdefault("props", [])
+        used = {q.get("slot") for q in props}
+        free = [s for s in ("back_right", "back_left", "front_right", "front_left", "back_center") if s not in used]
+        if "main subject" in p["issue"] and subj_raw and free and len(props) < 4:
+            props.append({"name": subj_raw, "slot": free[0], "count": 1, "anim": "pop"})
+        elif "looks empty" in p["issue"] and free:
+            if subj_raw and all(q["name"] != subj_raw for q in props) and len(props) < 4:
+                props.append({"name": subj_raw, "slot": free.pop(0), "count": 1, "anim": "pop"})
+            if free and len(props) < 4:
+                props.append({"name": "person", "slot": free[0], "count": 2, "anim": "pop", "expression": "shocked"})
+        else:
+            left.append(p)
+    return left
+
+
 def fix_scenes(script: dict, problems: list[dict]) -> bool:
     """Patches the script in place. Returns True if anything was changed."""
     from .script_gen import _gemini

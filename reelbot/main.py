@@ -145,11 +145,14 @@ def _render_final(script, words, durations, audio, work: Path, name: str) -> tup
 
 
 def _preview_and_fix(script, work, preview, fix_scenes) -> list[dict]:
+    from .autofix import autofill
     problems = preview(script, work)  # code check + one AI look at every scene
     for _ in range(config.PREVIEW_FIXES):
         if not problems:
             break
-        fix_scenes(script, problems)
+        ai_needed = autofill(script, problems)  # free repairs first (missing subject, empty scene)
+        if ai_needed:
+            fix_scenes(script, ai_needed)
         # re-check: code check on everything (free); AI only re-looks at scenes the AI had flagged
         flagged = sorted({p["scene"] for p in problems if p.get("by") == "ai"})
         if any(p.get("by") == "ai" and p["scene"] < 0 for p in problems):
