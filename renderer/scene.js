@@ -263,7 +263,12 @@
         break;
       }
       case "rain":
-        for (let i = 0; i < 70; i++) { const x = (i * 137) % 1080, y = ((i * 263 + local * 1400) % 2000) - 80; out += `<line x1="${x}" y1="${y}" x2="${x - 10}" y2="${y + 50}" stroke="#BFE3F5" stroke-width="4" opacity=".6"/>`; }
+        {  // rain in any colour (soup, lava, candy...): a coloured effect gets thick, fast drops
+          const rc = (typeof e === "object" && e.color) || "#BFE3F5", thick = rc !== "#BFE3F5";
+          for (let i = 0; i < (thick ? 90 : 70); i++) { const x = (i * 137) % 1080, y = ((i * 263 + local * 1400) % 2000) - 80;
+            out += thick ? `<ellipse cx="${x}" cy="${y}" rx="7" ry="20" fill="${rc}" opacity=".9"/>`
+                         : `<line x1="${x}" y1="${y}" x2="${x - 10}" y2="${y + 50}" stroke="${rc}" stroke-width="4" opacity=".6"/>`; }
+        }
         break;
       case "snow":
         for (let i = 0; i < 60; i++) { const x = ((i * 151) % 1080) + Math.sin(local + i) * 20, y = ((i * 211 + local * 160) % 1980) - 40; out += `<circle cx="${x}" cy="${y}" r="${4 + (i % 4)}" fill="#fff" opacity=".9"/>`; }

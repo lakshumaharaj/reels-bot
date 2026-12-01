@@ -116,7 +116,7 @@ Recent closing lines (do NOT reuse their wording or form):
 
 3) PACE & LENGTH:
 - Calm, clear, unhurried narration with room to breathe. Short sentences (6-14 words), one idea per line.
-- 35-45 seconds spoken (Reels keep viewers when short): the narration MUST total 100-125 words (about 10-13 lines).
+- 35-45 seconds spoken (Reels keep viewers when short): the narration MUST total 95-112 words (about 10-12 lines).
   Count them.
 
 4) VOICE: write for the ear; "?" for questions, "..." before reveals, "!" rarely. Set "emotion" on every line and
@@ -133,6 +133,9 @@ Recent closing lines (do NOT reuse their wording or form):
   slot as the thing it lands on), grow for size comparisons (anim "grow_big" with "size"), walk in (anim "walk_in").
   Example: "What if your cat was as big as an elephant?" -> cat jump_onto couch; cat grow_big size 3 next to an
   elephant; cat jump_onto a cow; dogs and sheep run away.
+- If the subject isn't in the catalog (soup, lava, jelly, a giant donut...), draw it: add it to "objects" with a clear
+  description and use that exact name as "subject" and as a prop. Coloured weather: effect {{"type": "rain",
+  "color": "#C0392B"}} for soup rain, flood with the same colour for soup floods.
 - SHOW THE SUBJECT LITERALLY: if the question is about being in/with a thing (a pool of honey, lava, soup, a giant cat),
   put it on screen and put SYNAPTIC in it: e.g. effect {{"type": "flood", "color": "#D9961E"}} + character action "swim"
   or state "submerged". Never a person just standing on an empty background while the line describes something.
@@ -227,7 +230,7 @@ Return ONLY JSON:
 }}"""
 
 
-LENGTH_PROMPT = """This short-video script's narration is {n} words. It MUST be 100-125 words in total.
+LENGTH_PROMPT = """This short-video script's narration is {n} words. It MUST be 95-112 words in total.
 Keep the same question, story, style, humour and JSON shape. If too short, add 2-5 new lines (each with its own
 visual fields from the catalog) that deepen the real science or add a funny consequence, and lengthen thin lines.
 If too long, cut the weakest lines. Every narration line stays 6-14 words. Keep "claims" accurate and complete.
@@ -477,9 +480,9 @@ def write_script(previous_titles: list[str], category: str | None = None,
             feedback.append("the script must use the exact JSON shape with a \"visuals\" list of scenes")
             continue
         n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
-        if not (95 <= n_words <= 135):
+        if not (88 <= n_words <= 122):
             # keep the idea and fix the length (one cheap call) instead of writing a whole new script
-            print(f"[script] draft {attempt + 1} is {n_words} words (target 100-125), adjusting length")
+            print(f"[script] draft {attempt + 1} is {n_words} words (target 95-112), adjusting length")
             try:
                 draft = _validate(_gemini(LENGTH_PROMPT.format(
                     n=n_words, script=json.dumps({k: draft[k] for k in ("title", "scenes", "cast", "objects", "costume",
@@ -489,8 +492,8 @@ def write_script(previous_titles: list[str], category: str | None = None,
                 n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
             except (ScriptError, ValueError, KeyError) as e:
                 print(f"[script] length fix failed: {e}")
-            if not (95 <= n_words <= 135):
-                feedback.append(f"a draft was {n_words} words; it must be 100-125 words")
+            if not (88 <= n_words <= 122):
+                feedback.append(f"a draft was {n_words} words; it must be 95-112 words")
                 continue
         narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
         review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,

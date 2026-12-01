@@ -59,8 +59,10 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None,
     audit = json.loads((out / "audit.json").read_text())
     problems = [{"scene": i, "issue": msg, "by": "code"} for i, msgs in enumerate(audit) for msg in msgs]
     # free check: the main subject (e.g. the cat) must be on screen in most wide shots
-    from .spec import _prop_name
-    subj = _prop_name(script.get("subject")) or (script.get("subject") if script.get("subject") in script.get("drawn", {}) else None)
+    from .spec import ANIMAL_NAMES, CINE_PEOPLE, FURNITURE_NAMES, PROPS
+    raw = str(script.get("subject") or "").strip().lower().replace(" ", "_")
+    known = set(PROPS) | set(CINE_PEOPLE) | set(ANIMAL_NAMES) | set(FURNITURE_NAMES) | set(script.get("drawn", {}))
+    subj = raw if raw in known else None  # exact names only (never guess "soup" -> "vat")
     if subj:
         wide = [i for i, sc in enumerate(script["scenes"])
                 if sc.get("shot") != "closeup" and sc["card"].get("type") in ("none", "headline")]

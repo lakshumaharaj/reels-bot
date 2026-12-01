@@ -360,6 +360,15 @@ def normalize_script(script: dict) -> dict:
             else:  # close-up -> back to the wide scene, with SYNAPTIC acting it out
                 sc["shot"] = "wide"
                 sc["character"] = {**sc["character"], "position": "center"}
+    # never more than 2 close-up lines in a row (whatever their text), and the ending is never 2 close-ups in a row
+    streak = 0
+    for n, sc in enumerate(scenes):
+        streak = streak + 1 if sc.get("shot") == "closeup" else 0
+        last2 = n == len(scenes) - 1 and n > 0 and scenes[n - 1].get("shot") == "closeup"
+        if (streak >= 3 or last2) and sc.get("shot") == "closeup":
+            sc["shot"] = "wide"
+            sc["character"] = {**sc["character"], "position": "center"}
+            streak = 0
     # close-ups are pure reaction shots: only a short glowing headline may sit above the face
     for sc in scenes:
         if sc.get("shot") == "closeup" and sc["card"].get("type") not in ("none", "headline"):
