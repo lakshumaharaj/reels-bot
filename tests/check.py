@@ -126,5 +126,33 @@ assert _st[0]["light"] == "dark" and _st[0]["props"][0]["state"] == "off", _st
 assert _st[1]["props"][0]["state"] == "wilted" and _st[1]["props"][1]["state"] == "broken", _st
 assert code_checks({"scenes": [{"narration": "What if the sun switched off?", "card": {"title": "SUN OFF"}}] +
                     [{"narration": t, "props": []} for t in ("Plants stop growing.", "Oceans start to freeze.",
-                     "Your boat gets stuck.", "Snacks run out fast.", "So say thanks today.")], "title": "x"}) == []
+                     "Your boat gets stuck.", "Snacks run out fast.", "So say thanks today.")], "title": "x"})[0].startswith("total narration")
 print("shots + states + audit ok")
+
+# patient, quality-first Gemini calls (simulated answers: no network)
+import json as _json  # noqa: E402
+from reelbot import script_gen as _g, llm_fallback as _lf  # noqa: E402
+_g._models_cache, _lf.available = ["new", "old"], (lambda: False)
+config.GEMINI_API_KEY, config.GEMINI_BACKUP_API_KEY = "x", ""
+_sleeps, _seq, _asked = [], [], []
+_g.time.sleep = lambda s: _sleeps.append(s)
+class _R:
+    def __init__(s, code, text=""): s.status_code, s.text = code, text
+    def json(s): return _json.loads(s.text)
+_OK = _R(200, _json.dumps({"candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]}))
+def _post(url, **k):
+    _asked.append(url.split("/models/")[1].split(":")[0])
+    return _seq.pop(0) if _seq else _OK
+_g.requests.post = _post
+_seq[:] = [_R(503), _R(503), _R(503), _R(503)]           # overloaded: wait 3 min, then the newest model answers
+assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and 180 in _sleeps and _asked[-1] == "new", (_asked, _sleeps)
+_asked.clear(); _g._limited.clear()
+_g.call_gemini([{"text": "x"}], 0.1, light=True)          # simple jobs start on the older model
+assert _asked[0] == "old", _asked
+_asked.clear(); _seq[:] = [_R(429, "GenerateRequestsPerDayPerProjectPerModel"), _R(429, "PerDay")]
+try:
+    _g.call_gemini([{"text": "x"}], 0.1)                  # daily limits: no waiting
+    raise SystemExit("should have failed")
+except _g.ScriptError:
+    pass
+print("gemini calls ok")

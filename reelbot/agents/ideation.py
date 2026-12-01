@@ -81,7 +81,7 @@ def plan_batch(previous_titles: list[str], performance: str = "") -> list[dict]:
                                  formats="; ".join(f"{k} = {v}" for k, v in config.FORMATS.items()))
     if performance:
         prompt += "\n\nWHAT HAS WORKED ON THIS CHANNEL (real stats; lean into it):\n" + performance
-    res = _gemini(prompt, 1.0, tag="ideas")
+    res = _gemini(prompt, 1.0, tag="ideas", light=True)
     ideas, seen = [], list(previous_titles)
     for it in (res.get("ideas") or []) if isinstance(res, dict) else []:
         if not isinstance(it, dict) or not it.get("topic") or not it.get("hook"):

@@ -74,7 +74,7 @@ def draw_objects(objects: dict) -> dict:
         return {}
     try:
         res = script_gen._gemini(PROMPT.format(objects="\n".join(f"- {k}: {v}" for k, v in objects.items())), 0.4,
-                                 tag="draw", quick=True)
+                                 tag="draw", quick=True, light=True)
     except Exception as e:  # noqa: BLE001
         print(f"[draw] failed: {e}")
         return {}

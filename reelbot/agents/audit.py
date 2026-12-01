@@ -28,6 +28,9 @@ def code_checks(d: dict) -> list[str]:
     """Free checks. Returns rewrite notes (empty = fine). Small things are fixed here for free."""
     notes, sc = [], d["scenes"]
     lines = [s["narration"] for s in sc]
+    n = sum(len(x.split()) for x in lines)
+    if not 70 <= n <= 150:  # (replaces the writer's separate length request: fixed with the other notes)
+        notes.append(f"total narration is {n} words; make it 100-120 words (add or trim lines, keep the story)")
     for i, l in enumerate(lines):
         if len(l.split()) > 18:
             notes.append(f"line {i} has {len(l.split())} words; split or cut it to at most 14")

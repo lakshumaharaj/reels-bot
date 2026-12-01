@@ -325,7 +325,7 @@ def _models() -> list[str]:
     return _models_cache
 
 
-_fast_model: str | None = None  # the model that answered last time: tried first on the next call
+_limited: set[str] = set()  # models that said "limit reached" during this run (moved to the back of the order)
 
 
 def _thinking(model: str) -> dict:
@@ -337,89 +337,117 @@ def _thinking(model: str) -> dict:
     return {}
 
 
+PATIENCE = 15 * 60  # when Google is overloaded, keep waiting and retrying for up to 15 minutes
+
+
+def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, tag: str, quick: bool, t_all: float):
+    """Ask one model. Returns (json_or_None, error, kind): kind is ok, per-minute, per-day, limit, busy or skip."""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    gen = {"temperature": temperature, "responseMimeType": "application/json"}
+    if quick and _thinking(model):  # full thinking for writing and checks; short only for simple steps
+        gen["thinkingConfig"] = _thinking(model)
+    err, kind = None, "busy"
+    for attempt in range(3):
+        body = {"contents": [{"role": "user", "parts": parts}], "generationConfig": gen}
+        t0 = time.time()
+        try:
+            r = requests.post(url, json=body, timeout=timeout, headers={"x-goog-api-key": config.GEMINI_API_KEY})
+        except requests.RequestException as e:
+            err = ScriptError(f"{model}: {type(e).__name__} after {time.time() - t0:.0f}s")
+            print(f"[{tag}] {err}")
+            if isinstance(e, requests.Timeout):
+                return None, err, "busy"  # too slow right now: try the next model instead of waiting again
+            time.sleep(5)
+            continue
+        if r.status_code == 400 and "thinking" in r.text.lower() and "thinkingConfig" in gen:
+            gen.pop("thinkingConfig")  # this model doesn't accept the setting: ask again without it
+            continue
+        if r.status_code == 400 and "API key" in r.text:
+            raise ScriptError(f"Gemini rejected the API key: {r.text[:300]}")
+        if r.status_code in (400, 403, 404) or (r.status_code == 429 and "limit: 0" in r.text):
+            err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:160]}")
+            print(f"[{tag}] skipping {err}")
+            return None, err, "skip"
+        if r.status_code == 429:  # log Google's exact reason: per-minute (resets in a minute) or per-day
+            txt = r.text
+            kind = "per-day" if "PerDay" in txt else "per-minute" if "PerMinute" in txt else "limit"
+            m = re.search(r'"quotaId":\s*"([^"]+)"', txt)
+            err = ScriptError(f"{model}: HTTP 429 ({kind}{': ' + m.group(1) if m else ''})")
+            print(f"[{tag}] {err}, trying another model")
+            return None, err, kind
+        if r.status_code in (500, 502, 503, 504):
+            err = ScriptError(f"{model}: HTTP {r.status_code}")
+            if attempt >= 1:
+                print(f"[{tag}] {err}, trying another model")
+                return None, err, "busy"
+            print(f"[{tag}] {err}, retrying in 10s")
+            time.sleep(10)
+            continue
+        try:
+            out = _parse_json(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+        except (KeyError, IndexError, ValueError) as e:
+            err = ScriptError(f"{model}: bad response {e}")
+            print(f"[{tag}] {err}")
+            continue
+        print(f"[{tag}] {model} answered in {time.time() - t0:.0f}s (total {time.time() - t_all:.0f}s)")
+        return out, None, "ok"
+    return None, err, kind
+
+
 def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: str = "gemini",
-                quick: bool = False) -> dict:
-    """One JSON request to Gemini, shared by every step. Logs each wait, so slow runs are easy to diagnose."""
-    global _fast_model
+                quick: bool = False, light: bool = False) -> dict:
+    """One JSON request to Gemini, shared by every step. Logs each wait, so slow runs are easy to diagnose.
+    The newest model is always tried first for writing and checks (they decide the video's quality); light=True
+    (planning ideas, drawing objects) starts on the older models, saving the newest model's small daily limit.
+    A model only moves to the back after it actually hit its limit in this run, never for one busy answer.
+    Google overloaded (503/timeouts): wait 3 min and go round again, for up to 15 min (busy answers don't use quota).
+    Per-minute limits: one pause (2 min for image checks), then stop. Daily limits: no waiting; switch to the backup key."""
     if not config.GEMINI_API_KEY:
         raise ScriptError("GEMINI_API_KEY is not set (get a free key at aistudio.google.com).")
     order = _models()[:6]
-    if _fast_model in order:
-        order = [_fast_model] + [m for m in order if m != _fast_model]
-    last_err, t_all = None, time.time()
+    if light:
+        main = [m for m in order if "lite" not in m]
+        order = list(reversed(main)) + [m for m in order if m not in main]
+    order = [m for m in order if m not in _limited] + [m for m in order if m in _limited]
+    last_err, t_all, dead = None, time.time(), set()
     from . import llm_fallback
-    # with a backup AI set up, don't wait for Gemini's limits to reset: go round once, then switch
-    # image checks are heavy on the per-minute token limit: give them a longer pause and one extra round
-    pauses = 2 if tag == "qa" else 1
-    rounds = order if llm_fallback.available() else (order + ["__pause__"]) * pauses + order
-    reasons: list[str] = []
-    for model in rounds:
-        if model == "__pause__":  # every model was busy: wait for the per-minute limits to reset, then go round again
-            if reasons and all(x == "per-day" for x in reasons):
-                print(f"[{tag}] every model's DAILY limit is used up; no point waiting")
-                break
-            wait = 125 if tag == "qa" else 65
-            print(f"[{tag}] all models busy ({', '.join(sorted(set(reasons))) or 'busy'}); waiting {wait}s")
-            time.sleep(wait)
-            reasons = []
+    minute_pauses = 0
+    while True:
+        kinds = []
+        for model in order:
+            if model in dead:
+                continue
+            out, err, kind = _try_model(model, parts, temperature, timeout, tag, quick, t_all)
+            if kind == "ok":
+                return out
+            if kind in ("per-day", "per-minute", "limit"):
+                _limited.add(model)
+            if kind in ("skip", "per-day"):
+                dead.add(model)  # nothing to gain from asking it again today
+            last_err = err or last_err
+            kinds.append(kind)
+        if llm_fallback.available() or not kinds:
+            break
+        waited = time.time() - t_all
+        if "busy" in kinds and waited < PATIENCE:
+            print(f"[{tag}] Google is overloaded; waiting 3 min and trying again ({waited / 60:.0f} of {PATIENCE // 60} min used)")
+            time.sleep(180)
             continue
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        gen = {"temperature": temperature, "responseMimeType": "application/json"}
-        if quick and _thinking(model):  # full thinking for writing and checks; short only for simple steps
-            gen["thinkingConfig"] = _thinking(model)
-        for attempt in range(3):
-            body = {"contents": [{"role": "user", "parts": parts}], "generationConfig": gen}
-            t0 = time.time()
-            try:
-                r = requests.post(url, json=body, timeout=timeout, headers={"x-goog-api-key": config.GEMINI_API_KEY})
-            except requests.RequestException as e:
-                last_err = ScriptError(f"{model}: {type(e).__name__} after {time.time() - t0:.0f}s")
-                print(f"[{tag}] {last_err}")
-                if isinstance(e, requests.Timeout):
-                    break  # this model is too slow right now: try the next one instead of waiting again
-                time.sleep(5)
-                continue
-            if r.status_code == 400 and "thinking" in r.text.lower() and "thinkingConfig" in gen:
-                gen.pop("thinkingConfig")  # this model doesn't accept the setting: ask again without it
-                continue
-            if r.status_code == 400 and "API key" in r.text:
-                raise ScriptError(f"Gemini rejected the API key: {r.text[:300]}")
-            if r.status_code in (400, 403, 404) or (r.status_code == 429 and "limit: 0" in r.text):
-                last_err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:160]}")
-                print(f"[{tag}] skipping {last_err}")
-                break
-            if r.status_code == 429 or (r.status_code in (500, 502, 503, 504) and attempt >= 1):
-                # this model's quota is used up / it's overloaded: another model has its own quota, so move on
-                why = ""
-                if r.status_code == 429:  # log Google's exact reason: per-minute (resets in a minute) or per-day
-                    txt = r.text
-                    kind = "per-day" if "PerDay" in txt else "per-minute" if "PerMinute" in txt else "limit"
-                    m = re.search(r'"quotaId":\s*"([^"]+)"', txt)
-                    why = f" ({kind}{': ' + m.group(1) if m else ''})"
-                    reasons.append(kind)
-                last_err = ScriptError(f"{model}: HTTP {r.status_code}{why}")
-                print(f"[{tag}] {last_err}, trying another model")
-                break
-            if r.status_code in (500, 502, 503, 504):
-                last_err = ScriptError(f"{model}: HTTP {r.status_code}")
-                print(f"[{tag}] {last_err}, retrying in 10s")
-                time.sleep(10)
-                continue
-            try:
-                out = _parse_json(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-            except (KeyError, IndexError, ValueError) as e:
-                last_err = ScriptError(f"{model}: bad response {e}")
-                print(f"[{tag}] {last_err}")
-                continue
-            _fast_model = model
-            print(f"[{tag}] {model} answered in {time.time() - t0:.0f}s (total {time.time() - t_all:.0f}s)")
-            return out
+        if any(k in ("per-minute", "limit") for k in kinds) and minute_pauses < (2 if tag == "qa" else 1):
+            wait = 125 if tag == "qa" else 65
+            print(f"[{tag}] models at their per-minute limit; waiting {wait}s")
+            minute_pauses += 1
+            time.sleep(wait)
+            continue
+        if all(k in ("per-day", "skip") for k in kinds):
+            print(f"[{tag}] every model's DAILY limit is used up on this key")
+        break
     if config.GEMINI_BACKUP_API_KEY and config.GEMINI_API_KEY != config.GEMINI_BACKUP_API_KEY:
         # main key's quota is used up: switch to the backup key for the rest of this run (voice included)
         print(f"[{tag}] main Gemini key is out of quota; switching to the backup key")
         config.GEMINI_API_KEY = config.GEMINI_BACKUP_API_KEY
-        _fast_model = None
-        return call_gemini(parts, temperature, timeout=timeout, tag=tag, quick=quick)
+        _limited.clear()
+        return call_gemini(parts, temperature, timeout=timeout, tag=tag, quick=quick, light=light)
     if llm_fallback.available():
         print(f"[{tag}] Gemini unavailable ({last_err}); switching to the free backup AI")
         out = llm_fallback.call(parts, temperature, tag=tag)
@@ -428,8 +456,8 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     raise ScriptError(f"Gemini failed after {time.time() - t_all:.0f}s: {last_err}")
 
 
-def _gemini(prompt: str, temperature: float, tag: str = "script", quick: bool = False) -> dict:
-    return call_gemini([{"text": prompt}], temperature, tag=tag, quick=quick)
+def _gemini(prompt: str, temperature: float, tag: str = "script", quick: bool = False, light: bool = False) -> dict:
+    return call_gemini([{"text": prompt}], temperature, tag=tag, quick=quick, light=light)
 
 
 def _parse_json(text: str) -> dict:
@@ -527,18 +555,8 @@ def draft_script(category: str, previous_titles: list[str], feedback: list[str] 
         endings="\n".join(f"- {e}" for e in (endings or [])[-12:]) or "- (none yet)",
         fmt=fmt or "classic what-if", performance=performance or "- (no stats yet: new channel)"), 1.0))
     n_words = _n_words(draft)
-    if not (70 <= n_words <= 150):
-        # keep the idea and fix the length (one cheap call) instead of writing a whole new script
-        print(f"[script] draft is {n_words} words (accepted 70-150), adjusting length")
-        try:
-            draft = _validate(_gemini(LENGTH_PROMPT.format(
-                n=n_words, script=json.dumps(core(draft), ensure_ascii=False), catalog=prompt_catalog()), 0.7,
-                tag="script"))
-            n_words = _n_words(draft)
-        except (ScriptError, ValueError, KeyError) as e:
-            print(f"[script] length fix failed: {e}")
-        if not (70 <= n_words <= 150):
-            raise ScriptError(f"a draft was {n_words} words; aim for 100-120 words (70-150 accepted)")
+    if not (40 <= n_words <= 220):  # far off: not worth fixing
+        raise ScriptError(f"a draft was {n_words} words; aim for 100-120 words (70-150 accepted)")
     draft["category"] = category
     return draft
 
