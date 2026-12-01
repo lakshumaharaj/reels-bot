@@ -26,7 +26,8 @@ permissions:
   contents: write   # to save data/history.json so topics don't repeat
 
 concurrency:
-  group: reels-bot
+  # separate queues for main (real posts) and test branches, so tests never block or replace a real slot
+  group: reels-bot-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
