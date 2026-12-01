@@ -334,9 +334,22 @@
     const charX = pos ? pos[0] : null;
 
     // camera: slow push-in per scene (stronger on close-ups), gentle sideways drift on wide shots, optional shake
+    // + a new framing on every spoken line (a quick "cut"), so the picture never sits still for long
     const prog = clamp(local / Math.max(1, dur));
-    let cam = 1 + (CINE_ON && s.shot === "closeup" ? 0.07 : 0.035) * prog;
-    let sx = CINE_ON && s.shot !== "closeup" ? ((runStart[i] % 2 ? 1 : -1) * (prog - 0.5) * 40) : 0, sy = 0;
+    const lineProg = clamp(lineLocal / Math.max(1, s.end - s.start));
+    const FRAMES = [[1.0, 0, 0], [1.1, -70, -50], [1.06, 80, -20], [1.13, 10, -70]];
+    const li = i - runStart[i], fr = FRAMES[(li + runStart[i]) % FRAMES.length];
+    const pf = li > 0 ? FRAMES[(li - 1 + runStart[i]) % FRAMES.length] : [1, 0, 0];
+    const k = CINE_ON ? easeOut(clamp(lineLocal / 0.45)) : 1;
+    const base = [0, 1, 2].map((j) => pf[j] + (fr[j] - pf[j]) * k);
+    let cam = (CINE_ON ? base[0] : 1) + (CINE_ON && s.shot === "closeup" ? 0.09 : 0.05) * (CINE_ON ? lineProg : prog);
+    let sx = CINE_ON ? (s.shot !== "closeup" ? base[1] + (runStart[i] % 2 ? 1 : -1) * (lineProg - 0.5) * 50 : 0) : 0;
+    let sy = CINE_ON && s.shot !== "closeup" ? base[2] : 0;
+    if (CINE_ON) {  // never move further than the zoom allows, so the background's edge never shows
+      const room = 540 * (cam - 1) - 4;
+      sx = Math.max(-room, Math.min(room, sx));
+      sy = Math.max(-1300 * (cam - 1), Math.min(0, sy));
+    }
     if (s.effect === "shake" || s.effect?.type === "shake" || s.effect === "explosion") { const k = clamp(1 - local / 0.8); sx = Math.sin(local * 60) * 14 * k; sy = Math.cos(local * 50) * 10 * k; }
     $("world").setAttribute("transform", `translate(${540 + sx},${1300 + sy}) scale(${cam.toFixed(4)}) translate(-540,-1300)`);
 
@@ -382,7 +395,12 @@
     // overlays
     const cardIn = easeOutBack(clamp(local / 0.35));
     const card = $("card");
-    card.style.transform = `translateX(-50%) scale(${(0.6 + 0.4 * cardIn).toFixed(3)})`;
+    // data cards (charts, stats, pairs) sit bigger and lower in the cinematic style, and breathe slowly,
+    // so data shots fill the frame instead of leaving a big empty area
+    const dataCard = CINE_ON && /infocard|stat|pair/.test(card.className);
+    const fitW = dataCard ? Math.min(1.32, 1000 / Math.max(1, card.offsetWidth)) : 1;  // never wider than the screen
+    const big = dataCard ? Math.max(1, fitW) * (1 + 0.012 * Math.sin(t * 1.6)) : 1, drop = dataCard ? 230 : 0;
+    card.style.transform = `translateX(-50%) translateY(${drop}px) scale(${((0.6 + 0.4 * cardIn) * big).toFixed(3)})`;
     card.style.opacity = clamp(local / 0.2).toFixed(2);
     $("label").style.opacity = clamp(local / 0.2).toFixed(2);
 

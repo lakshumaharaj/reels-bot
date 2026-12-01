@@ -163,10 +163,21 @@ def visual_review(video: Path, script: dict, spec: dict | None = None) -> list[d
 
 
 # ---------------------------------------------------------------- the gate
+def motion_check(video: Path, spec: dict | None, max_still: float = 2.5) -> list[dict]:
+    """Finds stretches where the picture barely moves (boring for viewers). Free, no AI."""
+    log = _filter_log(video, vf=f"scale=270:-2,freezedetect=n=0.003:d={max_still}")
+    starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", log)]
+    durs = [float(x) for x in re.findall(r"freeze_duration: ([\d.]+)", log)]
+    end = float(spec["duration"]) - 2.2 if spec else 1e9  # the brand ending may hold still
+    return [{"scene": scene_at(spec, st + 0.5) if spec else -1,
+             "issue": f"the picture barely moves for {d:.1f}s: add movement (an action, a prop, a close-up, an effect)"}
+            for st, d in zip(starts, durs) if st < end]
+
+
 def check_video(video: Path, script: dict, spec: dict | None = None, report_path: Path | None = None) -> dict:
     """Runs checks 2 and 3 (check 1 runs earlier, right after the script is written)."""
     report = {"technical": technical_checks(video)}
-    report["visual"] = visual_review(video, script, spec) if not report["technical"] else []
+    report["visual"] = (motion_check(video, spec) + visual_review(video, script, spec)) if not report["technical"] else []
     report["pass"] = not report["technical"] and not report["visual"]
     if report_path:
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False))

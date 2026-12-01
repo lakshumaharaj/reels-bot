@@ -200,6 +200,9 @@ def normalize_scene(s: dict, idx: int) -> dict:
             effect["color"] = eff["color"]
     elif _pick(eff, EFFECTS, None):
         effect = _pick(eff, EFFECTS, None)
+    if effect is None:  # always some gentle motion in the air, so no shot is ever completely still
+        bg = str(s.get("background") or "")
+        effect = "stars" if any(k in bg for k in ("glow", "space", "planet", "orbit", "alien", "night")) else "dust"
 
     pop = s.get("popup") or {}
     popup = None
