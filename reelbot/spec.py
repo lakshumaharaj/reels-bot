@@ -408,7 +408,7 @@ def build_render_spec(script: dict, words: list[dict], durations: list[float], a
     return {"fps": config.FPS, "duration": round(t + 0.6, 3), "costume": script.get("costume", "none"),
             "style": config.STYLE, "captions": config.CAPTIONS, "cast": script.get("cast", {}),
             "objects": script.get("drawn", {}), "brand": config.BRAND_NAME,
-            "music": script.get("music"),
+            "music": script.get("music"), "look": script.get("look", "classic"),
             "scenes": scenes, "words": words, "audio": audio}
 
 

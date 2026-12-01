@@ -47,8 +47,9 @@ def caption_for(script: dict) -> str:
     hook = script["title"].strip()[:150]
     body = (script.get("description") or "").strip()[:600]  # caption limit is 2,200 characters
     cta = (script.get("cta") or "Would you? 👇").strip()[:120]
-    return f"{hook} 🤯\n\n{body}\n\n{cta}\n\nFollow @synaptic.whatif for more dumb questions with real answers.\n\n" + \
-        " ".join(f"#{t[:40]}" for t in tags)
+    src = ", ".join(script.get("sources") or [])
+    return (f"{hook} 🤯\n\n{body}\n\n{cta}\n\nDumb question. Real answer. Follow @synaptic.whatif for more.\n"
+            + (f"📚 Science: {src}\n" if src else "") + "🤖 Animated with AI tools\n\n" + " ".join(f"#{t[:40]}" for t in tags))
 
 
 def publishing_quota() -> dict | None:
@@ -81,7 +82,7 @@ def _container_resumable(video: Path, caption: str) -> str:
     """Method 1: upload the file's bytes straight to Instagram."""
     tok = config.IG_ACCESS_TOKEN
     r = requests.post(f"{_base()}/{config.IG_USER_ID}/media", timeout=60, data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": caption,
+        "media_type": "REELS", "upload_type": "resumable", "caption": caption, "thumb_offset": "1500",
         "share_to_feed": "true" if config.IG_SHARE_TO_FEED else "false", "access_token": tok})
     c = _check(r, "create container")
     cid = c["id"]
@@ -124,7 +125,7 @@ def _container_url(video: Path, caption: str) -> str:
     url = host_video(video)
     print(f"[instagram] hosted at {url}")
     r = requests.post(f"{_base()}/{config.IG_USER_ID}/media", timeout=60, data={
-        "media_type": "REELS", "video_url": url, "caption": caption,
+        "media_type": "REELS", "video_url": url, "caption": caption, "thumb_offset": "1500",
         "share_to_feed": "true" if config.IG_SHARE_TO_FEED else "false", "access_token": config.IG_ACCESS_TOKEN})
     cid = _check(r, "create container (url)")["id"]
     print(f"[instagram] container {cid} (from url)")

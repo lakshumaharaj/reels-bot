@@ -206,6 +206,24 @@ def _hat(d=0.06):
     return _band(np.random.default_rng(5).standard_normal(len(t)), 6000, 12000) * np.exp(-t * 60)
 
 
+def _track_from_files(style: str, d: float, seed: int = 0):
+    """Real music: drop royalty-free tracks into assets/music/ named by style (e.g. quirky_1.mp3, lofi_chill.mp3).
+    If one exists for this style it's used (looped/cut to length) instead of the music made in code."""
+    from . import config
+    files = sorted(p for p in config.MUSIC_DIR.glob("*") if p.suffix.lower() in (".mp3", ".wav", ".m4a", ".ogg")
+                   and p.stem.lower().startswith(style)) if config.MUSIC_DIR.exists() else []
+    if not files:
+        return None
+    f = files[seed % len(files)]
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", str(f), "-t", f"{d:.2f}", "-ac", "1",
+                          "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout
+    x = np.frombuffer(raw, np.float32).copy()
+    if len(x) < SR:
+        return None
+    print(f"[sfx] music file: {f.name}")
+    return _norm(np.pad(x, (0, max(0, int(SR * d) - len(x))))[: int(SR * d)], 0.9)
+
+
 def music(d: float, style: str = "quirky", seed: int = 0) -> np.ndarray:
     """A looping instrumental bed in one of MUSIC_STYLES (drums + bass + chords/melody), quiet enough for voice."""
     import random as _r
@@ -344,7 +362,10 @@ def build(spec: dict, out: Path) -> Path:
     import random as _r
     rnd = _r.Random(len(scenes) * 7 + int(total))
     style = spec.get("music") if spec.get("music") in MUSIC_STYLES else rnd.choice(MUSIC_STYLES)
-    m = music(pad_d, style, seed=len(scenes)) * _env(int(SR * pad_d), 0.4, 2.0)
+    m = _track_from_files(style, pad_d, seed=len(scenes))
+    if m is None:
+        m = music(pad_d, style, seed=len(scenes))
+    m = m * _env(int(SR * pad_d), 0.4, 2.0)
     _place(track, m, 0, -21)  # a real music bed (ducked under the voice in mix())
     print(f"[sfx] music: {style}")
     _place(track, chime(), max(0, total - 2.6), -28)

@@ -20,6 +20,8 @@ SCHEMA_HINT = """Return ONLY JSON in this exact shape:
   "subject": "the ONE main thing the question is about, as a prop name (e.g. cat, elephant, couch) or an object you draw",
   "objects": {"knocker_pole": "a long thin bamboo pole with a small hook at the top", "brass_pan": "a round shiny brass tray"},
   "cast": {"mummy_priest": {"color": "#E8DFC8", "body": "bandage", "head": "nemes", "eyes": "glow", "hold": "ankh"}},
+  "ideas_considered": ["8 different dumb questions for this theme, each with a 1-10 score for 'would people search,
+    share and watch to the end'; the video uses the best one"],
   "hooks_considered": ["3 different hook lines you considered; line 1 below must be the strongest"],
   "visuals": [
     {
@@ -69,6 +71,9 @@ a friendly cartoon guy in a yellow hoodie and glasses. The channel's idea: DUMB 
 Visuals are 2D animation built from a fixed library.
 
 Theme for this video: {category}
+FORMAT for this video: {fmt}
+WHAT HAS WORKED ON THIS CHANNEL (real Instagram stats; lean into what performs, avoid what flopped):
+{performance}
 Do NOT repeat or closely resemble any of these previous videos (ours, and our serious sister channel's):
 {previous}
 {feedback}
@@ -101,6 +106,9 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
 - Line 2-3: set the stakes / open loop ("At first, you'd barely notice. But then...").
 - Middle: escalate step by step with real science/history behind each step, one idea per line; show consequences
   on people (families, scientists, cities). Around 2/3: a twist that changes everything.
+- LOOP: make the last line flow straight back into the first (e.g. last line "...which brings us back to the
+  question:" and the video restarts on the hook), and end on the same place/background as the opening shot,
+  so the reel loops seamlessly and people rewatch.
 - Ending: a funny visual punchline (the subject doing something absurd), then ONE funny closing line that makes people
   comment. Vary its form every video, never the same as recent ones: a ridiculous choice ("Giant cat or tiny
   elephant? Choose wisely."), a sarcastic verdict ("So yes, science just ruined your dream pet. You're welcome."),
@@ -230,8 +238,12 @@ Return ONLY JSON:
   "safe": true,
   "risks": ["short reason for each safety problem"],
   "quality": {{"hook": 8, "interest": 8, "humor": 7, "clarity": 9}},
-  "quality_notes": "one line: the biggest weakness and how to fix it"
-}}"""
+  "quality_notes": "one line: the biggest weakness and how to fix it",
+  "punchups": [{{"scene": 0, "narration": "a funnier version of a weak line: same facts, same length, sarcastic/witty"}}],
+  "sources": ["2-3 well-known places this science comes from (e.g. NASA, National Geographic, a university), names only"]
+}}
+D) PUNCH-UP (be a comedy writer): rewrite up to 3 of the flattest lines to be genuinely funnier (sharper sarcasm,
+   absurd image, better timing) without changing any fact or making them longer."""
 
 
 LENGTH_PROMPT = """This short-video script's narration is {n} words. It should be about 100-120 words (70-150 is acceptable).
@@ -462,7 +474,7 @@ def simplify_language(draft: dict) -> None:
 
 def write_script(previous_titles: list[str], category: str | None = None,
                  previous_categories: list[str] | None = None, feedback: list[str] | None = None,
-                 endings: list[str] | None = None) -> dict:
+                 endings: list[str] | None = None, fmt: str = "", performance: str = "") -> dict:
     if not category:
         recent = [c for c in (previous_categories or [])][-4:]
         fresh = [c for c in config.CATEGORIES if c not in recent] or config.CATEGORIES
@@ -475,7 +487,8 @@ def write_script(previous_titles: list[str], category: str | None = None,
         try:
             raw = _gemini(WRITER_PROMPT.format(
             category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT,
-            endings="\n".join(f"- {e}" for e in (endings or [])[-12:]) or "- (none yet)"), 1.0)
+            endings="\n".join(f"- {e}" for e in (endings or [])[-12:]) or "- (none yet)",
+            fmt=fmt or "classic what-if", performance=performance or "- (no stats yet: new channel)"), 1.0)
             draft = _validate(raw)
         except ScriptError as e:
             if "Bad scene count" not in str(e):
@@ -546,6 +559,15 @@ def write_script(previous_titles: list[str], category: str | None = None,
                 print(f"[script] popup-fix scene {i}: {txt or '(removed)'}")
             except (KeyError, ValueError, TypeError, IndexError):
                 pass
+        for fx in (review.get("punchups") or [])[:3]:
+            try:
+                i, txt = int(fx["scene"]), str(fx["narration"]).strip()
+                if 0 < i < len(draft["scenes"]) and txt and 4 <= len(txt.split()) <= 18:
+                    print(f"[script] punch-up scene {i}: {txt[:80]}")
+                    draft["scenes"][i]["narration"] = txt[:400]
+            except (KeyError, ValueError, TypeError):
+                pass
+        draft["sources"] = [str(x)[:60] for x in (review.get("sources") or [])][:3]
         if str(review.get("title_fix") or "").strip():
             draft["title"] = str(review["title_fix"]).strip()[:90]
             print(f"[script] title-fix: {draft['title']}")

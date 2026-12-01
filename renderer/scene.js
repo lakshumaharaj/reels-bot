@@ -318,6 +318,13 @@
     if (window.CINE) CINE.setCast(s.cast || {});
     window.CUSTOM_OBJ = s.objects || {};
     document.body.classList.toggle("cine", CINE_ON);
+    // per-video look: colour grade + accent colour (headline glow, subtitles)
+    const LOOKS = { classic: ["#F6C96B", "transparent"], neon: ["#5BE7FF", "#7A2BFF"], sunset: ["#FF9A5A", "#FF4E7A"],
+      toxic: ["#9BFF6A", "#1FAF5A"], noir: ["#CFE0FF", "#3A5A9A"], candy: ["#FF8AD8", "#B04BFF"], ember: ["#FFB347", "#C0392B"] };
+    const lk = LOOKS[s.look] || LOOKS.classic;
+    document.documentElement.style.setProperty("--accent", lk[0]);
+    const gr = document.getElementById("grade");
+    if (gr) { gr.style.background = lk[1] === "transparent" ? "none" : `linear-gradient(160deg, ${lk[1]} 0%, transparent 60%)`; gr.style.opacity = lk[1] === "transparent" ? 0 : 0.35; }
     // brand wordmark at the end: shrink long names so they always fit the width
     const wmEl = document.getElementById("wordmark");
     if (wmEl && s.brand) {
@@ -418,7 +425,7 @@
       const enter = clamp(lineLocal / 0.25);
       const hop = i > 0 && (spec.scenes[i - 1].character?.position || "center") !== (ch.position || "center") ? (1 - easeOut(enter)) * 40 : 0;
       if (CINE_ON) {
-        $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${(pos[1] * 1.15).toFixed(3)})">${CINE.synaptic({ pose: ch.pose || "idle", expr: ch.expression || "neutral", t, walk, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal })}</g>`;
+        $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${(pos[1] * 1.15).toFixed(3)})">${CINE.synaptic({ pose: ch.pose || "idle", expr: ch.expression || "neutral", t, walk, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal, talk: talkAt(t) })}</g>`;
       } else {
         $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${pos[1]})">${drawSynaptic({ pose: walk ? "idle" : (ch.pose || "idle"), expr: ch.expression || "neutral", costume: spec.costume, talk: talkAt(t), blink, t, walk })}</g>`;
       }
@@ -435,7 +442,7 @@
     if (CINE_ON && s.shot === "closeup") {
       $("bg").setAttribute("filter", "url(#cublur)");
       $("propsBack").innerHTML = ""; $("propsFront").innerHTML = "";
-      const act = { expr: ch.expression || "neutral", t, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal };
+      const act = { expr: ch.expression || "neutral", t, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal, talk: talkAt(t) };
       $("char").innerHTML = ch.who && ch.who !== "synaptic" ? CINE.closeupOf(ch.who, act) : CINE.synapticCloseup(act);
     } else $("bg").removeAttribute("filter");
 
@@ -476,8 +483,8 @@
     if (CINE_ON && spec.captions !== true) ci = -1;
     if (ci >= 0) {
       cap.innerHTML = chunks[ci].map((j) => {
-        const w = words[j];
-        return `<span class="${isHighlight(w.word, s) ? "hl" : ""}">${esc(w.word)}</span>`;
+        const w = words[j], now = t >= w.start && t <= w.end + 0.05;
+        return `<span class="${now ? "now" : isHighlight(w.word, s) ? "hl" : ""}">${esc(w.word)}</span>`;
       }).join(" ");
       const ct = t - words[chunks[ci][0]].start;
       cap.style.transform = `translateX(-50%) scale(${(ct < 0.12 ? 0.9 + ct / 1.2 : 1).toFixed(3)})`;
@@ -495,6 +502,7 @@
       $("dip").style.opacity = (i === 0 ? 0 : Math.max(dIn, dOut) * (trn === "flash" ? 0.9 : 0.85)).toFixed(2);
       const wm = clamp((t - (spec.duration - 1.6)) / 0.5);
       $("wordmark").style.opacity = wm.toFixed(2);
+      const cpe = document.getElementById("catch"); if (cpe) cpe.style.opacity = (wm * 0.9).toFixed(2);
       if (wm > 0) { card.style.opacity = (parseFloat(card.style.opacity || 1) * (1 - wm)).toFixed(2); $("label").style.opacity = (1 - wm).toFixed(2); }
       const tt = document.querySelector("#card.headline .title");
       if (tt) tt.style.textShadow = `0 0 ${(22 + 8 * Math.sin(t * 2.4)).toFixed(1)}px rgba(246,201,107,.85), 0 0 60px rgba(246,201,107,.4)`;

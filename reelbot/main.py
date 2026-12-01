@@ -158,6 +158,28 @@ def _preview_and_fix(script, work, preview, fix_scenes) -> list[dict]:
     return problems
 
 
+def _pick_style(history: list[dict], offline: bool) -> dict:
+    """Format (series), look (colour grade) and stats notes for this video, avoiding what we used recently."""
+    import random
+    rnd = random.Random(len(history) * 31 + datetime.now(timezone.utc).hour)
+    notes, best = "", ""
+    if not offline:
+        try:
+            from . import performance
+            notes, best = performance.summary(performance.update(history))
+        except Exception as e:  # noqa: BLE001
+            print(f"[main] stats unavailable: {e}")
+    recent_f = [h.get("format") for h in history[-2:]]
+    fmts = [f for f in config.FORMATS if f not in recent_f and (f != "part2" or (best and "part2" not in
+            [h.get("format") for h in history[-6:]]))]
+    fmt = rnd.choices(fmts, weights=[3 if f == "classic" else 1 for f in fmts])[0] if fmts else "classic"
+    recent_l = [h.get("look") for h in history[-3:]]
+    look = rnd.choice([lk for lk in config.LOOKS if lk not in recent_l] or config.LOOKS)
+    print(f"[main] format: {fmt} | look: {look}" + (f" | best so far: {best}" if best else ""))
+    return {"format": fmt, "fmt_text": config.FORMATS[fmt].format(best=best or "our best video"), "look": look,
+            "performance": notes}
+
+
 def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[Path | None, dict | None, list[str]]:
     """Writes, previews, repairs, renders and checks a reel. Returns (video, script, problems).
     video is None if no attempt passed the quality gate."""
@@ -165,6 +187,7 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
     left = lambda: config.TIME_BUDGET_MIN - (time.time() - t_start) / 60  # noqa: E731
     feedback: list[str] = []
     previous = [h["title"] for h in history] + ([] if offline else _sister_titles())
+    style = _pick_style(history, offline)
     for attempt in range(1, (1 if offline else config.MAX_ATTEMPTS) + 1):
         if attempt > 1 and left() < 40:
             feedback.append("ran out of time for another attempt")
@@ -180,7 +203,9 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             from .script_gen import write_script
             try:
                 script = write_script(previous, previous_categories=[h.get("category", "") for h in history],
-                                      feedback=feedback, endings=[h["ending"] for h in history if h.get("ending")])
+                                      feedback=feedback, endings=[h["ending"] for h in history if h.get("ending")],
+                                      fmt=style["fmt_text"], performance=style["performance"])
+                script["format"], script["look"] = style["format"], style["look"]
             except Exception as e:  # noqa: BLE001 - e.g. 3 drafts failed fact/safety checks, Gemini down
                 print(f"[main] script writing failed: {e}")
                 feedback.append(f"script writing failed: {str(e)[:150]}")
@@ -263,6 +288,18 @@ def run(upload: bool, offline: bool) -> int:
         return 0
     config.OUT_DIR.mkdir(parents=True, exist_ok=True)
     history = load_history()
+    if upload and not offline and config.IG_ACCESS_TOKEN:  # fail fast (before using any Gemini quota) if the token died
+        import requests
+        try:
+            r = requests.get(f"https://{config.IG_API}/{config.IG_API_VERSION}/{config.IG_USER_ID}",
+                             params={"fields": "username", "access_token": config.IG_ACCESS_TOKEN}, timeout=30)
+            if r.status_code != 200:
+                raise RuntimeError(r.text[:200])
+        except Exception as e:  # noqa: BLE001
+            print(f"[main] Instagram token problem, not making a video: {e}")
+            save_history(history + [{"date": stamp, "title": "(skipped)", "media_id": None, "qa": "fail",
+                                     "problems": [f"instagram token invalid: {str(e)[:150]}"]}])
+            return 0
 
     final, script, problems = make_checked_reel(stamp, history, offline)
     if offline:
@@ -278,7 +315,8 @@ def run(upload: bool, offline: bool) -> int:
     print(f"[main] video passed every check: {final}")
     entry = {"date": stamp, "title": script["title"], "category": script.get("category", ""),
              "media_id": None, "qa": "pass", "ending": script["scenes"][-1]["narration"],
-             "voice_style": script.get("voice_style", ""), "music": script.get("music", "")}
+             "voice_style": script.get("voice_style", ""), "music": script.get("music", ""),
+             "format": script.get("format", ""), "look": script.get("look", ""), "sources": script.get("sources", [])}
     if upload and slot_run and slot_has_video(_latest_remote_history(), slot_start()):
         print("[main] another run posted this slot's reel meanwhile; not posting a duplicate")
         upload = False
@@ -292,6 +330,12 @@ def run(upload: bool, offline: bool) -> int:
         try:
             res = ig_upload(final, script)
             entry["media_id"], entry["permalink"] = res["media_id"], res.get("permalink", "")
+            try:
+                from . import engage
+                engage.first_comment(res["media_id"], script)
+                engage.reply_recent(history + [entry])
+            except Exception as e:  # noqa: BLE001 - community extras never block a post
+                print(f"[main] engagement skipped: {e}")
             print(f"[main] posted to Instagram: {entry['permalink'] or entry['media_id']}")
         except Exception as e:  # noqa: BLE001 - recorded for the check-in instead of a failed run
             entry["post_error"] = f"{type(e).__name__}: {str(e)[:300]}"

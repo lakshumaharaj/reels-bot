@@ -368,7 +368,12 @@
       const g = o.glow || "#FF5A4E";
       return [-1, 1].map((sx) => `<ellipse cx="${sx * R * 0.32}" cy="${-R * 0.05}" rx="${R * 0.12}" ry="${R * 0.09}" fill="${g}"/><circle cx="${sx * R * 0.32}" cy="${-R * 0.05}" r="${R * 0.3}" fill="${g}" opacity=".35" filter="url(#softglow)"/>`).join("");
     }
-    return face(R, o.expr || "neutral", o.glasses);
+    const f = face(R, o.expr || "neutral", o.glasses);
+    const k = o.talk || 0;  // lip-sync: the mouth opens with the voice
+    if (k < 0.05 || o.action === "drink" || o.action === "eat" || o.action === "sleep") return f;
+    return f + `<ellipse cx="0" cy="${R * 0.42}" rx="${R * 0.24}" ry="${R * 0.12}" fill="${INK}"/>` +
+      `<ellipse cx="0" cy="${R * 0.42}" rx="${R * (0.12 + 0.08 * k)}" ry="${R * (0.03 + 0.11 * k)}" fill="#3A0F14"/>` +
+      `<ellipse cx="0" cy="${R * (0.45 + 0.06 * k)}" rx="${R * 0.07}" ry="${R * 0.03 * k}" fill="#E26A6A"/>`;
   }
   // big close-up reaction shot (head + shoulders), centred
   function closeup(o) {

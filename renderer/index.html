@@ -76,6 +76,15 @@
              font-weight: 900; font-size: 86px; line-height: 1.1; letter-spacing: 0; word-spacing: 6px;
              -webkit-text-stroke: 12px #111; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,.35); }
   #caption .hl { color: #FFCD3C; }
+  /* cinematic subtitles: big, bold, 2-4 words at a time, readable muted */
+  body.cine #caption { top: 1470px; font-size: 74px; -webkit-text-stroke: 14px #0B0D16; text-shadow: 0 6px 18px rgba(0,0,0,.6); }
+  body.cine #caption .hl { color: var(--accent, #F6C96B); }
+  body.cine #caption .now { color: #FFFFFF; display: inline-block; transform: scale(1.08); }
+  /* per-video colour grade + vignette (so every reel doesn't look the same) */
+  #grade { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: 0; }
+  #vig2 { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.45) 100%); }
+  #watermark { position: absolute; top: 120px; left: 40px; color: #FFFFFF; opacity: .45; font-weight: 800; font-size: 28px; letter-spacing: 2px; }
+  #catch { position: absolute; left: 0; right: 0; top: 990px; text-align: center; color: #E8ECF8; opacity: 0; font-weight: 800; font-size: 38px; letter-spacing: 4px; }
   /* ---------- cinematic style ---------- */
   #dip { position: absolute; inset: 0; background: #03040B; opacity: 0; pointer-events: none; }
   #wordmark { position: absolute; left: 0; right: 0; top: 860px; text-align: center; white-space: nowrap; opacity: 0; color: #F6C96B; font-weight: 900;
@@ -119,6 +128,9 @@
   <div id="caption"></div>
   <div id="dip"></div>
   <div id="wordmark">SYNAPTIC</div>
+  <div id="catch">DUMB QUESTION. REAL ANSWER.</div>
+  <div id="grade"></div><div id="vig2"></div>
+  <div id="watermark">@synaptic.whatif</div>
 </div>
 <script src="character.js"></script>
 <script src="backgrounds.js"></script>

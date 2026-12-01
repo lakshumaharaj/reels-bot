@@ -74,7 +74,7 @@ TIME_BUDGET_MIN = float(env("TIME_BUDGET_MIN", "150"))  # stop starting new work
 
 # --- Video ---
 STYLE = env("STYLE", "cinematic")            # cinematic (dark, glowing, minimal characters) | flat (bright cartoon)
-CAPTIONS = env("CAPTIONS", "0") == "1"
+CAPTIONS = env("CAPTIONS", "1") == "1"  # subtitles: most people watch Reels muted
 SOUND_DESIGN = env("SOUND_DESIGN", "1") == "1"  # subtle ambience, whooshes, intro/outro, music pad       # word-by-word captions (off in cinematic style, like the references)
 W, H, FPS = 1080, 1920, 30
 CAPTION_FONT = env("CAPTION_FONT", "DejaVu Sans")
@@ -93,3 +93,14 @@ CATEGORIES = [
     "silly weather and planet questions (what if it rained soup / the sun was a disco ball...)",
     "shower-thought questions that sound dumb but have real answers",
 ]
+
+# Recurring formats (a channel needs series, not random one-offs). "part2" follows up our best performer.
+FORMATS = {
+    "classic": "classic what-if: one absurd question, the story of what happens step by step",
+    "survive": "could you survive...?: put the viewer in the absurd situation, rate their chances at the end",
+    "mythbust": "dumb question vs real answer: what people THINK happens, then what REALLY happens",
+    "ranking": "ranking: 3 dumb what-ifs on one theme, ranked from bad to worst, the worst one last",
+    "part2": "part 2: a follow-up to our best-performing video ({best}), with a new twist on it",
+    "you_asked": "'you asked': answer a hilarious question a viewer might comment, as if it came from the comments",
+}
+LOOKS = ["classic", "neon", "sunset", "toxic", "noir", "candy", "ember"]
