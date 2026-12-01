@@ -49,8 +49,10 @@ if (stillAt !== null) {
 
 const args = ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-"];
 if (spec.audio) args.push("-i", spec.audio);
-args.push("-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-r", String(fps));
-if (spec.audio) args.push("-af", "apad", "-c:a", "aac", "-b:a", "192k");
+// Instagram/YouTube-safe encode: H.264 High@4.1, yuv420p, AAC 48 kHz stereo, moov atom at the front
+args.push("-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-r", String(fps),
+          "-profile:v", "high", "-level", "4.1", "-maxrate", "12M", "-bufsize", "24M");
+if (spec.audio) args.push("-af", "apad", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
 args.push("-t", String(total / fps));
 args.push("-movflags", "+faststart", outPath);
 const ff = spawn("ffmpeg", args, { stdio: ["pipe", "inherit", "inherit"] });

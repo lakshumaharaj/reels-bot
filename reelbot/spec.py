@@ -89,7 +89,12 @@ def _prop_name(name) -> str | None:
 
 
 def _text(v, n=80) -> str:
-    return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
+    """Clean text, shortened at a whole word (never mid-word like 'CONDUCTIVIT')."""
+    s = re.sub(r"\s+", " ", str(v or "")).strip()
+    if len(s) <= n * 1.3:  # slightly long is fine: the renderer shrinks the font to fit
+        return s
+    cut = s[:n + 1].rsplit(" ", 1)[0]
+    return cut if " " in s[:n + 1] else s[:n]
 
 
 def normalize_scene(s: dict, idx: int) -> dict:

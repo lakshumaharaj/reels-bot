@@ -368,12 +368,14 @@ def screen_text(sc: dict) -> str:
 HARD_WORDS = ("quantum", "molecule", "molecular", "atom", "magnetic field", "electromagnetic", "neuron", "photon",
               "enzyme", "metabolism", "wavelength", "particle", "radiation", "thermodynamic", "kinetic", "velocity",
               "gravitational", "atmospheric", "cellular", "hormone", "isotope", "frequency", "momentum", "orbital",
-              "equilibrium", "hypothesis", "phenomenon", "spectrum", "magnetoreception", "circadian", "neural")
+              "equilibrium", "hypothesis", "phenomenon", "spectrum", "magnetoreception", "circadian", "neural",
+              "metallurg", "conductiv", "thermal", "oxidiz", "density", "viscosity", "friction coefficient")
 
 SIMPLIFY_PROMPT = """Rewrite these lines of a short video so anyone aged 13-50 understands them instantly.
 Use everyday words a 13-year-old knows; replace hard words by saying what the thing DOES or what it's LIKE
 ("tiny pieces", "signals in your brain", "light", "how fast"). Keep the meaning true, the same length (6-14 words)
-and the same tone. Not babyish. Lines (index: text):
+and the same tone. Not babyish. The "caption" line (if any) is the post's 2-3 sentence description: keep its
+length. Lines (index: text):
 {lines}
 Return ONLY JSON: {{"lines": [{{"index": 0, "text": "rewritten line"}}]}}"""
 
@@ -384,8 +386,10 @@ def _hard(text: str) -> list[str]:
 
 
 def simplify_language(draft: dict) -> None:
-    """Free word scan; one small Gemini request only if hard words are found."""
-    bad = {i: sc["narration"] for i, sc in enumerate(draft["scenes"]) if _hard(sc["narration"])}
+    """Free word scan of the narration AND the caption text; one small Gemini request only if hard words are found."""
+    bad = {str(i): sc["narration"] for i, sc in enumerate(draft["scenes"]) if _hard(sc["narration"])}
+    if _hard(draft.get("description", "")):
+        bad["caption"] = draft["description"]
     if not bad:
         return
     print(f"[script] hard words in {len(bad)} line(s): {sorted({w for t in bad.values() for w in _hard(t)})}")
@@ -396,11 +400,15 @@ def simplify_language(draft: dict) -> None:
         return
     for it in res.get("lines") or []:
         try:
-            i, txt = int(it["index"]), str(it["text"]).strip()
-        except (KeyError, TypeError, ValueError):
+            key, txt = str(it["index"]).strip(), str(it["text"]).strip()
+        except (KeyError, TypeError):
             continue
-        if i in bad and txt and 4 <= len(txt.split()) <= 20:
-            draft["scenes"][i]["narration"] = txt[:400]
+        if key not in bad or not txt:
+            continue
+        if key == "caption":
+            draft["description"] = txt[:1200]
+        elif 4 <= len(txt.split()) <= 20:
+            draft["scenes"][int(key)]["narration"] = txt[:400]
 
 
 def write_script(previous_titles: list[str], category: str | None = None,
