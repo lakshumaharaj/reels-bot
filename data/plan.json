@@ -1,0 +1,75 @@
+{
+  "created": "20261201-155148",
+  "ideas": [
+    {
+      "topic": "Space propulsion via flatulence",
+      "theme": "dumb space questions",
+      "format": "classic",
+      "hook": "Can you fly by farting in a vacuum?",
+      "hook_card": "SPACE FARTS",
+      "star": "Fart clouds",
+      "angle": "Newton's Third Law says yes, but you'd need to be a human rocket engine to actually clear orbit.",
+      "title": "Can You Fart Your Way to the Moon?"
+    },
+    {
+      "topic": "Trapped in giant candy",
+      "theme": "ridiculous food questions",
+      "format": "survive",
+      "hook": "Could you survive being trapped in a giant marshmallow?",
+      "hook_card": "MARSHMALLOW TRAP",
+      "star": "Marshmallow",
+      "angle": "You would likely suffocate because marshmallows are 50% air, but that air is trapped in sticky sugar bubbles.",
+      "title": "Could You Survive Inside a Giant Marshmallow?"
+    },
+    {
+      "topic": "Ant strength vs vehicles",
+      "theme": "absurd size and scale questions",
+      "format": "you_asked",
+      "hook": "Could a billion ants actually steal your car?",
+      "hook_card": "ANT LIFT",
+      "star": "Ant",
+      "angle": "Ants can lift 50x their weight, so theoretically yes, but they would need a tiny ant-bridge to distribute weight.",
+      "title": "Could One Billion Ants Steal Your Car?"
+    },
+    {
+      "topic": "Extreme sleep deprivation",
+      "theme": "absurd body questions",
+      "format": "ranking",
+      "hook": "Ranking the weirdest things that happen if you never sleep.",
+      "hook_card": "ZERO SLEEP",
+      "star": "Brain",
+      "angle": "From micro-naps to full-blown hallucinations, your brain eventually starts eating its own synapses to stay awake.",
+      "title": "Ranking the Horrors of Never Sleeping Again"
+    },
+    {
+      "topic": "Giant insects",
+      "theme": "absurd size and scale questions",
+      "format": "part2",
+      "hook": "What if spiders were giant, like our elephant cat?",
+      "hook_card": "MEGASPIDER",
+      "star": "Spider",
+      "angle": "Due to the square-cube law, a giant spider’s legs would snap and it wouldn't be able to breathe through its skin.",
+      "title": "What If Spiders Were the Size of Dogs?"
+    },
+    {
+      "topic": "Medieval armor vs electricity",
+      "theme": "ridiculous history 'what ifs'",
+      "format": "survive",
+      "hook": "Could a medieval knight survive a modern taser?",
+      "hook_card": "KNIGHT VS TASER",
+      "star": "Suit of armor",
+      "angle": "A full suit of plate armor acts as a Faraday cage, meaning the electricity travels around the knight, not through them.",
+      "title": "Could a Medieval Knight Survive a Taser?"
+    },
+    {
+      "topic": "Sun composition change",
+      "theme": "silly weather and planet questions",
+      "format": "mythbust",
+      "hook": "What if the sun was made of solid gold?",
+      "hook_card": "GOLD SUN",
+      "star": "Gold bar",
+      "angle": "It wouldn't shine; it would collapse into a black hole immediately because gold is much denser than hydrogen.",
+      "title": "What If the Sun Was Actually Made of Gold?"
+    }
+  ]
+}

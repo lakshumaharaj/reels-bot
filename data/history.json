@@ -83,5 +83,16 @@
       "visual: Text 'JET ENGINE' overlaps the gauge graphic, making it difficult to read.",
       "visual: The cow asset is rendered upside down in an unnatural vertical position, appearing as a placement glitch."
     ]
+  },
+  {
+    "date": "20261201-155045",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "the AI review was unavailable",
+      "script writing failed: Gemini failed after 66s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer av",
+      "script writing failed: Gemini failed after 66s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer av"
+    ]
   }
 ]
