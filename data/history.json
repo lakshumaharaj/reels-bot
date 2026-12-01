@@ -68,5 +68,20 @@
       "visual: Rendering glitch: the horns are floating in the air and are not attached to the character's helmet.",
       "the AI check was unavailable (free quota used up)"
     ]
+  },
+  {
+    "date": "20261201-143926",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: Text 'blowinghigh-pitched' is missing a space between words.",
+      "visual: Text 'HEARY RATE' is misspelled; it should be 'HEART RATE'.",
+      "visual: Text 'hummingbirdwearing' is missing a space between words.",
+      "visual: The cat is missing its head and ears, and its legs are floating and not attached to the body.",
+      "visual: Text 'CHONI' is cut off at the right edge of the frame.",
+      "visual: Text 'JET ENGINE' overlaps the gauge graphic, making it difficult to read.",
+      "visual: The cow asset is rendered upside down in an unnatural vertical position, appearing as a placement glitch."
+    ]
   }
 ]
