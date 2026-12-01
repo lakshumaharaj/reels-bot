@@ -94,5 +94,16 @@
       "script writing failed: Gemini failed after 66s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer av",
       "script writing failed: Gemini failed after 66s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer av"
     ]
+  },
+  {
+    "date": "20261201-162324",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "quality (Can You Fart Your Way to the Moon?): {'hook': 9.0, 'interest': 8.0, 'humor': 6.0, 'clarity': 10.0} - The science is solid and the hook is high-engagement, but the humor in the second half is a bit generic; sharper imagery would help.",
+      "script writing failed: Gemini failed after 443s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer a",
+      "the AI check was unavailable (free quota used up)"
+    ]
   }
 ]
