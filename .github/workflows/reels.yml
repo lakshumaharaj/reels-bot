@@ -6,6 +6,8 @@ on:
     # 4 reels/day, 2 hours after a Shorts-bot run:
     # 02:37, 06:37, 10:37, 14:37 UTC (= 08:07, 12:07, 16:07, 20:07 IST)
     - cron: "37 2,6,10,14 * * *"
+    # backup in case GitHub drops/delays the first one (the per-slot guard stops it if the slot already posted)
+    - cron: "57 3,7,11,15 * * *"
   workflow_dispatch:
     inputs:
       upload:
@@ -17,6 +19,10 @@ on:
         type: choice
         options: [reel, voice_samples, ig_test, grab_run]
         default: reel
+      slot:
+        description: "This is a scheduled slot run started on time by Claude's scheduled task (uses the MAIN key)"
+        type: boolean
+        default: false
       run_id:
         description: "grab_run only: run id whose video to copy to the 'demos' branch"
         type: string
@@ -77,9 +83,11 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
           # manual test runs use a separate key (if set) so tests never eat the daily quota of scheduled posts
-          GEMINI_API_KEY: ${{ (github.event_name == 'workflow_dispatch' && secrets.GEMINI_TEST_API_KEY) || secrets.GEMINI_API_KEY }}
+          # scheduled slots (cron, or a dispatch with slot=true) use the MAIN key; other manual runs use the TEST key
+          GEMINI_API_KEY: ${{ (github.event_name == 'workflow_dispatch' && !inputs.slot && secrets.GEMINI_TEST_API_KEY) || secrets.GEMINI_API_KEY }}
+          SLOT_RUN: ${{ inputs.slot && 'true' || 'false' }}
           # scheduled runs: the test key is a backup only once the main key's quota is fully used
-          GEMINI_BACKUP_API_KEY: ${{ github.event_name == 'schedule' && secrets.GEMINI_TEST_API_KEY || '' }}
+          GEMINI_BACKUP_API_KEY: ${{ (github.event_name == 'schedule' || inputs.slot) && secrets.GEMINI_TEST_API_KEY || '' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -134,7 +142,7 @@ jobs:
         if: inputs.mode == 'voice_samples'
         env:
           PYTHONUNBUFFERED: "1"
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY || secrets.GEMINI_API_KEY }}
         run: python -m reelbot.voice_samples
 
       - name: Make Chatterbox samples (separate environment)

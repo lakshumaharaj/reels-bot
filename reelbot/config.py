@@ -58,6 +58,8 @@ IG_SHARE_TO_FEED = env("IG_SHARE_TO_FEED", "1") == "1"
 # Minimum minutes between two posts. Slots are 4 hours apart, so a late scheduled run that would land
 # within this gap of the previous post skips itself instead of double-posting.
 POST_GAP_MINUTES = float(env("POST_GAP_MINUTES", "150"))
+# The 4 daily slots in UTC (08:07, 12:07, 16:07, 20:07 India time). Each slot posts at most one reel.
+SLOTS_UTC = [s for s in env("SLOTS_UTC", "02:37,06:37,10:37,14:37").split(",") if s]
 # The serious sister channel (YouTube Shorts bot): its topics are never repeated here.
 SISTER_HISTORY_URL = env("SISTER_HISTORY_URL",
                          "https://raw.githubusercontent.com/lakshumaharaj/shorts-bot/main/data/history.json")

@@ -98,3 +98,13 @@ _sg2.simplify_language(_d)
 _sg2._gemini = _o
 assert _d["description"] == "Science turns it into a nightmare.", _d
 print("caption + word-cut ok")
+
+# per-slot guard
+from datetime import datetime, timezone  # noqa: E402
+from reelbot.main import slot_start, slot_has_video  # noqa: E402
+st = slot_start(datetime(2026, 12, 1, 12, 5, tzinfo=timezone.utc))
+assert (st.hour, st.minute) == (10, 37), st
+assert slot_has_video([{"date": "20261201-110500", "media_id": "1"}], st)
+assert not slot_has_video([{"date": "20261201-090000", "media_id": "1"}, {"date": "20261201-110500"}], st)
+assert slot_start(datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc)).day == 30
+print("slot guard ok")

@@ -75,6 +75,33 @@ def _latest_remote_history() -> list[dict]:
         return load_history()
 
 
+def slot_start(now: datetime | None = None) -> datetime:
+    """Start time of the slot this run belongs to (the latest slot time at or before now, UTC)."""
+    from datetime import timedelta
+    now = now or datetime.now(timezone.utc)
+    cands = []
+    for day in (now.date(), (now - timedelta(days=1)).date()):
+        for s in config.SLOTS_UTC:
+            h, m = (int(x) for x in s.split(":"))
+            dt = datetime(day.year, day.month, day.day, h, m, tzinfo=timezone.utc)
+            if dt <= now:
+                cands.append(dt)
+    return max(cands)
+
+
+def slot_has_video(history: list[dict], start: datetime) -> bool:
+    for h in history:
+        if not h.get("media_id"):
+            continue
+        try:
+            t = datetime.strptime(h["date"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
+        except (KeyError, ValueError):
+            continue
+        if t >= start:
+            return True
+    return False
+
+
 def _too_soon(history: list[dict]) -> float | None:
     mins = _minutes_since_last_post(history)
     return mins if mins is not None and mins < config.POST_GAP_MINUTES else None
@@ -230,8 +257,9 @@ def run(upload: bool, offline: bool) -> int:
     if scheduled and not (config.IG_USER_ID and config.IG_ACCESS_TOKEN and config.GEMINI_API_KEY):
         print("[main] Instagram/Gemini secrets aren't set up yet; scheduled run does nothing until they are")
         return 0
-    if scheduled and upload and not offline and (m := _too_soon(load_history())) is not None:
-        print(f"[main] a reel was posted {m:.0f} min ago; skipping this late run")
+    slot_run = scheduled or os.environ.get("SLOT_RUN") == "true"
+    if slot_run and upload and not offline and slot_has_video(_latest_remote_history(), slot_start()):
+        print(f"[main] the {slot_start():%H:%M} UTC slot already has a reel; nothing to do")
         return 0
     config.OUT_DIR.mkdir(parents=True, exist_ok=True)
     history = load_history()
@@ -251,6 +279,10 @@ def run(upload: bool, offline: bool) -> int:
     entry = {"date": stamp, "title": script["title"], "category": script.get("category", ""),
              "media_id": None, "qa": "pass", "ending": script["scenes"][-1]["narration"],
              "voice_style": script.get("voice_style", ""), "music": script.get("music", "")}
+    if upload and slot_run and slot_has_video(_latest_remote_history(), slot_start()):
+        print("[main] another run posted this slot's reel meanwhile; not posting a duplicate")
+        upload = False
+        entry["skipped_duplicate"] = True
     if upload and scheduled and (m := _too_soon(_latest_remote_history())) is not None:
         print(f"[main] another run posted {m:.0f} min ago; not posting this late duplicate")
         upload = False
