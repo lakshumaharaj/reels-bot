@@ -18,7 +18,9 @@ FIX_PROMPT = """You fix scenes of an animated vertical video so they pass a stri
 Change ONLY what is needed to fix each listed problem. Never change "narration" or "emotion".
 Typical fixes: shorten card/label/popup text (headline max ~16 chars, label max ~14), remove a popup that
 overlaps a card, use a library prop instead of a broken drawn object, use fewer props, pick a simpler card type,
-or switch a cluttered shot to a close-up. Only use values from the catalog. Never use emoji.
+or switch a cluttered shot to a close-up. If the picture doesn't show what the line says, SHOW IT: add the right
+props/people, an action or state (e.g. swimming in honey -> effect {{"type": "flood", "color": "#D9961E"}} and
+character action "swim"), or a fitting background. Only use values from the catalog. Never use emoji.
 
 Problems found:
 {problems}
@@ -60,7 +62,7 @@ def preview(script: dict, workdir: Path, durations: list[float] | None = None,
     if idx:
         from .qa import review_images
         stills = [(out / f"still-{i:02d}.jpg").read_bytes() for i in idx]
-        for p in review_images(stills, script, final=False):
+        for p in review_images(stills, script, final=False, lines=[script["scenes"][i]["narration"] for i in idx]):
             f = p["frame"]
             problems.append({"scene": idx[f] if 0 <= f < len(idx) else -1, "issue": p["issue"], "by": "ai"})
     print(f"[preview] {len(problems)} problem(s): {json.dumps(problems, ensure_ascii=False)[:500]}")

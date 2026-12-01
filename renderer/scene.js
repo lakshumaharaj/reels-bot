@@ -343,7 +343,8 @@
     const k = CINE_ON ? easeOut(clamp(lineLocal / 0.45)) : 1;
     const base = [0, 1, 2].map((j) => pf[j] + (fr[j] - pf[j]) * k);
     let cam = (CINE_ON ? base[0] : 1) + (CINE_ON && s.shot === "closeup" ? 0.09 : 0.05) * (CINE_ON ? lineProg : prog);
-    let sx = CINE_ON ? (s.shot !== "closeup" ? base[1] + (runStart[i] % 2 ? 1 : -1) * (lineProg - 0.5) * 50 : 0) : 0;
+    let sx = CINE_ON ? (s.shot !== "closeup" ? base[1] + (runStart[i] % 2 ? 1 : -1) * (lineProg - 0.5) * 50
+                                         : Math.sin(lineLocal * 1.3) * 18) : 0;  // close-ups sway gently
     let sy = CINE_ON && s.shot !== "closeup" ? base[2] : 0;
     if (CINE_ON) {  // never move further than the zoom allows, so the background's edge never shows
       const room = 540 * (cam - 1) - 4;
@@ -371,7 +372,7 @@
       const enter = clamp(lineLocal / 0.25);
       const hop = i > 0 && (spec.scenes[i - 1].character?.position || "center") !== (ch.position || "center") ? (1 - easeOut(enter)) * 40 : 0;
       if (CINE_ON) {
-        $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${(pos[1] * 1.15).toFixed(3)})">${CINE.synaptic({ pose: ch.pose || "idle", expr: ch.expression || "neutral", t, walk, action: ch.action, state: ch.state, hold: ch.hold, st: lineLocal })}</g>`;
+        $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${(pos[1] * 1.15).toFixed(3)})">${CINE.synaptic({ pose: ch.pose || "idle", expr: ch.expression || "neutral", t, walk, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal })}</g>`;
       } else {
         $("char").innerHTML = `<g transform="translate(${cx},${FEET - hop}) scale(${pos[1]})">${drawSynaptic({ pose: walk ? "idle" : (ch.pose || "idle"), expr: ch.expression || "neutral", costume: spec.costume, talk: talkAt(t), blink, t, walk })}</g>`;
       }
@@ -388,7 +389,7 @@
     if (CINE_ON && s.shot === "closeup") {
       $("bg").setAttribute("filter", "url(#cublur)");
       $("propsBack").innerHTML = ""; $("propsFront").innerHTML = "";
-      const act = { expr: ch.expression || "neutral", t, action: ch.action, state: ch.state, hold: ch.hold, st: lineLocal };
+      const act = { expr: ch.expression || "neutral", t, action: ch.action, state: ch.state, hold: ch.hold, liquid: (s.effect && s.effect.color) || undefined, st: lineLocal };
       $("char").innerHTML = ch.who && ch.who !== "synaptic" ? CINE.closeupOf(ch.who, act) : CINE.synapticCloseup(act);
     } else $("bg").removeAttribute("filter");
 

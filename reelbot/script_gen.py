@@ -107,6 +107,9 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
   vary it (calm, mysterious, dramatic, shocked, sad, excited, funny).
 
 5) VISUALS - CINEMATIC STYLE (dark, moody, glowing; NOT cartoon wallpapers with emoji). Use ONLY catalog values.
+- SHOW THE SUBJECT LITERALLY: if the question is about being in/with a thing (a pool of honey, lava, soup, a giant cat),
+  put it on screen and put SYNAPTIC in it: e.g. effect {{"type": "flood", "color": "#D9961E"}} + character action "swim"
+  or state "submerged". Never a person just standing on an empty background while the line describes something.
 - PACE (Reels): change what's on screen every 1-2 lines (every 3-5 seconds). A visual holds AT MOST 2 lines.
   Act out at least half the lines with "action"/"state" on SYNAPTIC or a person. Never two data shots in a row.
   Every wide shot has at least 1 prop or person besides SYNAPTIC.
