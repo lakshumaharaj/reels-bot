@@ -53,7 +53,14 @@ SLOTS = ["back_left", "back_center", "back_right", "front_left", "front_right", 
 ANIMS = ["pop", "rise", "fall", "float", "shake", "spin", "grow", "pulse", "march", "flash", "fly_in", "orbit", "zoom_in",
          "jump_onto", "walk_in", "hop", "grow_big", "none"]
 EFFECTS = ["flood", "rain", "snow", "explosion", "fire_glow", "spotlight", "sparkles", "shake", "shockwave", "impact",
-           "speed_lines", "dust", "light_rays", "stars"]
+           "speed_lines", "dust", "light_rays", "stars", "smell", "steam", "motes"]
+# atmospheric effects only appear on lines that are actually about them (no random sand storms or hiss)
+EFFECT_NEEDS = {"dust": r"sand|dust|desert|storm|wind|dirt|dry", "rain": r"rain|storm|flood|wet|monsoon|downpour",
+                "snow": r"snow|cold|ice|freez|winter|frost|blizzard", "flood": r"flood|water|ocean|sea|wave|drown|rain|swim|pool|soup|honey",
+                "fire_glow": r"fire|burn|hot|heat|flame|lava|boil|cook|sun", "speed_lines": r"fast|speed|race|rush|fly|zoom|travel|light|launch",
+                "smell": r"smell|stink|stench|odou?r|rott|reek|fumes|fart", "steam": r"steam|boil|hot|cook|vapou?r|sweat"}
+SMELL_RX = r"\b(smell\w*|stink\w*|stench|odou?rs?|reek\w*|fumes)\b"
+STEAM_RX = r"\b(boil\w*|steam\w*|simmer\w*)\b"
 SHOTS = ["wide", "closeup", "low_angle", "high_angle", "dutch", "tracking", "crash_zoom"]
 TRANSITIONS = ["cut", "whip", "zoom", "flash", "dip", "slide"]
 PEOPLE = ["person", "man", "woman", "child", "scientist", "elder", "worker", "soldier", "farmer", "king"]
@@ -232,7 +239,7 @@ def normalize_scene(s: dict, idx: int) -> dict:
         effect = _pick(eff, EFFECTS, None)
     if effect is None:  # always some gentle motion in the air, so no shot is ever completely still
         bg = str(s.get("background") or "")
-        effect = "stars" if any(k in bg for k in ("glow", "space", "planet", "orbit", "alien", "night")) else "dust"
+        effect = "stars" if any(k in bg for k in ("glow", "space", "planet", "orbit", "alien", "night")) else "motes"  # silent floating specks
 
     pop = s.get("popup") or {}
     popup = None
@@ -480,6 +487,20 @@ def normalize_script(script: dict) -> dict:
     for sc in scenes:
         if sc.get("shot") == "closeup" and sc["card"].get("type") not in ("none", "headline"):
             sc["shot"] = "wide"
+    for sc in scenes:   # effects follow the words of each line (no random sand, rain or hiss)
+        t = (sc.get("narration") or "").lower()
+        e = sc.get("effect")
+        et = e.get("type") if isinstance(e, dict) else e
+        if et in EFFECT_NEEDS and not re.search(EFFECT_NEEDS[et], t):
+            sc["effect"] = "motes"
+        if re.search(SMELL_RX, t):
+            sc["effect"] = "smell"
+            # "smelled like rotting fish": the fish is a comparison, not something on screen
+            m = re.search(r"\b(like|as)\b(.*)", t)
+            if m:
+                sc["props"] = [p for p in sc.get("props") or [] if not _mentioned(p["name"], m.group(2))]
+        elif re.search(STEAM_RX, t) and sc.get("effect") in (None, "motes", "stars"):
+            sc["effect"] = "steam"
     infer_states(scenes)
     star = _prop_name(script.get("star") or script.get("subject")) if (script.get("star") or script.get("subject")) else None
     # the star must really be in the video; otherwise the most-used object becomes the star

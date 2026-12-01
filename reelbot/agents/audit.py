@@ -94,5 +94,19 @@ def audit(d: dict) -> tuple[dict, list[str]]:
             print(f"[audit] rewrite failed ({e}); continuing with the draft")
             break
     problems = review_draft(d)
+    if not problems and d.get("picture_notes"):  # the picture doesn't show what a line says: fix the visuals once
+        notes = d["picture_notes"]
+        print(f"[audit] picture doesn't match the words in {len(notes)} place(s)" + "".join(f"\n[audit]  - {n}" for n in notes))
+        try:
+            keep = {k: d.get(k) for k in ("sources", "fact_check", "quality", "title")}
+            new = ideation.rewrite(d, ["CHANGE ONLY THE VISUALS (props, cast, effects, background); keep every narration "
+                                       "line word for word"] + notes)
+            if [s["narration"] for s in new["scenes"]] == [s["narration"] for s in d["scenes"]]:
+                new.update({k: v for k, v in keep.items() if v is not None})
+                d = new
+            else:
+                print("[audit] the visual fix changed the words; keeping the checked script")
+        except Exception as e:  # noqa: BLE001
+            print(f"[audit] visual fix failed ({e}); keeping the checked script")
     print("[audit] APPROVED" if not problems else f"[audit] REJECTED: {problems}")
     return d, problems

@@ -276,6 +276,18 @@
     const color = (typeof e === "object" && e.color) || "#5B3A1E";
     let out = "";
     if (!front) return "";
+    if (type === "smell" || type === "steam") {   // smell: wavy green-yellow stink lines rising; steam: soft white wisps
+      const col = type === "smell" ? ["#9ACD32", "#C8D84A", "#7FB03A"] : ["#F2F4F8", "#DDE3EC", "#FFFFFF"];
+      for (let k = 0; k < 9; k++) {
+        const x0 = 200 + k * 85 + Math.sin(k * 2.1) * 30, rise = ((local * 90 + k * 140) % 700);
+        const y0 = 1350 - rise, a = 1 - rise / 700;
+        let d = `M${x0},${y0}`;
+        for (let j = 1; j <= 6; j++) d += ` Q${(x0 + (j % 2 ? 1 : -1) * 28 + Math.sin(local * 3 + k) * 8).toFixed(0)},${y0 - j * 38 + 19} ${x0},${y0 - j * 38}`;
+        out += `<path d="${d}" stroke="${col[k % 3]}" stroke-width="${type === "smell" ? 9 : 14}" stroke-linecap="round" fill="none" opacity="${(a * (type === "smell" ? 0.75 : 0.35)).toFixed(2)}"/>`;
+      }
+      if (type === "smell") out += `<circle cx="540" cy="1300" r="330" fill="#8FBF2A" opacity="${(0.06 + 0.03 * Math.sin(local * 2)).toFixed(3)}"/>`;
+      return out;
+    }
     switch (type) {
       case "flood": {
         const level = 1920 - easeOut(clamp(local / Math.max(1, dur * 0.7))) * 560;
@@ -663,7 +675,7 @@
       }).join(" ");
       const ct = t - words[chunks[ci][0]].start;
       cap.style.transform = `translateX(-50%) scale(${(ct < 0.12 ? 0.9 + ct / 1.2 : 1).toFixed(3)})`;
-      if (CINE_ON) cap.style.top = (kind === "hero" ? 1560 : kind === "tight" ? 1580 : 1470) + "px";
+      if (CINE_ON) cap.style.top = "1515px";   // always low, below everything, clear of cards
     } else cap.innerHTML = "";
 
     $("progress").style.width = (clamp(t / spec.duration) * 100).toFixed(2) + "%";

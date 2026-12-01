@@ -77,10 +77,10 @@
              -webkit-text-stroke: 12px #111; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,.35); }
   #caption .hl { color: #FFCD3C; }
   /* cinematic subtitles: big, bold, 2-4 words at a time, readable muted */
-  body.cine #caption { top: 1470px; font-size: 60px; text-transform: uppercase; letter-spacing: 1px; -webkit-text-stroke: 9px #0B0D16;
-             paint-order: stroke fill; text-shadow: 0 4px 16px rgba(0,0,0,.75); }
-  body.cine #caption .hl { color: var(--accent, #F6C96B); }
-  body.cine #caption .now { color: #FFFFFF; display: inline-block; transform: scale(1.08); }
+  body.cine #caption { top: 1515px; width: 860px; font-size: 44px; font-weight: 800; -webkit-text-stroke: 0; text-transform: none;
+             letter-spacing: .5px; line-height: 1.2; color: #FFFFFF; text-shadow: 0 2px 6px rgba(0,0,0,.95), 0 0 18px rgba(0,0,0,.85); }
+  body.cine #caption span { margin: 0 6px; }
+  body.cine #caption .hl, body.cine #caption .now { color: #FFFFFF; transform: none; }
   /* per-video colour grade + vignette (so every reel doesn't look the same) */
   #grade { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: 0; }
   #vig2 { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.45) 100%); }

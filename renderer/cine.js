@@ -455,7 +455,7 @@
       let out = "";
       if (type === "speed_lines") {
         for (let i = 0; i < 70; i++) { const a = (i * 137.5) % 360 * Math.PI / 180, d = ((i * 53 + local * 900) % 1100) + 80, l = 40 + (i % 5) * 30; out += `<line x1="${540 + Math.cos(a) * d}" y1="${760 + Math.sin(a) * d}" x2="${540 + Math.cos(a) * (d + l)}" y2="${760 + Math.sin(a) * (d + l)}" stroke="#DCE8FF" stroke-width="2.5" opacity="${(0.3 + (i % 3) * 0.2).toFixed(2)}"/>`; }
-      } else if (type === "dust") {
+      } else if (type === "dust" || type === "motes") {
         for (let i = 0; i < 40; i++) { const x = (i * 173 + Math.sin(local + i) * 30) % 1080, y = (i * 311 - local * 30 + 4000) % 1920; out += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${2 + (i % 3)}" fill="#FFE7B0" opacity=".35"/>`; }
       } else if (type === "light_rays") {
         for (let i = 0; i < 5; i++) out += `<path d="M${380 + i * 80},0 L${180 + i * 170},1920 L${300 + i * 170},1920 Z" fill="#CFE6FF" opacity="${(0.05 + 0.02 * Math.sin(local * 1.5 + i)).toFixed(3)}"/>`;

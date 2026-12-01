@@ -153,6 +153,12 @@ Recent closing lines (do NOT reuse their wording or form):
   "spin". If the line says the boat breaks, the boat breaks; if the crops die, the crops wilt.
 - LIGHT follows the story: set "light" on each visual: "sunny" (warm golden sunlight, the sun glowing), "normal",
   "dim" (fading, colder), "dark" (the light is gone: everything dull and grey).
+- PEOPLE AS DESCRIBED: a named person is on screen and looks the part ("only emperors could wear purple" -> an
+  emperor in a PURPLE robe: create him in "cast" with color "#6B2A8A" and a crown). People doing something are shown
+  doing it ("workers boiled shells in huge vats" -> workers + a big vat with steam/fire_glow + shells).
+- SENSES AS EFFECTS: smells -> effect "smell" (rising stink lines), steam -> "steam"; never a random object for a
+  smell ("smelled like rotting fish" -> smell effect, NOT a fish). No effects the line doesn't mention (no random
+  sand, dust, rain or snow).
 - USE THE EXACT THING THE LINE NAMES: crops are "crops" (or corn_plant), never a tree; grass is "grass"; a boat is
   "boat"; the Sun is "sun". If there is no exact object, add it to "objects" so it gets drawn, never a lookalike.
 - SHOW CHANGES HAPPENING: when the line says something turns into / gets covered by something ("Earth becomes a red
@@ -215,11 +221,12 @@ Catalog:
 
 
 CHECK_PROMPT = """You review a short-video script BEFORE it is made, for a public Instagram Reels channel that answers
-silly, absurd questions with real science (audience: teens and adults). Do three checks in one pass.
+silly, absurd questions with real science (audience: teens and adults). Do these checks in one pass.
 
 Title: {title}
 
-Narration by scene index (with the on-screen card and popup text for that scene):
+Narration by scene index (with the on-screen text, and what the picture shows: props with states, background,
+effect; plus the cast):
 {narration}
 
 Claims listed by the writer:
@@ -251,8 +258,14 @@ Return ONLY JSON:
   "quality": {{"hook": 8, "interest": 8, "humor": 7, "clarity": 9}},
   "quality_notes": "one line: the biggest weakness and how to fix it",
   "punchups": [{{"scene": 0, "narration": "a funnier version of a weak line: same facts, same length, sarcastic/witty"}}],
-  "sources": ["2-3 well-known places this science comes from (e.g. NASA, National Geographic, a university), names only"]
+  "sources": ["2-3 well-known places this science comes from (e.g. NASA, National Geographic, a university), names only"],
+  "picture_notes": ["only for mismatches between a line and what's on screen (check E); empty list if all match"]
 }}
+E) PICTURE MATCHES THE WORDS: for every line, what is on screen ("shows") must show what it says. A named person is
+   on screen and dressed as described; people doing something are shown doing it; smells/sounds/feelings are
+   effects, never a random object; nothing on screen the line doesn't mention (no random sand, rain or animals).
+   For each mismatch add to "picture_notes" one precise instruction naming the line and exactly what must be on
+   screen, e.g. "line 3: show a king in a purple robe (cast, color #6B2A8A) instead of a bare crown".
 D) PUNCH-UP (be a comedy writer): rewrite up to 3 of the flattest lines to be genuinely funnier (sharper sarcasm,
    absurd image, better timing) without changing any fact or making them longer."""
 
@@ -539,7 +552,16 @@ def core(d: dict) -> dict:
 def review_draft(draft: dict) -> list[str]:
     """Fact + safety + quality + punch-up review (one AI request). Applies the safe fixes in place.
     Returns [] if the draft is approved, else the reasons it was rejected."""
-    narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
+    def shown(sc):
+        ps = ", ".join(p["name"] + (f" ({p['state']})" if p.get("state") else "") + (f" x{p['count']}" if p.get("count", 1) > 1 else "")
+                       + (f" doing {p['action']}" if p.get("action") else "") for p in sc.get("props") or [])
+        e = sc.get("effect")
+        eff = e if isinstance(e, str) else (e or {}).get("type")
+        who = (sc.get("character") or {}).get("who")
+        return (f"[text: {screen_text(sc)}] [shows: {ps or 'nothing'}; background {sc.get('background')}"
+                + (f"; effect {eff}" if eff and eff not in ("motes", "stars") else "") + (f"; close-up of {who}" if who else "") + "]")
+    cast = "; ".join(f"{k}: {v}" for k, v in (draft.get("cast") or {}).items())
+    narration = "\n".join(f"{i}: {sc['narration']}   {shown(sc)}" for i, sc in enumerate(draft["scenes"])) + (f"\nCast: {cast}" if cast else "")
     review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
                                          claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
     if config.QA_ENABLED and review.get("safe") is not True:
@@ -596,6 +618,7 @@ def review_draft(draft: dict) -> list[str]:
         draft["title"] = str(review["title_fix"]).strip()[:90]
         print(f"[script] title-fix: {draft['title']}")
     simplify_language(draft)
+    draft["picture_notes"] = [str(n)[:300] for n in (review.get("picture_notes") or []) if str(n).strip()][:6]
     draft["fact_check"] = review.get("verdicts", [])
     draft["quality"] = scores
     print(f"[script] hook: {draft['scenes'][0]['narration']} | {_n_words(draft)} words")
