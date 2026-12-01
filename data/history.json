@@ -59,5 +59,21 @@
     "problems": [
       "the AI check was unavailable (free quota used up)"
     ]
+  },
+  {
+    "date": "20261201-081349",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: the scene looks empty: build an environment with 2-4 props/people in different slots, reacting or doing an action that fits the line",
+      "visual: the scene looks empty: build an environment with 2-4 props/people in different slots, reacting or doing an action that fits the line",
+      "visual: The cat is depicted as smaller than the car, which contradicts the spoken line describing it as 'house size' and the on-screen text stating it weighs '30 TONS'.",
+      "visual: the scene looks empty: build an environment with 2-4 props/people in different slots, reacting or doing an action that fits the line",
+      "visual: the scene looks empty: build an environment with 2-4 props/people in different slots, reacting or doing an action that fits the line",
+      "visual: The character's right arm is detached and floating away from the torso.",
+      "visual: The character on the right is missing arms entirely, while the character on the left has them.",
+      "visual: The character's arm holding the tablet is detached from the shoulder."
+    ]
   }
 ]
