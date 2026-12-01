@@ -329,6 +329,19 @@ def normalize_script(script: dict) -> dict:
         for sc in (scenes[0], scenes[-1]):
             if sc["character"]["position"] == "hidden":
                 sc["character"]["position"] = "corner"
+    # AT MOST ONE data card per video: later charts become a big glowing headline of their key number/title,
+    # so the story is acted out instead of shown as charts
+    DATA = ("stat", "bars", "gauge", "thermometer", "clock", "pie", "calendar", "icon_grid", "timeline", "equation", "pair")
+    first_data = None
+    for sc in scenes:
+        c = sc["card"]
+        if c.get("type") in DATA:
+            key = json.dumps(c, sort_keys=True)
+            if first_data is None:
+                first_data = key
+            elif key != first_data:
+                label = c.get("title") or c.get("display") or c.get("value")
+                sc["card"] = {"type": "headline", "title": _text(label, 22).upper()} if label else {"type": "none"}
     # PACE: never more than 2 lines on the same picture. Lines 3, 5, ... of a long visual (or of the same card shown
     # across several visuals) become close-up reactions, so the screen changes at least every ~2 lines.
     run_key, run_len = None, 0

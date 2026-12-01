@@ -41,8 +41,9 @@ SCHEMA_HINT = """Return ONLY JSON in this exact shape:
       ]
     }
   ],
-  "description": "2-3 sentences: the hook as a question, then the key facts in plain words",
-  "tags": ["8-12 lowercase tags"],
+  "description": "Instagram caption body: 1-2 short, punchy sentences in everyday words (no jargon) that tease the answer",
+  "cta": "a fun question that makes people comment, e.g. 'Would you still keep it? 👇'",
+  "tags": ["4-5 hashtags people actually search, lowercase, e.g. cats, catsofinstagram, whatif, funnyanimals (no jargon, no brand names)"],
   "claims": ["each factual claim made in the narration, one per item"]
 }
 Other card shapes you may use instead of headline:
@@ -91,18 +92,22 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
 - Turn the question into a STORY that "you" (shown as SYNAPTIC) live through, moving forward in time or scale:
   e.g. "DAY 1 -> DAY 30 -> YEAR 2 -> 100 YEARS", or "small asteroid -> bigger -> dinosaur-killer", or
   "1% light speed -> 50% -> 99.999%". Each step shows what changes for you, for people around you, for the world.
-- Line 1 = THE HOOK (max 12 words): the big question itself, e.g. "What if it never stopped raining for 100 years?"
-  Its visual: the question as the headline card over a striking scene. Write 3 hooks in "hooks_considered".
+- Line 1 = THE HOOK (max 12 words): the big question itself, e.g. "What if your cat was as big as an elephant?"
+  Its visual MUST SHOW THE TWIST in the first second, like a thumbnail: the subject doing the absurd thing, big and
+  centred (e.g. a giant cat towering over a house: cat with anim "grow_big" size 3 next to a building), with at most a
+  4-word headline. Never open on text over an empty scene. Write 3 hooks in "hooks_considered".
 - Line 2-3: set the stakes / open loop ("At first, you'd barely notice. But then...").
 - Middle: escalate step by step with real science/history behind each step, one idea per line; show consequences
   on people (families, scientists, cities). Around 2/3: a twist that changes everything.
-- Ending: the payoff, then leave the viewer with a thought or a choice ("Would you keep traveling... or stay on Earth?").
+- Ending: a funny visual punchline (the subject doing something absurd), then a quick choice question. Keep the last
+  shot short and alive (an action), never a long still face.
 - Facts: only well-established, widely documented facts; "about" for approximations. Family-friendly.
 - Humor: 1-3 funny beats (an absurd image, a deadpan line, a silly consequence), but the answer stays real science.
 
 3) PACE & LENGTH:
 - Calm, clear, unhurried narration with room to breathe. Short sentences (6-14 words), one idea per line.
-- 50-70 seconds spoken: the narration MUST total 140-165 words (about 14-18 lines). Count them. Under 130 words is rejected.
+- 35-45 seconds spoken (Reels keep viewers when short): the narration MUST total 100-125 words (about 10-13 lines).
+  Count them.
 
 4) VOICE: write for the ear; "?" for questions, "..." before reveals, "!" rarely. Set "emotion" on every line and
   vary it (calm, mysterious, dramatic, shocked, sad, excited, funny).
@@ -122,7 +127,12 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
   put it on screen and put SYNAPTIC in it: e.g. effect {{"type": "flood", "color": "#D9961E"}} + character action "swim"
   or state "submerged". Never a person just standing on an empty background while the line describes something.
 - PACE (Reels): change what's on screen every 1-2 lines (every 3-5 seconds). A visual holds AT MOST 2 lines.
-  Act out at least half the lines with "action"/"state" on SYNAPTIC or a person. Never two data shots in a row.
+  Act out at least half the lines with "action"/"state" on SYNAPTIC or a person.
+- AT MOST ONE data card (stat/bars/gauge/thermometer/...) in the whole video. Everything else is ACTED OUT with
+  characters, animals and objects (e.g. "legs too weak" -> the giant cat's legs wobble and it falls; "overheats" ->
+  the cat sweats with steam; "purr breaks windows" -> shockwave + broken windows). Props must be what the line is
+  literally about: no unrelated symbols (no brain for a physics law, no tank for "built like a tank").
+- Big, clear composition: the main subject fills a good part of the frame; never a tiny character in a corner.
   Every wide shot has at least 1 prop or person besides SYNAPTIC.
 - Shots: each visual has "shot": "wide" (a scene: place + small characters + objects) or "closeup" (a giant close-up
   of SYNAPTIC's face reacting with an emotion; nothing else on screen). Alternate them: about 1 close-up for every
@@ -202,7 +212,7 @@ Return ONLY JSON:
 }}"""
 
 
-LENGTH_PROMPT = """This short-video script's narration is {n} words. It MUST be 140-165 words in total.
+LENGTH_PROMPT = """This short-video script's narration is {n} words. It MUST be 100-125 words in total.
 Keep the same question, story, style, humour and JSON shape. If too short, add 2-5 new lines (each with its own
 visual fields from the catalog) that deepen the real science or add a funny consequence, and lengthen thin lines.
 If too long, cut the weakest lines. Every narration line stays 6-14 words. Keep "claims" accurate and complete.
@@ -450,9 +460,9 @@ def write_script(previous_titles: list[str], category: str | None = None,
             feedback.append("the script must use the exact JSON shape with a \"visuals\" list of scenes")
             continue
         n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
-        if not (125 <= n_words <= 190):
+        if not (95 <= n_words <= 135):
             # keep the idea and fix the length (one cheap call) instead of writing a whole new script
-            print(f"[script] draft {attempt + 1} is {n_words} words (target 140-165), adjusting length")
+            print(f"[script] draft {attempt + 1} is {n_words} words (target 100-125), adjusting length")
             try:
                 draft = _validate(_gemini(LENGTH_PROMPT.format(
                     n=n_words, script=json.dumps({k: draft[k] for k in ("title", "scenes", "cast", "objects", "costume",
@@ -462,8 +472,8 @@ def write_script(previous_titles: list[str], category: str | None = None,
                 n_words = sum(len(sc["narration"].split()) for sc in draft["scenes"])
             except (ScriptError, ValueError, KeyError) as e:
                 print(f"[script] length fix failed: {e}")
-            if not (125 <= n_words <= 190):
-                feedback.append(f"a draft was {n_words} words; it must be 140-165 words")
+            if not (95 <= n_words <= 135):
+                feedback.append(f"a draft was {n_words} words; it must be 100-125 words")
                 continue
         narration = "\n".join(f"{i}: {sc['narration']}   [on screen: {screen_text(sc)}]" for i, sc in enumerate(draft["scenes"]))
         review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
