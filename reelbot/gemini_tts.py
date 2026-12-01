@@ -63,6 +63,11 @@ VOICE_STYLES = {
     "excited": "excited friend sharing something wild: fast, amazed, genuinely thrilled",
     "deadpan": "deadpan comedian: calm, dry, understated delivery that makes the absurd parts funnier",
     "curious": "curious explorer: wonder in the voice, thoughtful, then delighted by the answer",
+    "sarcastic": "sarcastic, witty narrator: dry eye-rolling tone, mock-serious emphasis, smug little pauses before the punchlines",
+    "spooky": "spooky campfire storyteller: low, hushed, creepy suspense, slow build, then a playful jump on the reveal",
+    "documentary": "over-serious nature-documentary narrator treating something ridiculous with total gravity",
+    "conspiracy": "conspiracy-theory whisperer: urgent, paranoid, 'they don't want you to know this', but clearly joking",
+    "sportscaster": "hyped sports commentator calling the action live, rising excitement, big call on the climax",
 }
 STYLE = ""  # set per video (script "voice_style")
 

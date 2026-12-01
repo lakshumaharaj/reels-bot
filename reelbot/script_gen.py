@@ -16,7 +16,7 @@ SCHEMA_HINT = """Return ONLY JSON in this exact shape:
   "category": "the category you used",
   "costume": "one costume from the list that fits the topic (or none)",
   "music": "background music style: quirky | upbeat | lofi | suspense | epic | playful (match the video's mood)",
-  "voice_style": "narration delivery: playful | dramatic | excited | deadpan | curious (vary it between videos)",
+  "voice_style": "narration delivery: sarcastic (our default vibe, use often) | spooky | deadpan | documentary | conspiracy | sportscaster | dramatic | playful | excited | curious; match the topic and vary it",
   "subject": "the ONE main thing the question is about, as a prop name (e.g. cat, elephant, couch) or an object you draw",
   "objects": {"knocker_pole": "a long thin bamboo pole with a small hook at the top", "brass_pan": "a round shiny brass tray"},
   "cast": {"mummy_priest": {"color": "#E8DFC8", "body": "bandage", "head": "nemes", "eyes": "glow", "hold": "ankh"}},
@@ -101,8 +101,16 @@ Do NOT repeat or closely resemble any of these previous videos (ours, and our se
 - Line 2-3: set the stakes / open loop ("At first, you'd barely notice. But then...").
 - Middle: escalate step by step with real science/history behind each step, one idea per line; show consequences
   on people (families, scientists, cities). Around 2/3: a twist that changes everything.
-- Ending: a funny visual punchline (the subject doing something absurd), then a quick choice question. Keep the last
-  shot short and alive (an action), never a long still face.
+- Ending: a funny visual punchline (the subject doing something absurd), then ONE funny closing line that makes people
+  comment. Vary its form every video, never the same as recent ones: a ridiculous choice ("Giant cat or tiny
+  elephant? Choose wisely."), a sarcastic verdict ("So yes, science just ruined your dream pet. You're welcome."),
+  a fake warning ("Do not try this. Your landlord will not understand."), a dare ("Tag the friend who'd still try
+  it."), a twist question ("But who's feeding it? Exactly."), or a dumb follow-up ("Next week: what if your dog
+  could drive?"). Keep the last shot short and alive (an action), never a long still face.
+- TONE: this is a page of dumb questions with real answers, so the writing can be sarcastic, ironic and silly (or
+  spooky/dramatic when the topic fits), but never mean to any group and always with real science.
+Recent closing lines (do NOT reuse their wording or form):
+{endings}
 - Facts: only well-established, widely documented facts; "about" for approximations. Family-friendly.
 - Humor: 1-3 funny beats (an absurd image, a deadpan line, a silly consequence), but the answer stays real science.
 
@@ -446,7 +454,8 @@ def simplify_language(draft: dict) -> None:
 
 
 def write_script(previous_titles: list[str], category: str | None = None,
-                 previous_categories: list[str] | None = None, feedback: list[str] | None = None) -> dict:
+                 previous_categories: list[str] | None = None, feedback: list[str] | None = None,
+                 endings: list[str] | None = None) -> dict:
     if not category:
         recent = [c for c in (previous_categories or [])][-4:]
         fresh = [c for c in config.CATEGORIES if c not in recent] or config.CATEGORIES
@@ -458,7 +467,8 @@ def write_script(previous_titles: list[str], category: str | None = None,
               + "\n".join(f"- {f}" for f in feedback[-12:]) + "\n") if feedback else ""
         try:
             raw = _gemini(WRITER_PROMPT.format(
-            category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT), 1.0)
+            category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT,
+            endings="\n".join(f"- {e}" for e in (endings or [])[-12:]) or "- (none yet)"), 1.0)
             draft = _validate(raw)
         except ScriptError as e:
             if "Bad scene count" not in str(e):

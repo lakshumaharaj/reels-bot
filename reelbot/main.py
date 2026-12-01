@@ -153,7 +153,7 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             from .script_gen import write_script
             try:
                 script = write_script(previous, previous_categories=[h.get("category", "") for h in history],
-                                      feedback=feedback)
+                                      feedback=feedback, endings=[h["ending"] for h in history if h.get("ending")])
             except Exception as e:  # noqa: BLE001 - e.g. 3 drafts failed fact/safety checks, Gemini down
                 print(f"[main] script writing failed: {e}")
                 feedback.append(f"script writing failed: {str(e)[:150]}")
@@ -249,7 +249,8 @@ def run(upload: bool, offline: bool) -> int:
 
     print(f"[main] video passed every check: {final}")
     entry = {"date": stamp, "title": script["title"], "category": script.get("category", ""),
-             "media_id": None, "qa": "pass"}
+             "media_id": None, "qa": "pass", "ending": script["scenes"][-1]["narration"],
+             "voice_style": script.get("voice_style", ""), "music": script.get("music", "")}
     if upload and scheduled and (m := _too_soon(_latest_remote_history())) is not None:
         print(f"[main] another run posted {m:.0f} min ago; not posting this late duplicate")
         upload = False
