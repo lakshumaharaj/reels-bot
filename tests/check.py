@@ -85,3 +85,16 @@ from reelbot.script_gen import _hard, SIMPLIFY_PROMPT  # noqa: E402
 SIMPLIFY_PROMPT.format(lines="0: x")
 assert _hard("Quantum particles move") == ["quantum", "particle"] and not _hard("tiny pieces move")
 print("simple words ok")
+
+from reelbot.spec import _text  # noqa: E402
+assert _text("HEAT CONDUCTIVITY", 16) == "HEAT CONDUCTIVITY"
+assert _text("ONE TWO THREE FOUR FIVE SIX", 12) == "ONE TWO"
+assert _text("short", 16) == "short"
+import reelbot.script_gen as _sg2  # noqa: E402
+_d = {"description": "Physics and metallurgy make it a nightmare.", "scenes": [{"narration": "A plain easy line here."}]}
+_o = _sg2._gemini
+_sg2._gemini = lambda *a, **k: {"lines": [{"index": "caption", "text": "Science turns it into a nightmare."}]}
+_sg2.simplify_language(_d)
+_sg2._gemini = _o
+assert _d["description"] == "Science turns it into a nightmare.", _d
+print("caption + word-cut ok")
