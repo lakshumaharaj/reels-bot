@@ -258,10 +258,32 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
     return None, None, feedback
 
 
+def fill_reserve(stamp: str, history: list[dict]) -> int:
+    """Reserve run (TEST key): make a fully checked reel and store it for a slot that can't make its own."""
+    from . import reserve
+    try:
+        n = reserve.count()
+    except Exception as e:  # noqa: BLE001
+        print(f"[reserve] can't reach the reserve: {e}")
+        return 0
+    if n >= reserve.KEEP:
+        print(f"[reserve] {n} reels already in reserve; nothing to do")
+        return 0
+    final, script, problems = make_checked_reel(stamp, history, offline=False)
+    if not final:
+        print(f"[reserve] no reel passed the checks this time: {problems[-5:]}")
+        return 0
+    from .agents.publish import metadata
+    script.update(metadata(script))
+    reserve.save(final, script, stamp)
+    return 0
+
+
 def run(upload: bool, offline: bool) -> int:
     import os
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    scheduled = os.environ.get("EVENT") == "schedule"
+    reserve_fill = os.environ.get("RESERVE_FILL") == "true"
+    scheduled = os.environ.get("EVENT") == "schedule" and not reserve_fill  # the reserve run is not a slot
     if scheduled and not (config.IG_USER_ID and config.IG_ACCESS_TOKEN and config.GEMINI_API_KEY):
         print("[main] Instagram/Gemini secrets aren't set up yet; scheduled run does nothing until they are")
         return 0
@@ -284,10 +306,30 @@ def run(upload: bool, offline: bool) -> int:
                                      "problems": [f"instagram token invalid: {str(e)[:150]}"]}])
             return 0
 
+    if reserve_fill and not offline:
+        return fill_reserve(stamp, history)
+    has_reserve = False
+    if upload and not offline and os.environ.get("GH_TOKEN"):
+        from . import reserve
+        try:
+            has_reserve = reserve.count() > 0
+        except Exception as e:  # noqa: BLE001
+            print(f"[main] couldn't check the reserve: {e}")
+        if has_reserve and slot_run:  # with a reserve reel ready, never post much later than the slot time
+            config.TIME_BUDGET_MIN = min(config.TIME_BUDGET_MIN, config.LEAD_MINUTES + 40)
+        print(f"[main] reserve reel available: {has_reserve}")
+
     final, script, problems = make_checked_reel(stamp, history, offline)
     if offline:
         print(f"[main] offline test: {'ok' if final else 'FAILED ' + str(problems)}")
         return 0 if final else 1
+    if not final and has_reserve:
+        from . import reserve
+        got = reserve.take([h.get("title", "") for h in _latest_remote_history()])
+        if got:
+            print(f"[main] this slot's own reel couldn't be made ({problems[-3:]}); posting a reserve reel instead")
+            final, script = got
+            script["from_reserve"] = True
     if not final:
         # Skipped slot: recorded in history (the owner is told by Claude's check-in), no failed run / email.
         save_history(history + [{"date": stamp, "title": "(skipped)", "media_id": None, "qa": "fail",
@@ -300,7 +342,7 @@ def run(upload: bool, offline: bool) -> int:
              "media_id": None, "qa": "pass", "ending": script["scenes"][-1]["narration"],
              "voice_style": script.get("voice_style", ""), "music": script.get("music", ""),
              "format": script.get("format", ""), "look": script.get("look", ""), "sources": script.get("sources", []),
-             "star": script.get("star", "")}
+             "star": script.get("star", ""), **({"from_reserve": True} if script.get("from_reserve") else {})}
     if upload and slot_run and slot_has_video(_latest_remote_history(), slot_start()):
         print("[main] another run posted this slot's reel meanwhile; not posting a duplicate")
         upload = False
