@@ -6,7 +6,7 @@ import time
 
 import requests
 
-from . import config
+from . import budget, config
 from .spec import normalize_script, prompt_catalog
 
 SCHEMA_HINT = """Return ONLY JSON in this exact shape:
@@ -368,7 +368,7 @@ def _thinking(model: str) -> dict:
     return {}
 
 
-PATIENCE = 15 * 60  # when Google is overloaded, keep waiting and retrying for up to 15 minutes
+BUSY_WAIT = 15 * 60  # when EVERY model says Google is overloaded: one 15-minute break, then start again from the best model
 
 
 def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, tag: str, quick: bool, t_all: float):
@@ -382,6 +382,7 @@ def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, 
         body = {"contents": [{"role": "user", "parts": parts}], "generationConfig": gen}
         t0 = time.time()
         try:
+            budget.spend()
             r = requests.post(url, json=body, timeout=timeout, headers={"x-goog-api-key": config.GEMINI_API_KEY})
         except requests.RequestException as e:
             err = ScriptError(f"{model}: {type(e).__name__} after {time.time() - t0:.0f}s")
@@ -407,13 +408,11 @@ def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, 
             print(f"[{tag}] {err}, trying another model")
             return None, err, kind
         if r.status_code in (500, 502, 503, 504):
+            # overloaded: never ask the same model again straight away (busy answers seem to count towards the
+            # daily limit); move on to the next model
             err = ScriptError(f"{model}: HTTP {r.status_code}")
-            if attempt >= 1:
-                print(f"[{tag}] {err}, trying another model")
-                return None, err, "busy"
-            print(f"[{tag}] {err}, retrying in 10s")
-            time.sleep(10)
-            continue
+            print(f"[{tag}] {err} (busy), trying another model")
+            return None, err, "busy"
         try:
             out = _parse_json(r.json()["candidates"][0]["content"]["parts"][0]["text"])
         except (KeyError, IndexError, ValueError) as e:
@@ -442,7 +441,7 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     order = [m for m in order if m not in _limited] + [m for m in order if m in _limited]
     last_err, t_all, dead = None, time.time(), set()
     from . import llm_fallback
-    minute_pauses = 0
+    minute_pauses, busy_waits = 0, 0
     while True:
         kinds = []
         for model in order:
@@ -459,10 +458,11 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
             kinds.append(kind)
         if llm_fallback.available() or not kinds:
             break
-        waited = time.time() - t_all
-        if "busy" in kinds and waited < PATIENCE:
-            print(f"[{tag}] Google is overloaded; waiting 3 min and trying again ({waited / 60:.0f} of {PATIENCE // 60} min used)")
-            time.sleep(180)
+        if kinds and all(k == "busy" for k in kinds if k != "skip") and busy_waits < 1:
+            # every model is overloaded: one 15-minute break, then go round again from the best model
+            print(f"[{tag}] every model says Google is busy; waiting 15 min, then trying again from the best model")
+            busy_waits += 1
+            time.sleep(BUSY_WAIT)
             continue
         if any(k in ("per-minute", "limit") for k in kinds) and minute_pauses < (2 if tag == "qa" else 1):
             wait = 125 if tag == "qa" else 65
@@ -477,6 +477,7 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
         # main key's quota is used up: switch to the backup key for the rest of this run (voice included)
         print(f"[{tag}] main Gemini key is out of quota; switching to the backup key")
         config.GEMINI_API_KEY = config.GEMINI_BACKUP_API_KEY
+        config.GEMINI_KEY_NAME = "test"
         _limited.clear()
         return call_gemini(parts, temperature, timeout=timeout, tag=tag, quick=quick, light=light)
     if llm_fallback.available():

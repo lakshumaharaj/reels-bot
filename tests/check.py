@@ -144,9 +144,18 @@ def _post(url, **k):
     _asked.append(url.split("/models/")[1].split(":")[0])
     return _seq.pop(0) if _seq else _OK
 _g.requests.post = _post
-_seq[:] = [_R(503), _R(503), _R(503), _R(503)]           # overloaded: wait 3 min, then the newest model answers
-assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and 180 in _sleeps and _asked[-1] == "new", (_asked, _sleeps)
+import tempfile as _tf  # noqa: E402
+from pathlib import Path as _P  # noqa: E402
+from reelbot import budget as _bud  # noqa: E402
+_bud.FILE, _bud._state = _P(_tf.mkdtemp()) / "quota.json", None   # tests never touch the real data/quota.json
+_seq[:] = [_R(503), _R(503)]   # every model busy: no instant retry, one 15-min wait, then the BEST model answers
+assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and 900 in _sleeps and _asked == ["new", "old", "new"], (_asked, _sleeps)
+assert _bud.used() == 3, _bud.used()   # every request is counted against the key's daily budget
 _asked.clear(); _g._limited.clear()
+_seq[:] = [_R(503)]            # one busy model: straight on to the next one, no waiting
+_g.call_gemini([{"text": "x"}], 0.1)
+assert _asked == ["new", "old"], _asked
+_asked.clear()
 _g.call_gemini([{"text": "x"}], 0.1, light=True)          # simple jobs start on the older model
 assert _asked[0] == "old", _asked
 _asked.clear(); _seq[:] = [_R(429, "GenerateRequestsPerDayPerProjectPerModel"), _R(429, "PerDay")]
@@ -168,3 +177,8 @@ _sp = build_render_spec({"scenes": [{"narration": "the world mutes", "props": [{
                                      "card": {"type": "gauge", "value": 60, "display": "60%"}, "character": {}}]}, _w, [1.0], "a.wav")
 assert _sp["scenes"][0]["props"][0]["state_t0"] == 0.5 and all(x["kind"] == "base" for x in _sp["shots"]), _sp["shots"]
 print("beat sheet ok")
+
+_bud._state = {}
+_bud.spend(50)
+assert not _bud.can_start_reel() and _bud.can_start_reel("test") and _bud.left() == 10
+print("budget ok")

@@ -91,6 +91,8 @@ jobs:
           # reserve runs (the 08:17 cron or mode=reserve) always use the TEST key
           GEMINI_API_KEY: ${{ ((github.event.schedule == '17 8 * * *' || inputs.mode == 'reserve' || (github.event_name == 'workflow_dispatch' && !inputs.slot)) && secrets.GEMINI_TEST_API_KEY) || secrets.GEMINI_API_KEY }}
           SLOT_RUN: ${{ inputs.slot && 'true' || 'false' }}
+          # which key GEMINI_API_KEY is, for the daily request budget (data/quota.json)
+          GEMINI_KEY_NAME: ${{ ((github.event.schedule == '17 8 * * *' || inputs.mode == 'reserve' || (github.event_name == 'workflow_dispatch' && !inputs.slot)) && secrets.GEMINI_TEST_API_KEY) && 'test' || 'main' }}
           RESERVE_FILL: ${{ (github.event.schedule == '17 8 * * *' || inputs.mode == 'reserve') && 'true' || 'false' }}
           # scheduled slot runs: the test key is a backup only once the main key's quota is fully used
           GEMINI_BACKUP_API_KEY: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 8 * * *') || inputs.slot) && secrets.GEMINI_TEST_API_KEY || '' }}
