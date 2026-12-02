@@ -191,13 +191,27 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
     feedback: list[str] = []
     previous = [h["title"] for h in history] + ([] if offline else _sister_titles())
     style = _pick_style(history, offline)
-    for attempt in range(1, (1 if offline else config.MAX_ATTEMPTS) + 1):
+    reserve_run = os.environ.get("RESERVE_FILL") == "true"
+    max_attempts = 1 if offline else (2 if reserve_run else config.MAX_ATTEMPTS)  # a spare run tries at most 2 ideas
+    for attempt in range(1, max_attempts + 1):
         if attempt > 1 and left() < 40:
             feedback.append("ran out of time for another attempt")
             break
+        if not offline:
+            from . import budget
+            if reserve_run and not budget.can_start_reel(keep=budget.REEL_COST):
+                # spares never eat the test key's last reel's worth (it backs up the slots)
+                print(f"[budget] test key has {budget.left()} requests left today; no spare attempt now")
+                feedback.append("daily request budget reached")
+                break
+            if not reserve_run and not budget.can_start_reel() and config.GEMINI_BACKUP_API_KEY \
+                    and config.GEMINI_KEY_NAME == "main" and budget.can_start_reel("test"):
+                print(f"[budget] main key has {budget.left()} requests left today; this reel uses the backup key")
+                config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
+            print(f"[budget] {config.GEMINI_KEY_NAME} key: {budget.used()} requests used today, {budget.left()} left")
         work = config.OUT_DIR / f"{stamp}-try{attempt}"
         work.mkdir(parents=True, exist_ok=True)
-        print(f"\n[main] ===== attempt {attempt}/{config.MAX_ATTEMPTS} ({left():.0f} min left) =====")
+        print(f"\n[main] ===== attempt {attempt}/{max_attempts} ({left():.0f} min left) =====")
 
         # agents 1+2: topic & hook, then the script & statement audit
         idea = None
