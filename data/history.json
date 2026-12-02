@@ -148,5 +148,16 @@
       "script writing failed: Gemini failed after 5s: gemini-3.5-flash: HTTP 429 (per-day: GenerateRequestsPerDayPerProjectPerModel-FreeTier)",
       "script writing failed: Gemini failed after 19s: gemini-3-flash-preview: HTTP 503"
     ]
+  },
+  {
+    "date": "20261202-144150",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: the GPT backup didn't answer",
+      "script writing failed: the GPT backup didn't answer",
+      "script writing failed: the GPT backup didn't answer"
+    ]
   }
 ]
