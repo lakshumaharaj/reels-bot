@@ -203,5 +203,16 @@
       "script writing failed: the GPT backup didn't answer",
       "script writing failed: the GPT backup didn't answer"
     ]
+  },
+  {
+    "date": "20261202-153845",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: the GPT backup didn't answer",
+      "script writing failed: the GPT backup didn't answer",
+      "script writing failed: the GPT backup didn't answer"
+    ]
   }
 ]
