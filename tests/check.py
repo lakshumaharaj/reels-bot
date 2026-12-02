@@ -147,7 +147,8 @@ _g.requests.post = _post
 import tempfile as _tf  # noqa: E402
 from pathlib import Path as _P  # noqa: E402
 from reelbot import budget as _bud  # noqa: E402
-_bud.FILE, _bud._state = _P(_tf.mkdtemp()) / "quota.json", None   # tests never touch the real data/quota.json
+_qd = _P(_tf.mkdtemp())   # tests never touch the real data/quota files
+_bud.FILE, _bud.DIR, _bud._mine = _qd / "quota.json", _qd / "quota", None
 _seq[:] = [_R(503), _R(503)]   # every model busy: no instant retry, one 15-min wait, then the BEST model answers
 assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and 900 in _sleeps and _asked == ["new", "old", "new"], (_asked, _sleeps)
 assert _bud.used() == 3, _bud.used()   # every request is counted against the key's daily budget
@@ -164,7 +165,102 @@ try:
     raise SystemExit("should have failed")
 except _g.ScriptError:
     pass
+assert _bud.exhausted_models() == {"new", "old"}   # remembered for the rest of the (Pacific) day
+_asked.clear(); _bud._mine = None                  # a LATER run the same day (other file, same folder)
+import os as _os  # noqa: E402
+_os.environ["GITHUB_RUN_ID"] = "999"
+try:
+    _g.call_gemini([{"text": "x"}], 0.1)
+    raise SystemExit("should have failed")
+except _g.ScriptError:
+    pass
+assert _asked == [], _asked                        # used-up models get ZERO requests in later runs
+assert _bud.key_used_up(["new", "old"]) and not _bud.key_used_up(["new", "old"], "test")
+
+# the main key used up for the day -> backup (test) key; busy answers NEVER move a run onto the test key
+_qd2 = _P(_tf.mkdtemp()); _bud.DIR, _bud._mine = _qd2 / "quota", None
+config.GEMINI_API_KEY, config.GEMINI_BACKUP_API_KEY, config.GEMINI_KEY_NAME = "x", "y", "main"
+_g._limited.clear(); _g._busy_until.clear(); _asked.clear(); _sleeps.clear()
+_seq[:] = [_R(503), _R(503), _R(503), _R(503)]
+try:
+    _g.call_gemini([{"text": "x"}], 0.1)
+    raise SystemExit("should have failed")
+except _g.ScriptError:
+    pass
+assert config.GEMINI_API_KEY == "x" and config.GEMINI_KEY_NAME == "main", "busy answers must not switch keys"
+assert _asked == ["new", "old", "new", "old"] and _sleeps == [900], (_asked, _sleeps)  # one 15-min break only
+_g._busy_until.clear(); _asked.clear()
+_seq[:] = [_R(429, "PerDay"), _R(429, "PerDay")]
+assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1}
+assert config.GEMINI_API_KEY == "y" and config.GEMINI_KEY_NAME == "test" and _asked == ["new", "old", "new"], _asked
+assert _bud.used("main") == 6 and _bud.used("test") == 1, (_bud.used("main"), _bud.used("test"))
+
+# a run stops asking after BUSY_CAP busy answers on a key (each busy answer costs a request of the daily limit)
+_bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
+_g._busy_until.clear(); _asked.clear()
+_seq[:] = [_R(503)] * 40
+for _ in range(6):
+    try:
+        _g.call_gemini([{"text": "x"}], 0.1)
+    except _g.ScriptError:
+        pass
+    _g._busy_until.clear()
+assert len(_asked) == _bud.BUSY_CAP["test"] == _bud.busy_count("test"), (len(_asked), _bud.busy_count("test"))
+_seq[:] = []
+config.GEMINI_API_KEY, config.GEMINI_BACKUP_API_KEY, config.GEMINI_KEY_NAME = "x", "", "main"
+_bud._mine = None
 print("gemini calls ok")
+
+# the voice: main key fails -> backup key; the text steps keep their own key afterwards
+from reelbot import tts as _tts  # noqa: E402
+_tried = []
+def _fake_voice(scenes, work):
+    _tried.append(config.GEMINI_API_KEY)
+    if config.GEMINI_API_KEY == "x":
+        raise RuntimeError("HTTP 503")
+    return ("a.wav", [], [])
+_tts._narrate_gemini, _tts.time.sleep = _fake_voice, (lambda s: None)
+config.GEMINI_API_KEY, config.GEMINI_BACKUP_API_KEY, config.VOICE_ENGINE = "x", "y", "gemini"
+assert _tts.narrate([{"narration": "hi"}], _P(_tf.mkdtemp())) == ("a.wav", [], [])
+assert _tried == ["x", "y"] and config.GEMINI_API_KEY == "x" and _tts.last_engine == "gemini", _tried
+config.GEMINI_BACKUP_API_KEY = ""
+print("voice ok")
+
+# the reserve store: a missing branch is empty, an unreachable one is NEVER treated as empty (no wipe),
+# never more than 2 reels, oldest first, and two runs can't overwrite each other's change
+import subprocess as _sp_  # noqa: E402
+from reelbot import reserve as _rs  # noqa: E402
+_bare = _P(_tf.mkdtemp()) / "r.git"
+_sp_.run(["git", "init", "-q", "--bare", str(_bare)], check=True)
+_rs._remote = lambda: str(_bare)
+_rs.time.sleep = lambda s: None
+config.OUT_DIR = _P(_tf.mkdtemp())
+assert _rs.count() == 0 and _rs.take([]) is None
+_v = _P(_tf.mkdtemp()) / "v.mp4"; _v.write_bytes(b"video")
+assert _rs.save(_v, {"title": "A"}, "20261202-1") == 1
+assert _rs.save(_v, {"title": "B"}, "20261202-2") == 2
+assert _rs.save(_v, {"title": "C"}, "20261202-3") == 2 and _rs.count() == 2
+_got = _rs.take(["b"])                       # B already posted somehow: skipped and dropped, C is used
+assert _got and _got[1]["title"] == "C" and _rs.count() == 0, _got
+_rs.save(_v, {"title": "D"}, "20261202-4")
+_d = _P(_tf.mkdtemp()) / "r"; _old_sha = _rs._checkout(_d)
+_rs.save(_v, {"title": "E"}, "20261202-5")   # another run changed the store meanwhile
+try:
+    _rs._push(_d, _old_sha)
+    raise SystemExit("a stale write must be refused")
+except _sp_.CalledProcessError:
+    pass
+assert _rs.count() == 2
+_rs._remote = lambda: "/nonexistent/repo.git"   # GitHub unreachable: errors, but nothing is wiped
+try:
+    _rs.count()
+    raise SystemExit("should have failed")
+except RuntimeError:
+    pass
+assert _rs.take([]) is None
+_rs._remote = lambda: str(_bare)
+assert _rs.count() == 2
+print("reserve ok")
 
 # beat-sheet features: list card, word-keyed changes, figures of speech, explaining scenes stay on screen
 from reelbot.spec import normalize_scene, _physical  # noqa: E402
@@ -178,7 +274,7 @@ _sp = build_render_spec({"scenes": [{"narration": "the world mutes", "props": [{
 assert _sp["scenes"][0]["props"][0]["state_t0"] == 0.5 and all(x["kind"] == "base" for x in _sp["shots"]), _sp["shots"]
 print("beat sheet ok")
 
-_bud._state = {}
+_bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
 _bud.spend(50)
 assert not _bud.can_start_reel() and _bud.can_start_reel("test") and _bud.left() == 10
 print("budget ok")

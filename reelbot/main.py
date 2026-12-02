@@ -199,6 +199,21 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             break
         if not offline:
             from . import budget
+            from .script_gen import _models
+            if budget.key_used_up(_models()[:6]):  # Google said so earlier today: send nothing more on this key
+                print(f"[budget] every model's daily limit is used up on the {budget.key_name()} key today; "
+                      f"no request sent" + ("; the next reserve window tries again" if reserve_run else ""))
+                if not reserve_run and config.GEMINI_BACKUP_API_KEY and config.GEMINI_KEY_NAME == "main" \
+                        and not budget.key_used_up(_models()[:6], "test"):
+                    config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
+                    print("[budget] this reel uses the backup key")
+                else:
+                    feedback.append("daily AI limit used up")
+                    break
+            if budget.too_busy():
+                print("[budget] Google stayed busy in this run; stopping so the key keeps its requests for later")
+                feedback.append("Google stayed busy")
+                break
             if reserve_run and not budget.can_start_reel(keep=budget.REEL_COST):
                 # spares never eat the test key's last reel's worth (it backs up the slots)
                 print(f"[budget] test key has {budget.left()} requests left today; no spare attempt now")
@@ -232,6 +247,8 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             except Exception as e:  # noqa: BLE001 - e.g. Gemini down / out of quota, unusable draft
                 print(f"[main] script writing failed: {e}")
                 feedback.append(f"script writing failed: {str(e)[:150]}")
+                if reserve_run and ("used up" in str(e) or "busy" in str(e)):
+                    break  # the AI is unavailable on the test key: another idea would fail the same way (and cost)
                 continue
             if problems:
                 feedback += problems
@@ -265,6 +282,14 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
 
         # agent 3b: voice + sound; agent 4: render + loudness + manifest; agent 5: pre-publish QA
         words, durations, audio = assets.audio(script, work, offline)
+        from . import tts
+        if not offline and config.VOICE_ENGINE == "gemini" and tts.last_engine != "gemini" \
+                and (reserve_run or os.environ.get("HAS_RESERVE") == "1"):
+            # every reel has the same Gemini voice: a spare is never made with the stand-in voice, and a slot with
+            # a spare ready posts the spare instead of a reel in a different voice
+            print("[main] the Gemini voice is unavailable right now; not making this reel with a different voice")
+            feedback.append("Gemini voice unavailable")
+            break
         for rnd in range(2):
             name = f"reel-{stamp}-{attempt}{'abc'[rnd]}"
             final, spec = assembly.build(script, words, durations, audio, work, name)
@@ -340,7 +365,11 @@ def fill_reserve(stamp: str, history: list[dict]) -> int:
             print(f"[reserve] no reel passed the checks this time: {problems[-5:]}")
             break
         script.update(metadata(script))
-        n = reserve.save(final, script, t)
+        try:
+            n = reserve.save(final, script, t)
+        except Exception as e:  # noqa: BLE001 - GitHub unreachable 3 times: keep the file in the run's artifacts
+            print(f"[reserve] {e}; the finished reel is in this run's files")
+            break
         history = history + [{"date": t, "title": script["title"], "format": script.get("format", ""),
                               "look": script.get("look", ""), "ending": script["scenes"][-1]["narration"]}]
     return 0
@@ -409,6 +438,8 @@ def run(upload: bool, offline: bool) -> int:
             print(f"[main] couldn't check the reserve: {e}")
         if has_reserve and slot_run:  # with a reserve reel ready, never post much later than the slot time
             config.TIME_BUDGET_MIN = min(config.TIME_BUDGET_MIN, config.LEAD_MINUTES + 40)
+        if has_reserve:
+            os.environ["HAS_RESERVE"] = "1"
         print(f"[main] reserve reel available: {has_reserve}")
 
     final, script, problems = make_checked_reel(stamp, history, offline)

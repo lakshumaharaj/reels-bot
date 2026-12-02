@@ -399,6 +399,8 @@ def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, 
         if r.status_code in (400, 403, 404) or (r.status_code == 429 and "limit: 0" in r.text):
             err = ScriptError(f"{model}: HTTP {r.status_code} {r.text[:160]}")
             print(f"[{tag}] skipping {err}")
+            if r.status_code == 404 or r.status_code == 429:  # not offered to this key: don't ask again today
+                budget.mark_exhausted(model)
             return None, err, "skip"
         if r.status_code == 429:  # log Google's exact reason: per-minute (resets in a minute) or per-day
             txt = r.text
@@ -424,14 +426,23 @@ def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, 
     return None, err, kind
 
 
+BUSY_COOLDOWN = 10 * 60   # a model that just said "busy" is left alone this long (every busy answer costs quota)
+_busy_until: dict = {}    # model -> time it may be asked again
+
+
 def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: str = "gemini",
                 quick: bool = False, light: bool = False) -> dict:
     """One JSON request to Gemini, shared by every step. Logs each wait, so slow runs are easy to diagnose.
-    The newest model is always tried first for writing and checks (they decide the video's quality); light=True
-    (planning ideas, drawing objects) starts on the older models, saving the newest model's small daily limit.
-    A model only moves to the back after it actually hit its limit in this run, never for one busy answer.
-    Google overloaded (503/timeouts): wait 3 min and go round again, for up to 15 min (busy answers don't use quota).
-    Per-minute limits: one pause (2 min for image checks), then stop. Daily limits: no waiting; switch to the backup key."""
+
+    Quota-safe (Google counts EVERY request against the daily limit, busy/overloaded answers included):
+    - writing and checks try the best model first; light jobs (ideas, drawings) start on the older models;
+    - a model that answers "busy" is not asked again for 10 minutes; the next model is tried instead;
+    - when every usable model is busy: one 15-minute break, then start again from the best model;
+    - a model whose DAILY limit is used up is remembered for the rest of the day (data/quota), so later steps and
+      later runs never spend a request on it; if every model is used up, nothing is sent at all;
+    - per-minute limits: up to two short pauses (2 min each for image checks);
+    - daily limits used up on the main key: switch to the backup key. Busy answers never switch keys (Google's
+      servers are busy for every key alike), and after BUSY_CAP busy answers in one run the run stops asking."""
     if not config.GEMINI_API_KEY:
         raise ScriptError("GEMINI_API_KEY is not set (get a free key at aistudio.google.com).")
     order = _models()[:6]
@@ -439,46 +450,73 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
         main = [m for m in order if "lite" not in m]
         order = list(reversed(main)) + [m for m in order if m not in main]
     order = [m for m in order if m not in _limited] + [m for m in order if m in _limited]
-    last_err, t_all, dead = None, time.time(), set()
+    last_err, t_all = None, time.time()
+    dead = set(budget.exhausted_models())  # used up today on this key (known from earlier steps/runs)
     from . import llm_fallback
-    minute_pauses, busy_waits = 0, 0
+    minute_pauses, busy_waits, why = 0, 0, ""
     while True:
+        usable = [m for m in order if m not in dead]
+        if not usable:
+            print(f"[{tag}] every model's DAILY limit is used up on the {budget.key_name()} key (no request sent)")
+            last_err = last_err or ScriptError(f"every model's daily limit is used up on the {budget.key_name()} key")
+            why = "used-up"
+            break
+        if budget.too_busy():
+            print(f"[{tag}] Google answered 'busy' {budget.busy_count()} times in this run; stopping here so the "
+                  f"{budget.key_name()} key keeps its daily requests for later")
+            last_err, why = ScriptError("Google stayed busy (request budget for busy answers used)"), "busy"
+            break
+        ready = [m for m in usable if _busy_until.get(m, 0) <= time.time()]
+        if not ready:
+            if busy_waits >= 1:
+                last_err, why = last_err or ScriptError("Google stayed busy"), "busy"
+                break
+            # every usable model said "busy" recently: one 15-minute break, then the best model first
+            print(f"[{tag}] every model says Google is busy; waiting 15 min, then trying again from the best model")
+            busy_waits += 1
+            time.sleep(BUSY_WAIT)
+            _busy_until.clear()
+            continue
         kinds = []
-        for model in order:
-            if model in dead:
-                continue
+        for model in ready:
+            if budget.too_busy():
+                break
             out, err, kind = _try_model(model, parts, temperature, timeout, tag, quick, t_all)
             if kind == "ok":
                 return out
+            if kind == "busy":
+                _busy_until[model] = time.time() + BUSY_COOLDOWN
+                budget.busy()
             if kind in ("per-day", "per-minute", "limit"):
                 _limited.add(model)
             if kind in ("skip", "per-day"):
                 dead.add(model)  # nothing to gain from asking it again today
+                if kind == "per-day":
+                    budget.mark_exhausted(model)
             last_err = err or last_err
             kinds.append(kind)
-        if llm_fallback.available() or not kinds:
+        if any(k in ("per-minute", "limit") for k in kinds):
+            if minute_pauses < (3 if tag == "qa" else 2):
+                wait = 125 if tag == "qa" else 65
+                print(f"[{tag}] models at their per-minute limit; waiting {wait}s")
+                minute_pauses += 1
+                time.sleep(wait)
+                for m in order:  # the per-minute limit has reset: these may be asked again
+                    _limited.discard(m)
+                continue
+            why = "minute"
             break
-        if kinds and all(k == "busy" for k in kinds if k != "skip") and busy_waits < 1:
-            # every model is overloaded: one 15-minute break, then go round again from the best model
-            print(f"[{tag}] every model says Google is busy; waiting 15 min, then trying again from the best model")
-            busy_waits += 1
-            time.sleep(BUSY_WAIT)
-            continue
-        if any(k in ("per-minute", "limit") for k in kinds) and minute_pauses < (2 if tag == "qa" else 1):
-            wait = 125 if tag == "qa" else 65
-            print(f"[{tag}] models at their per-minute limit; waiting {wait}s")
-            minute_pauses += 1
-            time.sleep(wait)
-            continue
-        if all(k in ("per-day", "skip") for k in kinds):
-            print(f"[{tag}] every model's DAILY limit is used up on this key")
-        break
-    if config.GEMINI_BACKUP_API_KEY and config.GEMINI_API_KEY != config.GEMINI_BACKUP_API_KEY:
-        # main key's quota is used up: switch to the backup key for the rest of this run (voice included)
+        if kinds:
+            continue  # busy ones are cooling down, used-up ones are dead: the loop decides what is left
+    if why == "used-up" and config.GEMINI_BACKUP_API_KEY and config.GEMINI_API_KEY != config.GEMINI_BACKUP_API_KEY:
+        # the main key's DAILY limit is used up: switch to the backup key for the rest of this run (voice included).
+        # Never for busy answers or per-minute limits: those are Google's servers, and the other key would only pay
+        # for the same busy answers.
         print(f"[{tag}] main Gemini key is out of quota; switching to the backup key")
         config.GEMINI_API_KEY = config.GEMINI_BACKUP_API_KEY
         config.GEMINI_KEY_NAME = "test"
         _limited.clear()
+        _busy_until.clear()
         return call_gemini(parts, temperature, timeout=timeout, tag=tag, quick=quick, light=light)
     if llm_fallback.available():
         print(f"[{tag}] Gemini unavailable ({last_err}); switching to the free backup AI")
