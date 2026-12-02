@@ -259,7 +259,7 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         if attempt > 1 and left() < 40:
             feedback.append("ran out of time for another attempt")
             break
-        if not offline:
+        if not offline and os.environ.get("FORCE_GPT") != "true":
             from . import budget
             from .script_gen import _models
             if budget.key_used_up(_models()[:6]):  # Google said so earlier today: send nothing more on this key

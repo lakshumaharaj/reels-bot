@@ -443,6 +443,13 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     - per-minute limits: up to two short pauses (2 min each for image checks);
     - daily limits used up on the main key: switch to the backup key. Busy answers never switch keys (Google's
       servers are busy for every key alike), and after BUSY_CAP busy answers in one run the run stops asking."""
+    import os
+    if os.environ.get("FORCE_GPT") == "true":  # owner-requested GPT test run (manual, never a slot): skip Gemini
+        from . import llm_fallback
+        out = llm_fallback.call(parts, temperature, tag=tag, gemini_used_up=True)
+        if out is None:
+            raise ScriptError("the GPT backup didn't answer")
+        return out
     if not config.GEMINI_API_KEY:
         raise ScriptError("GEMINI_API_KEY is not set (get a free key at aistudio.google.com).")
     order = _models()[:6]

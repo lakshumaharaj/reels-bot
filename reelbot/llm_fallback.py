@@ -88,7 +88,8 @@ def _messages(parts: list[dict]) -> tuple[list[dict], bool]:
             content.append({"type": "text", "text": part["text"]})
         elif "inline_data" in part:
             d = part["inline_data"]
-            content.append({"type": "image_url", "image_url": {"url": f"data:{d['mime_type']};base64,{d['data']}"}})
+            content.append({"type": "image_url", "image_url": {"url": f"data:{d['mime_type']};base64,{d['data']}",
+                                                               "detail": "low"}})  # small: fits free request limits
             has_image = True
     if not has_image:  # plain string is the most widely supported form
         return [{"role": "user", "content": "\n".join(c["text"] for c in content)}], False
@@ -137,7 +138,7 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
                 if r.status_code == 429 and attempt == 1:
                     _spent.add(model)  # still limited after the wait: its daily allowance is gone for this run
                 if r.status_code != 200:
-                    print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code}")
+                    print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code} {r.text[:200]}")
                     break
                 try:
                     text = r.json()["choices"][0]["message"]["content"] or ""
