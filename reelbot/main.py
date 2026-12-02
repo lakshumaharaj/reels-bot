@@ -221,8 +221,10 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                 continue
             if problems:
                 feedback += problems
-                if any(p.startswith(("safety", "fact-check")) for p in problems):
-                    ideation.drop(idea, problems[0])  # a bad premise is never tried again
+                if any(p.startswith(("safety", "fact-check", "quality")) for p in problems):
+                    # a bad premise, or a topic that stayed unfunny after a punch-up, is not tried again:
+                    # the next attempt takes a different idea from the plan
+                    ideation.drop(idea, problems[0])
                 continue
         print(f"[main] script: {script['title']} ({len(script['scenes'])} scenes, star: {script.get('star')})")
 

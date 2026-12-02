@@ -165,6 +165,22 @@ def audit(d: dict) -> tuple[dict, list[str]]:
             print(f"[audit] rewrite failed ({e}); continuing with the draft")
             break
     problems = review_draft(d)
+    if problems and len(problems) == 1 and problems[0].startswith("quality"):
+        # quality just under the bar (usually humor): one punch-up rewrite, then a second look, before giving up
+        print("[audit] quality just under the bar; one punch-up rewrite")
+        try:
+            d = ideation.rewrite(d, ["The script reviewer scored it too low: " + problems[0][:400],
+                                     "PUNCH UP THE COMEDY on every flat line: sharper sarcasm, absurd mental images, "
+                                     "a funnier twist and a funnier ending; keep every fact, the topic, the hook and "
+                                     "the visuals; same length"])
+            for k in range(MAX_REWRITES):  # the punch-up must still pass the free checks
+                notes = code_checks(d)
+                if not notes:
+                    break
+                d = ideation.rewrite(d, notes)
+            problems = review_draft(d)
+        except Exception as e:  # noqa: BLE001
+            print(f"[audit] punch-up failed ({e})")
     if not problems and d.get("picture_notes"):  # the picture doesn't show what a line says: fix the visuals once
         notes = d["picture_notes"]
         print(f"[audit] picture doesn't match the words in {len(notes)} place(s)" + "".join(f"\n[audit]  - {n}" for n in notes))
