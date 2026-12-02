@@ -158,5 +158,14 @@
       "script writing failed: Gemini failed after 1s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava",
       "daily AI limit used up"
     ]
+  },
+  {
+    "date": "20261202-164958",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "daily AI limit used up"
+    ]
   }
 ]
