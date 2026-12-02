@@ -148,6 +148,10 @@ def review_images(images: list[bytes], script: dict, final: bool = True, lines: 
         parts.append({"text": f"Frame {i + 1}:" + (f' (spoken: "{lines[i]}")' if lines and i < len(lines) else "")})
         parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(jpg).decode()}})
     res = _gemini_parts(parts)
+    if "issue" in res and "problems" not in res:  # a single problem sent on its own
+        res = {"pass": False, "problems": [res]}
+    if res.get("_was_list"):  # a bare list of problems: an empty list means the frames passed
+        res = {"pass": not res["problems"], "problems": [p for p in res["problems"] if isinstance(p, (dict, str))]}
     if res.get("pass") is True and not res.get("problems"):
         return []
     out = []

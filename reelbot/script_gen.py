@@ -493,9 +493,19 @@ def _gemini(prompt: str, temperature: float, tag: str = "script", quick: bool = 
 
 
 def _parse_json(text: str) -> dict:
+    """The AI's JSON answer, always as an object. Some answers come back as a bare list ([{...}, ...]): a list of one
+    object is that object; any other list is kept under "items" (and "problems"/"frames" for the checks that read
+    those), so no step ever crashes on the shape of an answer."""
     text = text.strip()
     text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
-    return json.loads(text)
+    out = json.loads(text)
+    if isinstance(out, list):
+        if len(out) == 1 and isinstance(out[0], dict):
+            return out[0]
+        return {"items": out, "problems": out, "frames": out, "_was_list": True}
+    if not isinstance(out, dict):
+        raise ValueError(f"expected a JSON object, got {type(out).__name__}")
+    return out
 
 
 def _validate(s: dict) -> dict:
