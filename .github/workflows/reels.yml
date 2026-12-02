@@ -21,9 +21,9 @@ on:
         type: boolean
         default: true
       mode:
-        description: "What to make"
+        description: "What to make (replace = a missed slot's replacement: posts a ready spare reel first, else makes one on the TEST key)"
         type: choice
-        options: [reel, reserve, voice_samples, ig_test, grab_run]
+        options: [reel, replace, reserve, voice_samples, ig_test, grab_run]
         default: reel
       slot:
         description: "This is a scheduled slot run started on time by Claude's scheduled task (uses the MAIN key)"
@@ -89,7 +89,7 @@ jobs:
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
 
       - name: Make reel
-        if: github.event_name == 'schedule' || inputs.mode == 'reel' || inputs.mode == 'reserve'
+        if: github.event_name == 'schedule' || inputs.mode == 'reel' || inputs.mode == 'replace' || inputs.mode == 'reserve'
         timeout-minutes: 180
         env:
           PYTHONUNBUFFERED: "1"
@@ -100,6 +100,7 @@ jobs:
           SLOT_RUN: ${{ inputs.slot && 'true' || 'false' }}
           # which key GEMINI_API_KEY is, for the daily request budget (data/quota/)
           GEMINI_KEY_NAME: ${{ (((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve' || (github.event_name == 'workflow_dispatch' && !inputs.slot)) && secrets.GEMINI_TEST_API_KEY) && 'test' || 'main' }}
+          REPLACEMENT: ${{ inputs.mode == 'replace' && 'true' || 'false' }}
           RESERVE_FILL: ${{ ((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve') && 'true' || 'false' }}
           # scheduled slot runs: the test key is a backup only once the main key's quota is fully used
           GEMINI_BACKUP_API_KEY: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 8 * * *' && github.event.schedule != '0 11 * * *') || inputs.slot) && secrets.GEMINI_TEST_API_KEY || '' }}
@@ -198,7 +199,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Save history
-        if: always() && (github.event_name == 'schedule' || inputs.mode == 'reel' || inputs.mode == 'reserve')
+        if: always() && (github.event_name == 'schedule' || inputs.mode == 'reel' || inputs.mode == 'replace' || inputs.mode == 'reserve')
         run: |
           git config user.name "reel-bot"
           git config user.email "reel-bot@users.noreply.github.com"
@@ -209,7 +210,7 @@ jobs:
             if git fetch -q origin "$GITHUB_REF_NAME"; then
               python -m reelbot.sync_data "$BASE" FETCH_HEAD
               git reset -q FETCH_HEAD   # the branch moves to the latest commit; only data files are added below
-              git add data/*.json
+              git add -A -- 'data/*.json' 2>/dev/null || true
               git add -A data/quota 2>/dev/null || true
               git diff --cached --quiet && exit 0
               git commit -qm "reel: $(date -u +%F' '%H:%M) [skip ci]"

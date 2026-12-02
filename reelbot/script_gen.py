@@ -546,8 +546,22 @@ def _parse_json(text: str) -> dict:
     return out
 
 
+def _unwrap(s):
+    """The script itself, even when the AI wrapped it ({"script": {...}}, [{...}], a bare list of scenes)."""
+    if isinstance(s, dict) and s.get("_was_list"):
+        items = s.get("items") or []
+        if items and all(isinstance(x, dict) and "narration" in x for x in items):
+            return {"scenes": items}
+        s = next((x for x in items if isinstance(x, dict) and "scenes" in x), s)
+    if isinstance(s, dict) and not s.get("scenes"):
+        inner = [v for v in s.values() if isinstance(v, dict) and v.get("scenes")]
+        if len(inner) == 1:
+            return {**{k: v for k, v in s.items() if not isinstance(v, dict)}, **inner[0]}
+    return s
+
+
 def _validate(s: dict) -> dict:
-    s = normalize_script(s)
+    s = normalize_script(_unwrap(s))
     if not (5 <= len(s["scenes"]) <= 26):
         raise ScriptError(f"Bad scene count: {len(s['scenes'])}")
     s["title"] = (s.get("title") or s["scenes"][0]["narration"])[:90]
@@ -647,6 +661,17 @@ def core(d: dict) -> dict:
                               "tags", "claims", "music", "voice_style") if k in d}
 
 
+def _yes(v) -> bool:
+    return v is True or str(v).strip().lower() in ("true", "yes", "1", "pass", "safe")
+
+
+def _complete_review(r) -> bool:
+    if not isinstance(r, dict) or r.get("_was_list"):
+        return False
+    q = r.get("quality")
+    return "safe" in r and "pass" in r and isinstance(q, dict) and all(k in q for k in ("hook", "interest", "humor", "clarity"))
+
+
 def review_draft(draft: dict) -> list[str]:
     """Fact + safety + quality + punch-up review (one AI request). Applies the safe fixes in place.
     Returns [] if the draft is approved, else the reasons it was rejected."""
@@ -660,9 +685,17 @@ def review_draft(draft: dict) -> list[str]:
                 + (f"; effect {eff}" if eff and eff not in ("motes", "stars") else "") + (f"; close-up of {who}" if who else "") + "]")
     cast = "; ".join(f"{k}: {v}" for k, v in (draft.get("cast") or {}).items())
     narration = "\n".join(f"{i}: {sc['narration']}   {shown(sc)}" for i, sc in enumerate(draft["scenes"])) + (f"\nCast: {cast}" if cast else "")
-    review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
-                                         claims=json.dumps(draft.get("claims", []), ensure_ascii=False))
-                     + LESSONS_TAIL + lessons() + "\n(For check E, a line that breaks one of these rules is a picture_notes entry.)", 0.1)
+    prompt = (CHECK_PROMPT.format(title=draft["title"], narration=narration,
+                                  claims=json.dumps(draft.get("claims", []), ensure_ascii=False))
+              + LESSONS_TAIL + lessons() + "\n(For check E, a line that breaks one of these rules is a picture_notes entry.)")
+    review = _gemini(prompt, 0.1)
+    if not _complete_review(review):  # a malformed answer is asked again, never read as a rejection
+        print(f"[script] the review answer was incomplete ({sorted(review)[:8]}); asking again")
+        review = _gemini(prompt, 0.1)
+        if not _complete_review(review):
+            raise ScriptError("the script review answered twice without its verdicts")
+    for k in ("safe", "pass"):
+        review[k] = _yes(review.get(k))
     if config.QA_ENABLED and review.get("safe") is not True:
         risks = [str(r) for r in (review.get("risks") or ["rejected by the safety check"])]
         print(f"[script] safety check rejected ({draft['title']}): {risks}")

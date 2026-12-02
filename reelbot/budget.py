@@ -18,8 +18,9 @@ from zoneinfo import ZoneInfo
 
 from . import config
 
-DAILY_LIMIT = {"main": 60, "test": 60}
-REEL_COST = 14            # a typical reel (write, check, rewrite, preview, review, final check), with some slack
+DAILY_LIMIT = {"main": 90, "test": 90}  # Google: about 20 a day per model, 5 usable models; kept a little under
+REEL_COST = 18            # a typical reel (write, check, rewrite, preview, review, final check), with some slack
+EXHAUSTED_TTL_H = 3       # a "daily limit used up" answer is trusted for 3 hours (then one request checks again)
 BUSY_CAP = {"main": 20, "test": 10}  # busy answers per run per key before this run stops asking (each one costs quota)
 DIR = config.DATA_DIR / "quota"
 FILE = config.DATA_DIR / "quota.json"   # the old single file (still read for today, never written)
@@ -127,20 +128,54 @@ def too_busy(name: str | None = None) -> bool:
 
 
 def mark_exhausted(model: str, name: str | None = None) -> None:
-    """Google said this model's DAILY limit is used up on this key: remember it until midnight Pacific."""
+    """Google said this model's DAILY limit is used up on this key: no more requests to it for a few hours."""
     name = name or key_name()
-    ex = _me()["exhausted"].setdefault(name, [])
-    if model not in ex:
-        ex.append(model)
-        _save()
+    ex = _me()["exhausted"].get(name)
+    if not isinstance(ex, dict):  # older files kept a plain list
+        ex = {m: datetime.now(ZoneInfo("UTC")).isoformat() for m in (ex or [])}
+        _me()["exhausted"][name] = ex
+    ex[model] = datetime.now(ZoneInfo("UTC")).isoformat()
+    _save()
 
 
 def exhausted_models(name: str | None = None) -> set[str]:
+    """Models whose daily limit was reported used up on this key in the last EXHAUSTED_TTL_H hours (today only)."""
     name = name or key_name()
     out: set[str] = set()
+    now = datetime.now(ZoneInfo("UTC"))
     for r in _all_today():
-        out.update((r.get("exhausted") or {}).get(name, []))
+        ex = (r.get("exhausted") or {}).get(name) or {}
+        if isinstance(ex, list):
+            out.update(ex)
+            continue
+        for m, t in ex.items():
+            try:
+                if (now - datetime.fromisoformat(t)).total_seconds() < EXHAUSTED_TTL_H * 3600:
+                    out.add(m)
+            except (TypeError, ValueError):
+                out.add(m)
     return out
+
+
+def later_slots_today(now: datetime | None = None) -> int:
+    """How many slot posts are still to come in this Pacific day (Google's quota day) after the current slot."""
+    from datetime import timedelta
+    now = now or datetime.now(ZoneInfo("UTC"))
+    pac = ZoneInfo("America/Los_Angeles")
+    day_end = (now.astimezone(pac) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    n = 0
+    for d in (0, 1):
+        for s in config.SLOTS_UTC:
+            h, m = (int(x) for x in s.split(":"))
+            t = (now + timedelta(days=d)).replace(hour=h, minute=m, second=0, microsecond=0)
+            if now + timedelta(minutes=config.LEAD_MINUTES + 20) < t < day_end:
+                n += 1
+    return n
+
+
+def slot_can_try_again(name: str | None = None) -> bool:
+    """A slot may spend more than one reel's worth only if every later slot today still keeps its own share."""
+    return left(name) >= REEL_COST * (later_slots_today() + 1)
 
 
 def key_used_up(models: list[str], name: str | None = None) -> bool:

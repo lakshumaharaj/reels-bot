@@ -295,6 +295,78 @@ assert _sp["scenes"][0]["props"][0]["state_t0"] == 0.5 and all(x["kind"] == "bas
 print("beat sheet ok")
 
 _bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
-_bud.spend(50)
+_bud.spend(80)
 assert not _bud.can_start_reel() and _bud.can_start_reel("test") and _bud.left() == 10
 print("budget ok")
+
+# ---- deep-audit fixes (3 Dec 2026) ----
+# a wrapped or listed script is unwrapped, never "Bad scene count: 0"
+from reelbot.script_gen import _unwrap, _validate as _val, _complete_review, _yes  # noqa: E402
+_scn = [{"narration": f"line {i} says a thing here"} for i in range(6)]
+assert len(_val({"script": {"title": "x", "scenes": _scn}})["scenes"]) == 6
+assert len(_val({"items": _scn, "_was_list": True})["scenes"]) == 6
+assert _yes("true") and _yes(True) and not _yes(None) and not _yes("false")
+assert not _complete_review({"pass": True}) and _complete_review({"safe": True, "pass": True, "quality": {
+    "hook": 8, "interest": 8, "humor": 8, "clarity": 8}})
+# an incomplete review answer is asked again (and never drops the idea as "unsafe")
+from reelbot import script_gen as _sg  # noqa: E402
+_answers = [{"pass": True}, {"safe": "true", "pass": "true", "quality": {"hook": 9, "interest": 9, "humor": 9,
+                                                                       "clarity": 9}}]
+_old_g = _sg._gemini
+_sg._gemini = lambda *a, **k: _answers.pop(0)
+_d = {"title": "x", "scenes": [{"narration": "a fine line of words", "props": []} for _ in range(6)]}
+assert _sg.review_draft(_d) == [] and not _answers
+_sg._gemini = _old_g
+print("review answers ok")
+
+# the quota day: later slots keep their share; "used up" is trusted for 3 hours only
+from datetime import timedelta as _td  # noqa: E402
+assert [_bud.later_slots_today(datetime(2026, 12, 3, h, 22, tzinfo=timezone.utc)) for h in (1, 5, 9, 13)] == [1, 0, 3, 2]
+_bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
+_bud.mark_exhausted("m1", "main")
+assert "m1" in _bud.exhausted_models("main")
+_bud._me()["exhausted"]["main"]["m1"] = (datetime.now(timezone.utc) - _td(hours=4)).isoformat()
+assert "m1" not in _bud.exhausted_models("main")
+print("quota day ok")
+
+# a slot that was already tried is recognised (the backup timer then spends nothing, or a spare goes first)
+from reelbot.main import _slot_already_tried  # noqa: E402
+_st3 = slot_start(datetime(2026, 12, 3, 10, 52, tzinfo=timezone.utc))
+assert _slot_already_tried([{"date": "20261203-092300", "title": "(skipped)", "media_id": None, "problems": ["x"]}], _st3)
+assert not _slot_already_tried([{"date": "20261203-052300", "title": "(skipped)", "media_id": None}], _st3)
+print("repeat slot ok")
+
+# Instagram: a publish that timed out but went through is found, never posted twice
+from reelbot import instagram as _ig  # noqa: E402
+_calls = []
+class _IR:
+    def __init__(s, code, data): s.status_code, s._d, s.text = code, data, json.dumps(data)
+    def json(s): return s._d
+_cap = "Can a test reel post? 🤯"
+def _ig_post(url, **k):
+    _calls.append("post:" + url.rsplit("/", 1)[-1])
+    if url.endswith("media_publish"):
+        raise _ig.requests.Timeout("slow")
+    return _IR(200, {"id": "c1"})
+def _ig_get(url, **k):
+    _calls.append("get:" + url.rsplit("/", 1)[-1])
+    if url.endswith("/media"):
+        posted = any(c == "post:media_publish" for c in _calls)
+        return _IR(200, {"data": [{"id": "m9", "caption": _cap, "permalink": "p",
+                                   "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")}] if posted else []})
+    if "content_publishing_limit" in url:
+        return _IR(200, {"data": [{"quota_usage": 1, "config": {"quota_total": 50}}]})
+    return _IR(200, {"status_code": "FINISHED"})
+_ig.requests.post, _ig.requests.get = _ig_post, _ig_get
+_ig.time.sleep = lambda s: None
+_ig.host_video = lambda v: "https://example.invalid/v.mp4"
+_ig.caption_for = lambda script: _cap
+config.IG_USER_ID, config.IG_ACCESS_TOKEN = "u", "t"
+assert _ig.upload(_P("v.mp4"), {"title": "x"}) == {"media_id": "m9", "permalink": "p"}
+assert _calls.count("post:media_publish") == 1, _calls   # found on Instagram: not published a second time
+print("instagram ok")
+
+# data/*.json merge keeps deletions this run made (e.g. a cleared token warning)
+assert _merge({"w": 1}, _MISS, {"w": 1}) is _MISS
+print("deep audit ok")
+

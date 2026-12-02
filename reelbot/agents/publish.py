@@ -29,7 +29,13 @@ def post(video: Path, script: dict, history: list[dict], entry: dict) -> dict:
     from ..instagram import upload as ig_upload
     script.update(metadata(script))
     print(f"[publish] title: {script['title']} | tags: {', '.join(script['tags'])}")
-    res = ig_upload(video, script)
+    import time
+    try:
+        res = ig_upload(video, script)
+    except Exception as e:  # noqa: BLE001 - Instagram hiccup: one more full try (never posts twice: see upload())
+        print(f"[publish] posting failed ({str(e)[:200]}); trying once more in 2 min")
+        time.sleep(120)
+        res = ig_upload(video, script)
     entry["media_id"], entry["permalink"] = res["media_id"], res.get("permalink", "")
     try:
         from .. import engage

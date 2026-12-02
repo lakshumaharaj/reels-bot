@@ -7,7 +7,9 @@ Flow (Meta "Content Publishing" docs):
   4. POST /{ig-user-id}/media_publish  creation_id={container-id}
 Instagram allows 50 API posts per rolling 24 hours; this bot uses 6.
 """
+import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -134,13 +136,30 @@ def _container_url(video: Path, caption: str) -> str:
 
 
 def make_container(video: Path, script: dict) -> str:
-    """Uploads and waits until Instagram has processed it. Tries direct upload, then the public-URL method."""
+    """Uploads and waits until Instagram has processed it. The public-URL method first (it has worked every time;
+    the direct upload failed with ProcessingFailedError on every try so far), then the direct upload."""
     caption = caption_for(script)
     try:
-        return _container_resumable(video, caption)
-    except InstagramError as e:
-        print(f"[instagram] direct upload failed ({e}); trying the public-URL method")
         return _container_url(video, caption)
+    except (InstagramError, requests.RequestException, subprocess.CalledProcessError) as e:
+        print(f"[instagram] public-URL method failed ({str(e)[:200]}); trying the direct upload")
+        return _container_resumable(video, caption)
+
+
+def _recent_post(caption: str, minutes: int = 30) -> dict | None:
+    """Our post with this caption from the last few minutes, if Instagram already has it (so a retry never posts
+    the same reel twice)."""
+    try:
+        r = requests.get(f"{_base()}/{config.IG_USER_ID}/media", timeout=30, params={
+            "fields": "id,caption,permalink,timestamp", "limit": 5, "access_token": config.IG_ACCESS_TOKEN})
+        for m in _check(r, "recent media").get("data") or []:
+            ts = datetime.strptime(m.get("timestamp", "")[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+            if (m.get("caption") or "").strip()[:80] == caption.strip()[:80] and \
+                    (datetime.now(timezone.utc) - ts).total_seconds() < minutes * 60:
+                return {"media_id": m["id"], "permalink": m.get("permalink", "")}
+    except Exception as e:  # noqa: BLE001
+        print(f"[instagram] couldn't read recent posts: {e}")
+    return None
 
 
 def upload(video: Path, script: dict) -> dict:
@@ -153,10 +172,26 @@ def upload(video: Path, script: dict) -> dict:
         print(f"[instagram] posts in last 24h: {q['quota_usage']}/{total}")
         if q["quota_usage"] >= total:
             raise InstagramError("Instagram's 24-hour publishing limit is used up")
+    caption = caption_for(script)
+    if (done := _recent_post(caption)):  # an earlier try of this same run already went out
+        print("[instagram] this reel is already on Instagram (an earlier try went through)")
+        return done
     cid = make_container(video, script)
-    r = requests.post(f"{_base()}/{config.IG_USER_ID}/media_publish", timeout=60,
-                      data={"creation_id": cid, "access_token": tok})
-    media_id = _check(r, "publish")["id"]
+    media_id = None
+    for k in range(3):  # publish, carefully: a timed-out publish may still have gone through
+        try:
+            r = requests.post(f"{_base()}/{config.IG_USER_ID}/media_publish", timeout=90,
+                              data={"creation_id": cid, "access_token": tok})
+            media_id = _check(r, "publish")["id"]
+            break
+        except (InstagramError, requests.RequestException) as e:
+            print(f"[instagram] publish try {k + 1} failed: {str(e)[:200]}")
+            time.sleep(30)
+            if (done := _recent_post(caption)):
+                print("[instagram] it went through after all")
+                return done
+            if k == 2:
+                raise InstagramError(f"publish failed 3 times: {e}") from e
     permalink = ""
     try:
         r = requests.get(f"{_base()}/{media_id}", timeout=30, params={"fields": "permalink", "access_token": tok})

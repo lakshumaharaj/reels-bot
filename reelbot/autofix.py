@@ -95,6 +95,11 @@ def autofill(script: dict, problems: list[dict]) -> list[dict]:
     """Free, no-AI repairs for the code checks: put the missing subject into the scene, fill empty scenes.
     Returns the problems that still need the AI."""
     subj_raw = str(script.get("subject") or "").strip().lower().replace(" ", "_")
+    from .spec import ANIMAL_NAMES, CINE_PEOPLE, FURNITURE_NAMES, OBJECT_NAMES, PROPS
+    known = set(PROPS) | set(CINE_PEOPLE) | set(ANIMAL_NAMES) | set(FURNITURE_NAMES) | set(OBJECT_NAMES) | \
+        set(script.get("drawn") or {})
+    if subj_raw not in known:  # never add a name the renderer can't draw (it would be dropped or drawn as nothing)
+        subj_raw = ""
     left = []
     for p in problems:
         i = p.get("scene", -1)

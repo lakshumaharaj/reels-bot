@@ -31,11 +31,20 @@ def visuals(script: dict, work: Path) -> list[dict]:
         ai_needed = autofill(script, problems)  # free repairs first (missing subject, empty scene)
         if ai_needed:
             fix_scenes(script, ai_needed)
+            # the AI's fix may itself leave a scene empty or without its subject: repair that for free right away
+            code_left = [p for p in preview(script, work, ai_scenes=[]) if p.get("by") == "code"]
+            if code_left:
+                autofill(script, code_left)
         # re-check: code check on everything (free); AI only re-looks at scenes the AI had flagged
         flagged = sorted({p["scene"] for p in problems if p.get("by") == "ai"})
         if any(p.get("by") == "ai" and p["scene"] < 0 for p in problems):
             flagged = None  # a whole-video AI complaint: look at everything again
         problems = preview(script, work, ai_scenes=flagged)
+    for _ in range(2):  # whatever the free code check still finds is repaired for free (no AI, no requests)
+        if not problems or any(p.get("by") != "code" for p in problems):
+            break
+        autofill(script, problems)
+        problems = preview(script, work, ai_scenes=[])
     return problems
 
 

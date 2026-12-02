@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import config
@@ -54,10 +54,11 @@ def render(spec_path, out_path) -> None:
 
 
 def _minutes_since_last_post(history: list[dict]) -> float | None:
-    for h in reversed(history):
+    for h in sorted((h for h in history if h.get("media_id")), key=lambda h: h.get("posted_at") or h.get("date") or "",
+                    reverse=True)[:1]:
         if h.get("media_id"):
             try:
-                t = datetime.strptime(h["date"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
+                t = datetime.strptime(h.get("posted_at") or h["date"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
                 return (datetime.now(timezone.utc) - t).total_seconds() / 60
             except (KeyError, ValueError):
                 return None
@@ -125,6 +126,54 @@ def slot_has_video(history: list[dict], start: datetime) -> bool:
             continue
         if t >= start:
             return True
+    return False
+
+
+def _token_warning() -> None:
+    """Warn (in the log and data/token_warning.json) when the Instagram token expires within 10 days: an expired
+    token stops every post, and only the owner can make a new one."""
+    import requests
+    path = config.DATA_DIR / "token_warning.json"
+    try:
+        r = requests.get(f"https://{config.IG_API}/debug_token", timeout=30,
+                         params={"input_token": config.IG_ACCESS_TOKEN, "access_token": config.IG_ACCESS_TOKEN})
+        exp = int(((r.json() or {}).get("data") or {}).get("expires_at") or 0) if r.status_code == 200 else 0
+    except Exception:  # noqa: BLE001 - not every token type can be inspected; never block a run over it
+        return
+    days = (exp - time.time()) / 86400 if exp else None
+    if days is not None and days < 10:
+        msg = f"the Instagram token expires in {days:.1f} days: make a new long-lived token and update IG_ACCESS_TOKEN"
+        print(f"[main] WARNING: {msg}")
+        path.write_text(json.dumps({"date": datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"), "warning": msg}) + "\n")
+    elif path.exists():
+        path.unlink()
+
+
+def _slot_already_tried(history: list[dict], start: datetime) -> bool:
+    """Another run already made (and failed) an attempt at this slot (e.g. the backup timer after a failed run)."""
+    for h in history:
+        if h.get("media_id") or h.get("title") != "(skipped)":
+            continue
+        try:
+            t = datetime.strptime(h["date"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
+        except (KeyError, ValueError):
+            continue
+        if t + timedelta(minutes=SLOT_GRACE_MIN) >= start and not any(
+                str(p).startswith(("posting is paused", "instagram token")) for p in h.get("problems") or []):
+            return True
+    return False
+
+
+def _repeat_allowed() -> bool:
+    """A second run for the same slot may only spend requests that today's later slots don't need."""
+    from . import budget
+    if budget.slot_can_try_again("main"):
+        return True
+    if config.GEMINI_BACKUP_API_KEY and budget.can_start_reel("test", keep=budget.REEL_COST):
+        config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
+        print("[budget] this slot was already tried; this run uses the backup key (the main key's requests are "
+              "kept for today's later slots)")
+        return True
     return False
 
 
@@ -236,6 +285,16 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                     and config.GEMINI_KEY_NAME == "main" and budget.can_start_reel("test"):
                 print(f"[budget] main key has {budget.left()} requests left today; this reel uses the backup key")
                 config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
+            if not reserve_run and attempt > 1 and config.GEMINI_KEY_NAME == "main" and not budget.slot_can_try_again():
+                # another try would eat the share of a later slot today: use the backup key if it can spare it
+                if config.GEMINI_BACKUP_API_KEY and budget.can_start_reel("test", keep=budget.REEL_COST):
+                    print("[budget] the main key's requests are kept for today's later slots; this try uses the backup key")
+                    config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
+                else:
+                    print(f"[budget] main key: {budget.left()} requests left, kept for today's "
+                          f"{budget.later_slots_today()} later slot(s); no more tries for this slot")
+                    feedback.append("requests kept for later slots")
+                    break
             print(f"[budget] {config.GEMINI_KEY_NAME} key: {budget.used()} requests used today, {budget.left()} left")
         work = config.OUT_DIR / f"{stamp}-try{attempt}"
         work.mkdir(parents=True, exist_ok=True)
@@ -278,15 +337,21 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                 problems = assets.visuals(script, work)
             except Exception as e:  # noqa: BLE001 - never crash, never post unchecked
                 from .script_gen import ScriptError
-                if isinstance(e, ScriptError):  # every model is out of quota: more attempts would fail the same way
+                if isinstance(e, ScriptError) and "busy" in str(e) and "used up" not in str(e):
+                    # Google is busy right now: the preview is only an early check; the final quality gate still
+                    # looks at the finished video before anything is posted
+                    print(f"[main] preview check couldn't run (Google busy); the final quality gate still checks the reel")
+                    problems = []
+                elif isinstance(e, ScriptError):  # every model is out of quota: more attempts would fail the same way
                     print(f"[main] preview check couldn't run: {e}")
                     feedback.append("the AI check was unavailable (free quota used up)")
                     break
-                # a bug, not the AI: log it fully, and let the final quality gate judge the finished reel instead
-                import traceback
-                traceback.print_exc()
-                print(f"[main] preview check hit an error ({type(e).__name__}: {e}); the final visual check still runs")
-                problems = []
+                else:
+                    # a bug, not the AI: log it fully, and let the final quality gate judge the finished reel instead
+                    import traceback
+                    traceback.print_exc()
+                    print(f"[main] preview check hit an error ({type(e).__name__}: {e}); the final visual check still runs")
+                    problems = []
             if problems:
                 feedback += [f"visual: {p['issue']}" for p in problems][:6]
                 print("[main] preview still has problems after repairs; starting a fresh video")
@@ -294,64 +359,73 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         (work / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
 
         # agent 3b: voice + sound; agent 4: render + loudness + manifest; agent 5: pre-publish QA
-        words, durations, audio = assets.audio(script, work, offline)
-        from . import tts
-        if not offline and config.VOICE_ENGINE == "gemini" and tts.last_engine != "gemini" \
-                and (reserve_run or os.environ.get("HAS_RESERVE") == "1"):
-            # every reel has the same Gemini voice: a spare is never made with the stand-in voice, and a slot with
-            # a spare ready posts the spare instead of a reel in a different voice
-            print("[main] the Gemini voice is unavailable right now; not making this reel with a different voice")
-            feedback.append("Gemini voice unavailable")
-            break
-        for rnd in range(2):
-            name = f"reel-{stamp}-{attempt}{'abc'[rnd]}"
-            final, spec = assembly.build(script, words, durations, audio, work, name)
-            if not config.QA_ENABLED:
-                return final, script, []
-            if not offline and rnd == 0 and left() > 30:
-                # visual self-review: does every frame show what is being said? Fix the pictures once if not.
-                try:
-                    final, spec, script, audio = _visual_review(final, spec, script, words, durations, audio, work, name)
-                except Exception as e:  # noqa: BLE001 - the review must never cost the slot its reel
-                    print(f"[main] visual review skipped: {type(e).__name__}: {str(e)[:160]}")
-            from .qa import QAError, technical_checks
-            if offline:
-                bad = qa_agent.basic(final, spec) + technical_checks(final, check_length=False)
-                return (final if not bad else None), script, bad
-            report = None
-            for tries in range(2):  # a busy AI shouldn't throw away a finished video: wait and ask again once
-                try:
-                    report = qa_agent.check(final, script, spec, work / f"qa_report_{rnd}.json")
+        try:
+            words, durations, audio = assets.audio(script, work, offline)
+            from . import tts
+            if not offline and config.VOICE_ENGINE == "gemini" and tts.last_engine != "gemini" \
+                    and (reserve_run or os.environ.get("HAS_RESERVE") == "1"):
+                # every reel has the same Gemini voice: a spare is never made with the stand-in voice, and a slot with
+                # a spare ready posts the spare instead of a reel in a different voice
+                print("[main] the Gemini voice is unavailable right now; not making this reel with a different voice")
+                feedback.append("Gemini voice unavailable")
+                break
+            for rnd in range(2):
+                name = f"reel-{stamp}-{attempt}{'abc'[rnd]}"
+                final, spec = assembly.build(script, words, durations, audio, work, name)
+                if not config.QA_ENABLED:
+                    return final, script, []
+                if not offline and rnd == 0 and left() > 30:
+                    # visual self-review: does every frame show what is being said? Fix the pictures once if not.
+                    try:
+                        final, spec, script, audio = _visual_review(final, spec, script, words, durations, audio, work, name)
+                    except Exception as e:  # noqa: BLE001 - the review must never cost the slot its reel
+                        print(f"[main] visual review skipped: {type(e).__name__}: {str(e)[:160]}")
+                from .qa import QAError, technical_checks
+                if offline:
+                    bad = qa_agent.basic(final, spec) + technical_checks(final, check_length=False)
+                    return (final if not bad else None), script, bad
+                report = None
+                for tries in range(3):  # a busy AI shouldn't throw away a finished video: wait and ask again
+                    try:
+                        report = qa_agent.check(final, script, spec, work / f"qa_report_{rnd}.json")
+                        break
+                    except QAError as e:
+                        last = tries == 2 or left() < 12 or "used up" in str(e)
+                        print(f"[qa] the visual review couldn't run ({e}); {'giving up' if last else 'asking again in 2 min'}")
+                        if last:
+                            break
+                        time.sleep(120)
+                if report is None:
+                    feedback.append("the AI review was unavailable")
+                    qa_agent.quarantine(final, "AI review unavailable")
                     break
-                except QAError as e:
-                    print(f"[qa] the visual review couldn't run ({e}); {'retrying in 60s' if tries == 0 else 'giving up'}")
-                    if tries == 0:
-                        time.sleep(60)
-            if report is None:
-                feedback.append("the AI review was unavailable")
-                qa_agent.quarantine(final, "AI review unavailable")
+                if report["pass"]:
+                    if idea:
+                        ideation.mark_used(idea, script["title"])
+                    return final, script, []
+                print(f"[main] final check failed: {report}")
+                qa_agent.quarantine(final, "; ".join(str(x) for x in (report["technical"] + report["visual"]))[:300])
+                if report["technical"]:
+                    if rnd == 0 and left() > 25:  # sound/length problems: re-record the voice once
+                        words, durations, audio = assets.audio(script, work, offline)
+                        continue
+                    feedback += [f"technical: {p}" for p in report["technical"]]
+                    break
+                if rnd == 0 and left() > 25:
+                    try:
+                        from .autofix import fix_scenes
+                        if fix_scenes(script, report["visual"]):
+                            continue  # narration unchanged, so the same voice still fits
+                    except Exception as e:  # noqa: BLE001 - AI busy: fall through to a fresh attempt / skip
+                        print(f"[main] couldn't repair the video: {e}")
+                feedback += [f"visual: {p['issue']}" for p in report["visual"]][:6]
                 break
-            if report["pass"]:
-                if idea:
-                    ideation.mark_used(idea, script["title"])
-                return final, script, []
-            print(f"[main] final check failed: {report}")
-            qa_agent.quarantine(final, "; ".join(str(x) for x in (report["technical"] + report["visual"]))[:300])
-            if report["technical"]:
-                if rnd == 0 and left() > 25:  # sound/length problems: re-record the voice once
-                    words, durations, audio = assets.audio(script, work, offline)
-                    continue
-                feedback += [f"technical: {p}" for p in report["technical"]]
-                break
-            if rnd == 0 and left() > 25:
-                try:
-                    from .autofix import fix_scenes
-                    if fix_scenes(script, report["visual"]):
-                        continue  # narration unchanged, so the same voice still fits
-                except Exception as e:  # noqa: BLE001 - AI busy: fall through to a fresh attempt / skip
-                    print(f"[main] couldn't repair the video: {e}")
-            feedback += [f"visual: {p['issue']}" for p in report["visual"]][:6]
-            break
+        except Exception as e:  # noqa: BLE001 - a crash in voice/render/checks costs this try, never the slot
+            import traceback
+            traceback.print_exc()
+            print(f"[main] this try hit an error ({type(e).__name__}: {str(e)[:200]}); trying again if time allows")
+            feedback.append(f"error: {type(e).__name__}: {str(e)[:120]}")
+            continue
     return None, None, feedback
 
 
@@ -434,6 +508,7 @@ def run(upload: bool, offline: bool) -> int:
                              params={"fields": "username", "access_token": config.IG_ACCESS_TOKEN}, timeout=30)
             if r.status_code != 200:
                 raise RuntimeError(r.text[:200])
+            _token_warning()
         except Exception as e:  # noqa: BLE001
             print(f"[main] Instagram token problem, not making a video: {e}")
             save_history(history + [{"date": stamp, "title": "(skipped)", "media_id": None, "qa": "fail",
@@ -455,11 +530,34 @@ def run(upload: bool, offline: bool) -> int:
             os.environ["HAS_RESERVE"] = "1"
         print(f"[main] reserve reel available: {has_reserve}")
 
-    final, script, problems = make_checked_reel(stamp, history, offline)
+    final, script, problems = None, None, []
+    replacement = os.environ.get("REPLACEMENT") == "true"  # a missed slot's replacement: a ready spare goes first
+    repeat = slot_run and not offline and _slot_already_tried(_latest_remote_history(), slot_start())
+    if (replacement or repeat) and has_reserve:
+        print("[main] this slot was already tried; posting a ready reserve reel instead of spending more requests")
+        from . import reserve
+        got = reserve.take([h.get("title", "") for h in _latest_remote_history()])
+        if got:
+            final, script = got
+            script["from_reserve"] = True
+            start_reserve_refill()
+    if final:
+        pass
+    elif repeat and not offline and not _repeat_allowed():
+        problems = ["this slot was already tried; the main key's requests are kept for today's later slots"]
+        print(f"[main] {problems[0]}")
+    else:
+        try:
+            final, script, problems = make_checked_reel(stamp, history, offline)
+        except Exception as e:  # noqa: BLE001 - an unexpected crash must still leave the spare reel as a way out
+            import traceback
+            traceback.print_exc()
+            problems = [f"error: {type(e).__name__}: {str(e)[:200]}"]
+            print(f"[main] making the reel crashed ({problems[0]}); falling back to the reserve")
     if offline:
         print(f"[main] offline test: {'ok' if final else 'FAILED ' + str(problems)}")
         return 0 if final else 1
-    if not final and has_reserve:
+    if not final and upload and os.environ.get("GH_TOKEN"):  # a spare may have been stored while this run worked
         from . import reserve
         got = reserve.take([h.get("title", "") for h in _latest_remote_history()])
         if got:

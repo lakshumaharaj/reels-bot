@@ -73,7 +73,7 @@ QA_FRAMES = int(env("QA_FRAMES", "8"))   # frames sampled for the AI visual revi
 QUALITY_MIN = float(env("QUALITY_MIN", "7"))      # every quality score (hook, interest, humor, clarity) must reach this
 GEMINI_KEY_NAME = env("GEMINI_KEY_NAME", "main")   # which key GEMINI_API_KEY is ("main" or "test"), for the daily budget
 MAX_ATTEMPTS = int(env("MAX_ATTEMPTS", "3"))        # whole new videos tried per slot before skipping it
-PREVIEW_FIXES = int(env("PREVIEW_FIXES", "2"))      # repair rounds on the preview stills per attempt
+PREVIEW_FIXES = int(env("PREVIEW_FIXES", "3"))      # repair rounds on the preview stills per attempt (a round costs 2 requests; a new attempt ~15)
 TIME_BUDGET_MIN = float(env("TIME_BUDGET_MIN", "150"))  # stop starting new work after this many minutes
 
 # --- Video ---

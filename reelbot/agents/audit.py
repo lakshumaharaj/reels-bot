@@ -32,7 +32,7 @@ _TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty se
 def _digits(text: str) -> str:
     """'over sixty percent' -> 'over 60 percent', 'one hundred twenty five' -> '125', so spoken numbers can be
     compared with on-screen ones."""
-    out, words = [], re.findall(r"[A-Za-z]+|\S", text.lower())
+    out, words = [], re.findall(r"[A-Za-z]+|\S", re.sub(r"(?<=[a-z])-(?=[a-z])", " ", text.lower()))
     cur = None  # number being built from words
 
     def flush():
@@ -59,7 +59,10 @@ def _digits(text: str) -> str:
             flush()
             out.append(w)
     flush()
-    return " ".join(out) + " " + text
+    # spoken years: "nineteen thirty-two" -> 19 32 -> also 1932
+    years = [str(int(a) * 100 + int(b)) for a, b in zip(out, out[1:])
+             if a.isdigit() and b.isdigit() and 10 <= int(a) <= 99 and int(b) <= 99]
+    return " ".join(out + years) + " " + text
 
 
 def _nums(x) -> set:
