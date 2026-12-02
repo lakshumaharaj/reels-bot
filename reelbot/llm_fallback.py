@@ -145,6 +145,8 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
                 try:
                     choice = r.json()["choices"][0]
                     text = choice["message"]["content"] or ""
+                    if not text.strip() or "{" not in text:
+                        print(f"[{tag}] {p['name']}/{model}: no JSON in the reply; raw: {r.text[:700]}")
                     if choice.get("finish_reason") == "length":
                         print(f"[{tag}] {p['name']}/{model}: answer cut off at the length limit ({len(text)} chars)")
                     text = text[text.find("{"): text.rfind("}") + 1]
