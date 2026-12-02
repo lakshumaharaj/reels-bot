@@ -126,6 +126,14 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
                                       allow_redirects=False)
                     if r.status_code in (301, 302, 307, 308) and r.headers.get("location"):
                         r = requests.post(r.headers["location"], json=body, timeout=240, headers=hdr)
+                    if p["name"] == "github-gpt" and "json" not in (r.headers.get("content-type") or ""):
+                        # GitHub's older (Azure) address for the same models: model names without "openai/"
+                        print(f"[{tag}] github-gpt: {r.status_code} {r.text[:40]!r} from {p['base']}; trying the Azure address")
+                        alt = dict(body, model=model.split("/")[-1])
+                        r = requests.post("https://models.inference.ai.azure.com/chat/completions", json=alt,
+                                          timeout=240, headers={"Authorization": f"Bearer {key}",
+                                                                "Content-Type": "application/json"})
+                        print(f"[{tag}] github-gpt (azure): HTTP {r.status_code} {r.headers.get('content-type')} {r.text[:160]!r}")
                 except requests.RequestException as e:
                     print(f"[{tag}] {p['name']}/{model}: {type(e).__name__}")
                     break
