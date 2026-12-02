@@ -48,18 +48,25 @@ def audio(script: dict, work: Path, offline: bool = False) -> tuple[list[dict], 
     t = time.time()
     voice, words, durations = tts.narrate(script["scenes"], work, offline=offline)
     print(f"[assets] voice ({time.time() - t:.0f}s): {sum(durations):.1f}s, {len(words)} words")
+    script["_voice"] = str(voice)  # kept so the visual review can rebuild the sound for redrawn pictures
+    out = remix(script, words, durations, work, str(voice))
+    t0 = 0.0
+    for sc, d in zip(script["scenes"], durations):
+        print(f"[assets] {t0:6.2f}-{t0 + d:6.2f}  {sc['narration']}")
+        t0 += d
+    return words, durations, out
+
+
+def remix(script: dict, words: list[dict], durations: list[float], work: Path, voice: str) -> str:
+    """Sound design + music for these pictures (whooshes follow the shot plan), mixed under the voice."""
     out = str(voice)
     if config.SOUND_DESIGN:
         try:
             from .. import sfx
             t = time.time()
             sfx_path = sfx.build(build_render_spec(script, words, durations, out), work / "sfx.wav")
-            out = str(sfx.mix(voice, sfx_path, work / "mix.wav"))
+            out = str(sfx.mix(Path(voice), sfx_path, work / "mix.wav"))
             print(f"[assets] sound design + music ({time.time() - t:.0f}s)")
         except Exception as e:  # noqa: BLE001 - never lose a video over background sound
             print(f"[assets] sound design skipped: {type(e).__name__}: {e}")
-    t0 = 0.0
-    for sc, d in zip(script["scenes"], durations):
-        print(f"[assets] {t0:6.2f}-{t0 + d:6.2f}  {sc['narration']}")
-        t0 += d
-    return words, durations, out
+    return out

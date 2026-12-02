@@ -153,6 +153,34 @@ def _pick_style(history: list[dict], offline: bool) -> dict:
             "performance": notes, "best": best}
 
 
+def _visual_review(final, spec, script, words, durations, audio, work, name):
+    """Agent 4b: contact sheet -> AI look at every line -> one 'fix the pictures only' rewrite -> re-render with the
+    same voice. The redrawn reel is used only if it passes the free technical checks."""
+    from .agents import assembly, assets, review
+    from .agents import qa as qa_agent
+    bad = review.review(final, spec, work)
+    if not bad:
+        return final, spec, script, audio
+    fixed = review.fix_pictures(script, bad)
+    if not fixed:
+        return final, spec, script, audio
+    new_objs = {k: v for k, v in (fixed.get("objects") or {}).items() if k not in (script.get("drawn") or {})}
+    fixed["drawn"] = dict(script.get("drawn") or {})
+    if new_objs:
+        from .draw import draw_objects
+        fixed["drawn"].update(draw_objects(new_objs))
+    from .spec import prune_undrawn
+    prune_undrawn(fixed, fixed["drawn"])
+    audio2 = assets.remix(fixed, words, durations, work, script.get("_voice") or audio)
+    final2, spec2 = assembly.build(fixed, words, durations, audio2, work, name + "-v2")
+    if qa_agent.basic(final2, spec2):
+        print("[main] the redrawn reel failed the basic checks; keeping the first one")
+        return final, spec, script, audio
+    print(f"[main] using the visually fixed reel ({len(bad)} line(s) redrawn)")
+    (work / "script.json").write_text(json.dumps(fixed, indent=2, ensure_ascii=False))
+    return final2, spec2, fixed, audio2
+
+
 def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[Path | None, dict | None, list[str]]:
     """Runs the six agents in order (see reelbot/agents): ideation -> audit -> assets -> assembly -> qa.
     (publish runs in run().) Returns (video, script, problems); video is None if no attempt passed the gate."""
@@ -219,6 +247,12 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             final, spec = assembly.build(script, words, durations, audio, work, name)
             if not config.QA_ENABLED:
                 return final, script, []
+            if not offline and rnd == 0 and left() > 30:
+                # visual self-review: does every frame show what is being said? Fix the pictures once if not.
+                try:
+                    final, spec, script, audio = _visual_review(final, spec, script, words, durations, audio, work, name)
+                except Exception as e:  # noqa: BLE001 - the review must never cost the slot its reel
+                    print(f"[main] visual review skipped: {type(e).__name__}: {str(e)[:160]}")
             from .qa import QAError, technical_checks
             if offline:
                 bad = qa_agent.basic(final, spec) + technical_checks(final, check_length=False)

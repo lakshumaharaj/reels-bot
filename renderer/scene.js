@@ -85,15 +85,19 @@
       card.className = "bigtext";
       card.innerHTML = `<div class="btitle">${esc(c.title)}</div>` + (c.lines || []).slice(0, 4).map((l) => `<div class="bline">${esc(l)}</div>`).join("");
       fitText(card.querySelector(".btitle"), 940, 220, 104, 50);
+    } else if (type === "list") {   // words appear as they're spoken, then get struck through on their word
+      card.className = "infocard listcard";
+      card.innerHTML = (c.title ? `<div class="itag">${esc(c.title)}</div>` : "") +
+        (c.items || []).map((it, k) => `<div class="litem" id="li${k}"><span>${esc(it.label)}</span><i class="strike" id="ls${k}"></i></div>`).join("");
     } else if (type === "gauge") {
       card.className = "infocard gauge";
       const v = Math.max(0, Math.min(100, parseFloat(c.value) || 0)), a0 = Math.PI * 0.8, a1 = Math.PI * 2.2, a = a0 + (a1 - a0) * v / 100;
       const pt = (ang, r) => `${(260 + r * Math.cos(ang)).toFixed(1)},${(260 + r * Math.sin(ang)).toFixed(1)}`;
       card.innerHTML = `<svg width="520" height="440" viewBox="0 0 520 440"><path d="M${pt(a0, 220)} A220,220 0 1,1 ${pt(a1, 220)}" stroke="#2A3360" stroke-width="22" fill="none" stroke-linecap="round"/>` +
-        `<path d="M${pt(a0, 220)} A220,220 0 ${v > 62.5 ? 1 : 0},1 ${pt(a, 220)}" stroke="#F6C96B" stroke-width="22" fill="none" stroke-linecap="round" filter="drop-shadow(0 0 12px #F6C96B)"/>` +
-        `<line x1="260" y1="260" x2="${pt(a, 170).split(",")[0]}" y2="${pt(a, 170).split(",")[1]}" stroke="#F2EEE3" stroke-width="8" stroke-linecap="round"/><circle cx="260" cy="260" r="14" fill="#F2EEE3"/>` +
+        `<path id="gArc" d="M${pt(a0, 220)} A220,220 0 ${v > 62.5 ? 1 : 0},1 ${pt(a, 220)}" stroke="#F6C96B" stroke-width="22" fill="none" stroke-linecap="round"/>` +
+        `<line id="gNeedle" x1="260" y1="260" x2="${pt(a, 170).split(",")[0]}" y2="${pt(a, 170).split(",")[1]}" stroke="#F2EEE3" stroke-width="8" stroke-linecap="round"/><circle cx="260" cy="260" r="14" fill="#F2EEE3"/>` +
         `<text x="260" y="330" text-anchor="middle" font-family="Inter" font-weight="800" font-size="30" letter-spacing="4" fill="#CFE0FF">${esc((c.label || "").toUpperCase())}</text></svg>` +
-        `<div class="glowbig">${esc(c.display || v + "%")}</div>`;
+        `<div class="glowbig" id="gNum">${esc(c.display || v + "%")}</div>`;
     } else if (type === "clock") {
       card.className = "infocard clockcard";
       card.innerHTML = `<svg width="440" height="440" viewBox="-220 -220 440 440"><circle r="200" fill="#F2EEE3" stroke="#1E2547" stroke-width="22"/>` +
@@ -105,11 +109,11 @@
       const v = Math.max(0, Math.min(100, parseFloat(c.value) || 0));
       card.innerHTML = `<svg width="200" height="760" viewBox="0 0 200 760"><rect x="70" y="20" width="60" height="620" rx="30" fill="#1E2547" stroke="#9EC8FF" stroke-width="4"/>` +
         Array.from({ length: 10 }, (_, i) => `<line x1="136" y1="${60 + i * 56}" x2="160" y2="${60 + i * 56}" stroke="#9EC8FF" stroke-width="3"/>`).join("") +
-        `<rect id="tfill" x="84" y="${620 - 560 * v / 100}" width="32" height="${560 * v / 100 + 40}" rx="16" fill="#E8483C"/><circle cx="100" cy="680" r="62" fill="#E8483C" filter="drop-shadow(0 0 16px #E8483C)"/></svg>` +
+        `<rect id="tfill" x="84" y="${620 - 560 * v / 100}" width="32" height="${560 * v / 100 + 40}" rx="16" fill="#E8483C"/><circle cx="100" cy="680" r="62" fill="#E8483C" /></svg>` +
         (c.title ? `<div class="glowmid">${esc(c.title)}</div>` : "");
     } else if (type === "equation") {
       card.className = "infocard equation";
-      const pic = (n) => `<svg class="eqpic" viewBox="-190 -270 380 290" width="380" height="290">${drawProp(n)}</svg>`;
+      const pic = (n) => `<svg class="eqpic" data-n="${esc(n)}" viewBox="-230 -440 460 460" width="360" height="360">${drawProp(n)}</svg>`;
       card.innerHTML = (c.title ? `<div class="itag">${esc(c.title)}</div>` : "") +
         `<div class="eqrow"><div class="eqcell">${pic(c.left)}<div class="eqlab">${esc(c.left_label || "")}</div></div>` +
         `<div class="eqop">${esc(c.op || "=")}</div>` +
@@ -193,7 +197,11 @@
     if ((p.size || 1) > 1.6) x += (540 - x) * Math.min(0.7, ((p.size || 1) - 1) / 2.5);  // big things move toward the centre so they stay in frame
     const count = Math.max(1, Math.min(14, p.count || 1));
     const anim = p.anim || "pop";
-    const delay = (p.delay ?? 0.15 + i * 0.25);
+    let delay = (p.delay ?? 0.15 + i * 0.25);
+    if (p.appear_t != null) {   // appears exactly when its word is spoken
+      if (CUR_T < p.appear_t) return "";
+      delay = local - (CUR_T - p.appear_t);
+    }
     const lt = local - delay;
     if (lt < 0 && anim !== "none" && anim !== "float") return "";
     let out = "";
@@ -228,7 +236,7 @@
         case "grow_big": s *= 1 + ((p.size || 3) - 1) * easeOut(clamp(lt / Math.max(0.8, (sceneDur - delay) * 0.8))); break;
       }
       if (s <= 0.01) continue;
-      const body = (CINE_ON && CINE.personProp(p.name, local + k, { action: walking ? "walk" : p.action, state: OBJ_STATES.includes(p.state) ? undefined : p.state, hold: p.hold, st: local - delay, expr: p.expression, expression: p.expression, cover: p.cover })) || drawProp(p.name);
+      const body = (CINE_ON && CINE.personProp(p.name, local + k, { action: walking ? "walk" : p.action, state: OBJ_STATES.includes(p.state) ? undefined : p.state, ostate: p.state, hold: p.hold, st: local - delay, expr: p.expression, expression: p.expression, cover: p.cover })) || drawProp(p.name);
       // keep the whole thing inside the frame: a giant cat never loses its head off the top or the side
       const b = !["fly_in", "orbit", "march", "fall", "rise"].includes(anim) && natBox(p.name, body);
       if (b && b.w > 0) {
@@ -276,6 +284,16 @@
     const color = (typeof e === "object" && e.color) || "#5B3A1E";
     let out = "";
     if (!front) return "";
+    if (type === "sound_waves") {   // sound: arcs that travel outwards and fade (from the first prop, or the centre)
+      const p0 = (s.props || [])[0], sl = p0 ? (SLOTS[p0.slot] || SLOTS.back_right) : [540, 1150];
+      const ox = sl[0], oy = sl[1] - 180;
+      for (let k = 0; k < 5; k++) {
+        const ph = (local * 0.9 + k / 5) % 1, r = 60 + ph * 420, op = (0.85 * (1 - ph)).toFixed(2);
+        out += `<path d="M${ox + r * Math.cos(-0.7)},${oy + r * Math.sin(-0.7)} A${r},${r} 0 0,1 ${ox + r * Math.cos(0.7)},${oy + r * Math.sin(0.7)}" stroke="#FFE08A" stroke-width="10" fill="none" stroke-linecap="round" opacity="${op}"/>`;
+        out += `<path d="M${ox - r * Math.cos(-0.7)},${oy + r * Math.sin(-0.7)} A${r},${r} 0 0,0 ${ox - r * Math.cos(0.7)},${oy + r * Math.sin(0.7)}" stroke="#FFE08A" stroke-width="10" fill="none" stroke-linecap="round" opacity="${op}"/>`;
+      }
+      return out;
+    }
     if (type === "smell" || type === "steam") {   // smell: wavy green-yellow stink lines rising; steam: soft white wisps
       const col = type === "smell" ? ["#9ACD32", "#C8D84A", "#7FB03A"] : ["#F2F4F8", "#DDE3EC", "#FFFFFF"];
       for (let k = 0; k < 9; k++) {
@@ -348,7 +366,7 @@
   // ---- object states that follow the narration: glowing, switched off, dying, wilted, broken apart, frozen,
   // burning, growing, shrinking, stretching, shaking, spinning. (No blur filters anywhere: they make frames
   // many times slower; glows are gradient halos.)
-  const OBJ_STATES = ["glow", "off", "dying", "wilted", "broken", "frozen", "burning", "grow", "shrink", "stretch", "shake", "spin"];
+  const OBJ_STATES = ["glow", "off", "dying", "wilted", "broken", "frozen", "burning", "grow", "shrink", "stretch", "shake", "spin", "flip", "muted", "checked"];
   let stateUid = 0, CUR_T = 0;
   function withState(svg, state, st) {
     if (!state || !svg) return svg;
@@ -356,7 +374,7 @@
     switch (state) {
       case "glow": {
         const q = 0.75 + 0.25 * Math.sin(st * 3);
-        return [340, 260, 190, 140].map((r, i) => `<circle cx="0" cy="-200" r="${(r * (0.95 + 0.05 * q)).toFixed(0)}" fill="${["#FF9A2A", "#FFB43C", "#FFC94A", "#FFE08A"][i]}" opacity="${(0.07 + i * 0.05).toFixed(2)}"/>`).join("") + svg;
+        return [340, 260, 190, 140].map((r, i) => `<circle cx="0" cy="-200" r="${(r * (0.95 + 0.05 * q)).toFixed(0)}" fill="${["#FF9A2A", "#FFB43C", "#FFC94A", "#FFE08A"][i]}" opacity="${(0.07 + i * 0.05).toFixed(2)}"/>`).join("") + `<g class="pbody">${svg}</g>`;
       }
       case "off": return `<g style="filter: brightness(.5) saturate(1.5) hue-rotate(-22deg)">${svg}</g>`;   // a dead sun: deep dull red
       case "dying": return `<g style="filter: grayscale(${(0.85 * ek).toFixed(2)}) brightness(${(1 - 0.5 * ek).toFixed(2)})">${svg}</g>`;
@@ -373,6 +391,17 @@
       case "stretch": return `<g transform="translate(0,${(-60 * ek).toFixed(1)}) scale(${(1 - 0.45 * ek).toFixed(3)},${(1 + 0.9 * ek).toFixed(3)})">${svg}</g>`;
       case "shake": return `<g transform="translate(${(Math.sin(st * 47) * 10).toFixed(1)},${(Math.cos(st * 39) * 6).toFixed(1)}) rotate(${(Math.sin(st * 31) * 2.5).toFixed(2)})">${svg}</g>`;
       case "spin": return `<g transform="rotate(${((st * 70) % 360).toFixed(1)},0,-200)">${svg}</g>`;
+      case "muted": case "checked": {   // a red X (muted, stopped, banned) or a green tick slams on, with a punch
+        const p = easeOutBack(clamp(st / 0.3)), sz = 110 * p, col = state === "muted" ? "#E8483C" : "#3FC46B";
+        const mark = state === "muted" ? `<path d="M${-sz},${-sz} L${sz},${sz} M${sz},${-sz} L${-sz},${sz}" stroke="${col}" stroke-width="30" stroke-linecap="round"/>`
+                                       : `<path d="M${-sz},0 L${-sz * 0.3},${sz * 0.7} L${sz},${-sz * 0.8}" stroke="${col}" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+        return `<g style="filter: ${state === "muted" ? "grayscale(.5) brightness(.8)" : "none"}">${svg}</g><g transform="translate(120,-300)" opacity="${clamp(st / 0.1).toFixed(2)}">${mark}</g>`;
+      }
+      case "flip": {   // a full mid-air flip and a landing, every 2 s (twisting, landing on its feet)
+        const c = st % 2.0, p = clamp(c / 1.1), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const lift = Math.sin(Math.PI * p) * 140, squash = c > 1.1 && c < 1.3 ? 1 - 0.12 * Math.sin(Math.PI * (c - 1.1) / 0.2) : 1;
+        return `<g transform="translate(0,${(-lift).toFixed(1)}) rotate(${(360 * e).toFixed(1)},0,-130) scale(${(2 - squash).toFixed(3)},${squash.toFixed(3)})">${svg}</g>`;
+      }
       case "broken": {   // cracks, then splits into two halves that fall apart, with dust
         const id = "brk" + (stateUid++), a = clamp((st - 0.25) / 1.4), ea = easeOut(a);
         const crack = st < 0.5 ? `<path d="M0,-420 L-18,-320 L14,-240 L-12,-150 L10,-60 L0,0" stroke="#FFF4C0" stroke-width="${(8 * (1 - a)).toFixed(1)}" fill="none" opacity="${(1 - a).toFixed(2)}"/>` : "";
@@ -400,6 +429,35 @@
     if (light === "dark") return `<rect width="1080" height="1920" fill="#8A8A8A" style="mix-blend-mode:saturation" opacity=".75"/><rect width="1080" height="1920" fill="#0A0F2A" opacity=".38"/>`;
     if (light === "dim") return `<rect width="1080" height="1920" fill="#8A8A8A" style="mix-blend-mode:saturation" opacity=".4"/><rect width="1080" height="1920" fill="#2A2F45" opacity=".25"/>`;
     return "";
+  }
+
+  // never let a title card sit on top of the picture: if the subject reaches up into it, lift the card (never above
+  // the section label), then shrink it from its top edge if there still isn't room
+  function dodgeCard() {
+    const card = $("card");
+    if (!card.textContent.trim() || parseFloat(card.style.opacity || "1") < 0.05) return;
+    const c = card.getBoundingClientRect();
+    let top = Infinity;
+    document.querySelectorAll("#propsBack > g, #propsFront > g, #char > g").forEach((el) => {
+      const r = (el.querySelector(".pbody") || el).getBoundingClientRect();   // the object itself, not its glow
+      if (r.width > 1000 || r.height < 20) return;                 // full-screen overlays aren't subjects
+      if (r.right < c.left + 20 || r.left > c.right - 20) return;  // not under the card
+      top = Math.min(top, r.top);
+    });
+    if (top >= c.bottom + 16) return;
+    const lab = $("label"), lb = lab.style.display !== "none" && lab.textContent.trim() ? lab.getBoundingClientRect().bottom + 10 : 70;
+    const lift = Math.min(c.bottom + 16 - top, c.top - lb);
+    let extra = lift > 0 ? ` translateY(${(-lift).toFixed(0)}px)` : "";
+    const room = top - Math.max(lb, c.top - Math.max(0, lift)) - 16;
+    if (room < c.height) { card.style.transformOrigin = "50% 0"; extra += ` scale(${Math.max(0.5, room / c.height).toFixed(3)})`; }
+    card.style.transform += extra;
+  }
+  function dodgePopup() {   // a popup never covers the title card
+    const pop = $("popup"), card = $("card");
+    if (pop.style.display === "none" || !card.textContent.trim() || parseFloat(card.style.opacity || "1") < 0.05) return;
+    const a = pop.getBoundingClientRect(), b = card.getBoundingClientRect();
+    if (a.bottom < b.top || a.top > b.bottom || a.right < b.left || a.left > b.right) return;
+    pop.style.top = Math.min(1400, b.bottom + a.height / 2 + 24) + "px";
   }
 
   function shotAt(t) {
@@ -509,7 +567,7 @@
   };
 
   window.renderAt = function (t) {
-    CUR_T = t; stateUid = 0;
+    CUR_T = t; stateUid = 0; window.__t = t;
     const i = sceneAt(t);
     if (i !== curScene) enterScene(i);
     const s = spec.scenes[i];
@@ -643,6 +701,37 @@
     card.style.transform = `translateX(-50%) translateY(${drop}px) scale(${((0.6 + 0.4 * cardIn) * big).toFixed(3)})`;
     const hideCard = CINE_ON && special && shotIdx > 0 && !(s.card && s.card.type === "headline" && kind === "react");
     card.style.opacity = hideCard ? "0" : clamp(local / 0.2).toFixed(2);
+    const cAt = s.card && s.card.at;
+    if (cAt != null) {   // the card slams in exactly on its word
+      const ct = t - cAt;
+      card.style.opacity = hideCard || ct < 0 ? "0" : clamp(ct / 0.12).toFixed(2);
+      card.style.transform = `translateX(-50%) translateY(${drop}px) scale(${((ct < 0 ? 0.6 : 0.6 + 0.4 * easeOutBack(clamp(ct / 0.3))) * big).toFixed(3)})`;
+    }
+    const cStart = cAt != null ? cAt : r0.start;
+    if (s.card?.type === "gauge") {   // the gauge rolls up to its value and the number counts with it
+      const v = Math.max(0, Math.min(100, parseFloat(s.card.value) || 0)), kk = easeOut(clamp((t - cStart - 0.15) / 1.3));
+      const vv = v * kk, a0 = Math.PI * 0.8, a1 = Math.PI * 2.2, a = a0 + (a1 - a0) * vv / 100;
+      const pt = (ang, r) => [(260 + r * Math.cos(ang)).toFixed(1), (260 + r * Math.sin(ang)).toFixed(1)];
+      const arc = document.getElementById("gArc"), nd = document.getElementById("gNeedle"), num = document.getElementById("gNum");
+      if (arc) arc.setAttribute("d", `M${pt(a0, 220).join(",")} A220,220 0 ${vv > 62.5 ? 1 : 0},1 ${pt(a, 220).join(",")}`);
+      if (nd) { const q = pt(a, 170); nd.setAttribute("x2", q[0]); nd.setAttribute("y2", q[1]); }
+      const m = String(s.card.display || "").match(/^([\d.]+)(.*)$/);
+      if (num && m) num.textContent = (kk < 1 ? Math.round(parseFloat(m[1]) * kk) : m[1]) + m[2];
+    }
+    if (s.card?.type === "equation") {   // the two compared things keep moving (animals walk, bubbles rise)
+      document.querySelectorAll("#card .eqpic").forEach((el) => { el.innerHTML = drawProp(el.dataset.n); });
+    }
+    if (s.card?.type === "list") {   // each item appears as it is spoken and is struck through on its word
+      (s.card.items || []).forEach((it, kq) => {
+        const el = document.getElementById("li" + kq), sk = document.getElementById("ls" + kq);
+        if (!el) return;
+        const at = it.at != null ? it.at : cStart + 0.2 + kq * 0.35;
+        el.style.opacity = t < at ? "0" : clamp((t - at) / 0.15).toFixed(2);
+        el.style.transform = `translateX(${t < at ? -30 : (-30 * (1 - easeOut(clamp((t - at) / 0.25)))).toFixed(1)}px)`;
+        if (sk) sk.style.width = it.strike_at != null && t >= it.strike_at ? (100 * easeOut(clamp((t - it.strike_at) / 0.3))).toFixed(0) + "%" : "0%";
+        el.classList.toggle("struck", it.strike_at != null && t >= it.strike_at + 0.3);
+      });
+    }
     $("label").style.opacity = clamp(local / 0.2).toFixed(2);
 
     const pop = $("popup");
@@ -678,6 +767,7 @@
       if (CINE_ON) cap.style.top = "1515px";   // always low, below everything, clear of cards
     } else cap.innerHTML = "";
 
+    if (CINE_ON && !special) { dodgeCard(); dodgePopup(); }
     $("progress").style.width = (clamp(t / spec.duration) * 100).toFixed(2) + "%";
 
     // soft dip between visuals (cinematic), and the brand wordmark at the very end

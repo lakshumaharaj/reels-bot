@@ -10,7 +10,7 @@ import json
 import re
 from collections import Counter
 
-from ..script_gen import review_draft
+from ..script_gen import review_draft, screen_text
 from . import ideation
 
 MAX_REWRITES = 2
@@ -22,6 +22,48 @@ one two three about like if would youd youre""".split())
 
 def _content(text: str) -> list[str]:
     return [w for w in re.findall(r"[a-z']+", text.lower()) if w not in STOP and len(w) > 3]
+
+
+_UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+                                    "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+
+
+def _digits(text: str) -> str:
+    """'over sixty percent' -> 'over 60 percent', 'one hundred twenty five' -> '125', so spoken numbers can be
+    compared with on-screen ones."""
+    out, words = [], re.findall(r"[A-Za-z]+|\S", text.lower())
+    cur = None  # number being built from words
+
+    def flush():
+        nonlocal cur
+        if cur is not None:
+            out.append(str(cur))
+            cur = None
+    for w in words:
+        if w in _UNITS or w in _TENS:
+            v = _UNITS.get(w, _TENS.get(w))
+            cur = v if cur is None else (cur + v if cur % 100 == 0 or (cur % 10 == 0 and v < 10) else (flush() or v))
+        elif w == "hundred" and cur is not None:
+            cur *= 100
+        elif w in ("thousand", "million", "billion") and cur is not None:
+            cur *= {"thousand": 1000, "million": 10**6, "billion": 10**9}[w]
+            flush()
+            out.append(w)
+        elif w == "and" and cur is not None and cur >= 100:
+            continue
+        elif w == "half":
+            flush()
+            out.append("50")
+        else:
+            flush()
+            out.append(w)
+    flush()
+    return " ".join(out) + " " + text
+
+
+def _nums(x) -> set:
+    return set(re.findall(r"\d+(?:\.\d+)?", str(x).replace(",", "")))
 
 
 def code_checks(d: dict) -> list[str]:
@@ -78,6 +120,32 @@ def code_checks(d: dict) -> list[str]:
                              f"visibly (state: glow/off/dying/broken/frozen/burning/grow/shrink/stretch/shake/spin, "
                              f"size, an action, a new card)")
                 break
+    # on-screen numbers must be said in the narration (anywhere in the lines that show them, or right next to them)
+    said = [_nums(_digits(l)) for l in lines]
+    missing: dict = {}
+    for i, s_ in enumerate(sc):
+        shown = {re.sub(r"\.0+$", "", n) for n in _nums(screen_text(s_))}
+        near = set().union(*said[max(0, i - 2):i + 3])
+        for n in shown:
+            if n not in near and len(n) <= 6 and n not in ("0", "1"):
+                missing.setdefault(n, i)
+    if missing:
+        notes.append("on-screen number(s) " + ", ".join(f"{n} (line {i})" for n, i in sorted(missing.items(), key=lambda x: x[1]))
+                     + " are never said in the narration; make the screen show the numbers the narrator says")
+    # comparisons are shown side by side
+    for i, s_ in enumerate(sc):
+        if re.search(r"\b(as (big|small|tall|heavy|fast|hot|loud|long|wide) as|bigger than|smaller than|heavier than|"
+                     r"versus|vs|compared (to|with)|same as|is like|works like|turns? into)\b", lines[i].lower()) \
+                and (s_.get("card") or {}).get("type") not in ("equation", "bars", "pair") and len(s_.get("props") or []) < 2:
+            notes.append(f"line {i} compares two things; show BOTH side by side (an equation card: left = right with "
+                         f"labels, or both objects in the scene)")
+    # monotony: the same place for 4+ different visuals in a row
+    bgs = [s_.get("background") for s_ in sc]
+    for i in range(3, len(bgs)):
+        if bgs[i] and bgs[i] == bgs[i - 1] == bgs[i - 2] == bgs[i - 3] and \
+                len({json.dumps(sc[j].get("props"), default=str, sort_keys=True) for j in range(i - 3, i + 1)}) > 2:
+            notes.append(f"lines {i - 3}-{i} all use background '{bgs[i]}'; change the place every 2-3 visuals")
+            break
     return notes
 
 

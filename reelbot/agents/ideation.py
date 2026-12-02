@@ -12,7 +12,7 @@ import re
 from datetime import datetime, timezone
 
 from .. import config
-from ..script_gen import ScriptError, _gemini, _validate, core, draft_script
+from ..script_gen import LESSONS_TAIL, ScriptError, lessons, _gemini, _validate, core, draft_script
 from ..spec import prompt_catalog
 
 PLAN_FILE = config.DATA_DIR / "plan.json"
@@ -159,7 +159,7 @@ def write(idea: dict, previous_titles: list[str], feedback: list[str], endings: 
 def rewrite(draft: dict, notes: list[str]) -> dict:
     new = _validate(_gemini(REWRITE_PROMPT.format(notes="\n".join(f"- {n}" for n in notes),
                                                   script=json.dumps(core(draft), ensure_ascii=False),
-                                                  catalog=prompt_catalog()), 0.6, tag="rewrite"))
+                                                  catalog=prompt_catalog()) + LESSONS_TAIL + lessons(), 0.6, tag="rewrite"))
     for k in ("category", "idea", "star", "subject", "format", "look"):
         if draft.get(k) and not new.get(k):
             new[k] = draft[k]

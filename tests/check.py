@@ -156,3 +156,15 @@ try:
 except _g.ScriptError:
     pass
 print("gemini calls ok")
+
+# beat-sheet features: list card, word-keyed changes, figures of speech, explaining scenes stay on screen
+from reelbot.spec import normalize_scene, _physical  # noqa: E402
+_c = normalize_scene({"narration": "x", "card": {"type": "list", "title": "noise", "on": "Traffic,",
+                      "items": [{"label": "traffic", "strike_on": "Vanish."}]}}, 0)["card"]
+assert _c["type"] == "list" and _c["on"] == "traffic" and _c["items"][0]["strike_on"] == "vanish", _c
+assert "break" not in _physical("they break the law every day")
+_w = [{"word": "the", "start": 0.0, "end": 0.2}, {"word": "world", "start": 0.2, "end": 0.5}, {"word": "mutes.", "start": 0.5, "end": 0.9}]
+_sp = build_render_spec({"scenes": [{"narration": "the world mutes", "props": [{"name": "speaker", "state": "muted", "state_on": "mutes"}],
+                                     "card": {"type": "gauge", "value": 60, "display": "60%"}, "character": {}}]}, _w, [1.0], "a.wav")
+assert _sp["scenes"][0]["props"][0]["state_t0"] == 0.5 and all(x["kind"] == "base" for x in _sp["shots"]), _sp["shots"]
+print("beat sheet ok")

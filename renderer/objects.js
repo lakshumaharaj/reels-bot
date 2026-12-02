@@ -116,6 +116,26 @@
     wave: (o) => P(`M-300,0 Q-150,${-140 + Math.sin(o.t * 2) * 20} 0,-60 Q120,-240 260,-160 Q180,-120 200,-60 Q260,-40 300,0 Z`, "#3B8EDB") + P("M120,-240 Q220,-250 260,-160 Q200,-190 160,-200 Z", "#E8F4FF"),
     iceberg: () => P("M-200,0 L-140,-200 L-40,-260 L60,-180 L160,-220 L220,0 Z", "#E8F4FF") + P("M-40,-260 L60,-180 L20,0 L-60,0 Z", "#C9E2F5"),
     cactus: () => R(-30, -300, 60, 300, "#3FA34D", 30) + R(-110, -220, 40, 120, "#3FA34D", 20) + R(-110, -120, 100, 36, "#3FA34D", 18) + R(70, -260, 40, 110, "#3FA34D", 20) + R(10, -170, 100, 36, "#3FA34D", 18),
+    // ---------------- science visuals: show what the words mean ----------------
+    air_bubbles: (o) => Array.from({ length: 16 }, (_, k) => {   // trapped air: bubbles that wobble and rise
+      const r = 10 + ((k * 37) % 26), x = -150 + ((k * 61) % 300) + Math.sin(o.t * 2 + k) * 10, y = -((o.t * (40 + (k % 4) * 15) + k * 53) % 420) - r;
+      return C(x.toFixed(1), y.toFixed(1), r, "#BFE3F5", 'fill-opacity=".18" stroke="#E6F6FF" stroke-width="4"') + C((x - r * 0.35).toFixed(1), (y - r * 0.35).toFixed(1), r * 0.25, "#FFFFFF", 'opacity=".8"');
+    }).join(""),
+    acoustic_foam: () => R(-175, -390, 350, 390, "#2A2F45", 10) + Array.from({ length: 6 }, (_, r) => Array.from({ length: 5 }, (_, c) => {   // studio foam: wedge pattern
+      const x = -160 + c * 66, y = -378 + r * 63;
+      return P(`M${x},${y + 58} L${x + 31},${y + 4} L${x + 62},${y + 58} Z`, "#454C68") + P(`M${x + 31},${y + 4} L${x + 62},${y + 58} L${x + 31},${y + 58} Z`, "#363C55");
+    }).join("")).join(""),
+    snow_layer: (o) => P("M-190,0 L-190,-300 Q-140,-340 -80,-310 Q-20,-345 40,-312 Q110,-348 190,-305 L190,0 Z", "#EAF3FF") +   // fresh snow, cut open: full of air pockets
+      Array.from({ length: 34 }, (_, k) => { const x = -170 + ((k * 89) % 340), y = -20 - ((k * 53) % 270), r = 6 + (k % 4) * 3;
+        return C(x, y, (r * (1 + 0.15 * Math.sin(o.t * 3 + k))).toFixed(1), "#7FA6D6", 'opacity=".55"'); }).join("") +
+      P("M-190,-300 Q-140,-340 -80,-310 Q-20,-345 40,-312 Q110,-348 190,-305", "none", 'stroke="#FFFFFF" stroke-width="8" opacity=".9"'),
+    ice_block: () => R(-180, -300, 360, 300, "#9FD3F0", 14, 'opacity=".9"') + P("M-180,-300 L-120,-340 L240,-340 L180,-300 Z", "#CDEBFA") +   // solid ice
+      P("M180,-300 L240,-340 L240,-40 L180,0 Z", "#7FB8DC") + P("M-120,-260 L-40,-180 L-70,-110 M60,-250 L20,-170 L90,-90", "none", 'stroke="#FFFFFF" stroke-width="5" opacity=".7"') +
+      R(-150, -270, 60, 160, "#FFFFFF", 10, 'opacity=".25"'),
+    // a loudspeaker with sound waves pulsing out (sound, noise, music; state "muted" stops the waves, a red X slams on)
+    speaker: (o) => R(-110, -330, 120, 160, "#2A2F45", 18) + P("M10,-330 L130,-420 L130,-80 L10,-170 Z", "#3A4160") + C(-50, -250, 34, "#6A7390") + C(-50, -250, 14, "#1B1E2B") +
+      ((o.ostate || o.state) === "muted" ? "" : [0, 1, 2].map((k) => { const r = 70 + k * 55 + ((o.t * 60) % 55); return `<path d="M${(160 + r * 0.3).toFixed(1)},${(-250 - r * 0.8).toFixed(1)} A${r.toFixed(1)},${r.toFixed(1)} 0 0,1 ${(160 + r * 0.3).toFixed(1)},${(-250 + r * 0.8).toFixed(1)}" stroke="#FFE08A" stroke-width="12" fill="none" stroke-linecap="round" opacity="${(0.9 - k * 0.25).toFixed(2)}"/>`; }).join("")),
+    ear: () => P("M-60,-300 Q40,-380 90,-260 Q120,-170 40,-120 Q10,-100 20,-50 Q0,0 -40,-20 Q-20,-80 -60,-90 Q-120,-180 -60,-300 Z", "#E0A57A") + P("M-20,-260 Q40,-300 60,-240 Q70,-200 20,-180", "none", 'stroke="#B97A52" stroke-width="14" stroke-linecap="round"'),
     // crops (a row of wheat stalks with heavy ears that sway), corn, grass: real farm plants, never trees
     crops: (o) => Array.from({ length: 9 }, (_, i) => { const x = -200 + i * 50, h = 230 + ((i * 37) % 60), sw = Math.sin(o.t * 1.8 + i * 0.7) * 6;
       return `<g transform="rotate(${sw.toFixed(1)},${x},0)">` + P(`M${x - 3},0 Q${x + 6},${-h / 2} ${x},${-h} L${x + 4},${-h} Q${x + 10},${-h / 2} ${x + 3},0 Z`, "#B8A040") +

@@ -31,7 +31,7 @@ SCHEMA_HINT = """Return ONLY JSON in this exact shape:
       "light": "sunny | normal | dim | dark (follows the story)",
       "label": "2-3 word section tag, e.g. THE PROBLEM",
       "card": {"type": "headline", "title": "BIG SHORT TEXT, a date/number/name (max 22 chars)", "subtitle": "small line"},
-      "props": [{"name": "the line's subject FIRST: an animal, ready-made object, library prop or drawn object (up to 4)", "slot": "back_right", "count": 1, "anim": "pop", "state": "optional: glow | off | dying | wilted | broken | frozen | burning | grow | shrink | stretch | shake | spin", "label": "optional sign text, e.g. HORSE SHOE BREWERY"}],
+      "props": [{"name": "the line's subject FIRST: an animal, ready-made object, library prop or drawn object (up to 4)", "slot": "back_right", "count": 1, "anim": "pop", "state": "optional: glow | off | dying | wilted | broken | frozen | burning | grow | shrink | stretch | shake | spin | flip | muted | checked", "state_on": "optional: the spoken word its state change happens on", "on": "optional: the spoken word it appears on", "label": "optional sign text, e.g. HORSE SHOE BREWERY"}],
       "effect": null,
       "symbols": ["0-3 library props or drawn objects that fill empty space and match the idea"],
       "lines": [
@@ -65,7 +65,10 @@ Other card shapes you may use instead of headline:
   {"type": "clock", "title": "YEAR 2", "speed": 20}
   {"type": "thermometer", "value": 20, "title": "-10°C"}
   {"type": "icon_grid", "title": "OUT OF 100 PEOPLE", "icon": "person", "total": 100, "highlight": 3, "subtitle": "would notice"}
-  {"type": "none"}"""
+  {"type": "list", "title": "VANISHING NOISE", "items": [{"label": "TRAFFIC", "on": "traffic", "strike_on": "vanish"}, {"label": "DOGS", "on": "dogs", "strike_on": "vanish"}]}
+  {"type": "none"}
+Any card or popup may add "on": "word" so it slams in exactly when that word is spoken.
+Gauge "display" has no decimals ("60%", not "60.0%")."""
 
 WRITER_PROMPT = """You write viral, funny-but-genuinely-educational vertical videos (Instagram Reels) hosted by SYNAPTIC,
 a friendly cartoon guy in a yellow hoodie and glasses. The channel's idea: DUMB QUESTIONS, REAL ANSWERS.
@@ -153,6 +156,23 @@ Recent closing lines (do NOT reuse their wording or form):
   "spin". If the line says the boat breaks, the boat breaks; if the crops die, the crops wilt.
 - LIGHT follows the story: set "light" on each visual: "sunny" (warm golden sunlight, the sun glowing), "normal",
   "dim" (fading, colder), "dark" (the light is gone: everything dull and grey).
+- BEAT SHEET THINKING (what makes great explainers): for EVERY line ask "what does the viewer literally see that
+  shows this?" and draw the literal nouns and verbs. Trapped air -> "air_bubbles" or a cut-open "snow_layer";
+  absorbed -> a "gauge" card with the label "absorbed" rolling up; ice -> "ice_block"; "the world goes quiet" -> a
+  "speaker" with state "muted" and state_on "quiet"; noises vanishing -> a "list" card of the noises, each struck
+  through on "vanish"; a yes/no or a winner -> state "checked"; sound -> effect "sound_waves".
+- COMPARISONS ARE SHOWN SIDE BY SIDE: whenever a line compares or equates two things ("as big as", "like a",
+  "versus", "turns into"), use an "equation" card with BOTH things ("left": "cat", "op": "=", "right": "elephant",
+  short labels) - ready-made objects and animals work in it.
+- MECHANISMS ARE SHOWN INSIDE (cross-sections, bubbles, waves), and every line gives context: the thing, where it
+  is, and what is happening to it.
+- KEY THE CHANGE TO THE WORD: "on" (appear) and "state_on" (change) on props, "on" on cards and popups, so the
+  thing happens exactly when its word is said ("on": "explodes", "state_on": "freezes").
+- VARIETY: the same close-up object in at most 2 visuals; change background/place every 2-3 visuals.
+- LABELS USE THE NARRATION'S OWN WORDS AND NUMBERS: if the line says "about sixty percent", the card says "60%";
+  never two labels with the same number on screen.
+- SYNAPTIC ACTS THE LINE in most visuals (at least 7 in 10): pointing, shocked, covering ears, shivering, swimming,
+  eating, running - never just standing.
 - PEOPLE AS DESCRIBED: a named person is on screen and looks the part ("only emperors could wear purple" -> an
   emperor in a PURPLE robe: create him in "cast" with color "#6B2A8A" and a crown). People doing something are shown
   doing it ("workers boiled shells in huge vats" -> workers + a big vat with steam/fire_glow + shells).
@@ -323,6 +343,17 @@ def _models() -> list[str]:
         found = _discover_models()
         _models_cache = list(dict.fromkeys(found + config.GEMINI_MODELS))
     return _models_cache
+
+
+def lessons() -> str:
+    """Everything the channel owner has taught us so far (data/lessons.md): fed to every writer/check/review prompt."""
+    try:
+        return (config.DATA_DIR / "lessons.md").read_text(encoding="utf-8").strip()
+    except (FileNotFoundError, AttributeError):
+        return ""
+
+
+LESSONS_TAIL = "\n\nRULES LEARNED FROM THE CHANNEL OWNER (follow every one; they come from his reviews):\n"
 
 
 _limited: set[str] = set()  # models that said "limit reached" during this run (moved to the back of the order)
@@ -553,7 +584,7 @@ def draft_script(category: str, previous_titles: list[str], feedback: list[str] 
     draft = _validate(_gemini(WRITER_PROMPT.format(
         category=category, previous=previous, feedback=fb, catalog=prompt_catalog(), schema=SCHEMA_HINT,
         endings="\n".join(f"- {e}" for e in (endings or [])[-12:]) or "- (none yet)",
-        fmt=fmt or "classic what-if", performance=performance or "- (no stats yet: new channel)"), 1.0))
+        fmt=fmt or "classic what-if", performance=performance or "- (no stats yet: new channel)") + LESSONS_TAIL + lessons(), 1.0))
     n_words = _n_words(draft)
     if not (40 <= n_words <= 220):  # far off: not worth fixing
         raise ScriptError(f"a draft was {n_words} words; aim for 100-120 words (70-150 accepted)")
@@ -581,7 +612,8 @@ def review_draft(draft: dict) -> list[str]:
     cast = "; ".join(f"{k}: {v}" for k, v in (draft.get("cast") or {}).items())
     narration = "\n".join(f"{i}: {sc['narration']}   {shown(sc)}" for i, sc in enumerate(draft["scenes"])) + (f"\nCast: {cast}" if cast else "")
     review = _gemini(CHECK_PROMPT.format(title=draft["title"], narration=narration,
-                                         claims=json.dumps(draft.get("claims", []), ensure_ascii=False)), 0.1)
+                                         claims=json.dumps(draft.get("claims", []), ensure_ascii=False))
+                     + LESSONS_TAIL + lessons() + "\n(For check E, a line that breaks one of these rules is a picture_notes entry.)", 0.1)
     if config.QA_ENABLED and review.get("safe") is not True:
         risks = [str(r) for r in (review.get("risks") or ["rejected by the safety check"])]
         print(f"[script] safety check rejected ({draft['title']}): {risks}")
