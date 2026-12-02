@@ -77,7 +77,8 @@ def review(video: Path, spec: dict, work: Path) -> list[dict]:
     img = base64.b64encode(sheet.read_bytes()).decode()
     res = call_gemini([{"text": REVIEW_PROMPT.format(lines=lines) + LESSONS_TAIL + lessons()},
                        {"inline_data": {"mime_type": "image/png", "data": img}}], 0.1, tag="review", light=True)
-    bad = [f for f in (res.get("frames") or []) if isinstance(f, dict) and f.get("ok") is False]
+    frames = [res] if "index" in res and "frames" not in res else (res.get("frames") or [])
+    bad = [f for f in frames if isinstance(f, dict) and f.get("ok") is False]
     print(f"[review] {len(spec['scenes']) - len(bad)}/{len(spec['scenes'])} frames show their line"
           + "".join(f"\n[review]  - line {f.get('index')}: {f.get('problem')} -> {f.get('fix')}" for f in bad))
     return bad

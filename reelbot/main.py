@@ -246,10 +246,17 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         if not offline:
             try:
                 problems = assets.visuals(script, work)
-            except Exception as e:  # noqa: BLE001 - AI busy / out of quota: never crash, never post unchecked
-                print(f"[main] preview check couldn't run: {e}")
-                feedback.append("the AI check was unavailable (free quota used up)")
-                break  # every model is out of quota: more attempts would fail the same way
+            except Exception as e:  # noqa: BLE001 - never crash, never post unchecked
+                from .script_gen import ScriptError
+                if isinstance(e, ScriptError):  # every model is out of quota: more attempts would fail the same way
+                    print(f"[main] preview check couldn't run: {e}")
+                    feedback.append("the AI check was unavailable (free quota used up)")
+                    break
+                # a bug, not the AI: log it fully, and let the final quality gate judge the finished reel instead
+                import traceback
+                traceback.print_exc()
+                print(f"[main] preview check hit an error ({type(e).__name__}: {e}); the final visual check still runs")
+                problems = []
             if problems:
                 feedback += [f"visual: {p['issue']}" for p in problems][:6]
                 print("[main] preview still has problems after repairs; starting a fresh video")
