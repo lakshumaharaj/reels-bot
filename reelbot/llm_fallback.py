@@ -156,7 +156,7 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
                               f"usage={r.json().get('usage')} start={raw_text[:120]!r} end={raw_text[-160:]!r}")
                     out = _parse_json(text)
                 except (KeyError, IndexError, ValueError) as e:
-                    print(f"[{tag}] {p['name']}/{model}: bad answer ({type(e).__name__}: {str(e)[:120]}) ending: ...{text[-160:]!r}")
+                    print(f"[{tag}] {p['name']}/{model}: bad answer ({type(e).__name__}: {str(e)[:120]}) ending: ...{text[-160:]!r} | HTTP {r.status_code} {r.headers.get('content-type')} body={r.text[:300]!r}")
                     break
                 print(f"[{tag}] backup AI {p['name']}/{model} answered in {time.time() - t0:.0f}s")
                 return out
