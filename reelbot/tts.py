@@ -10,6 +10,7 @@ How it works:
 
 Engines: Kokoro (free neural voice, default) -> Piper (backup) -> offline test tone.
 """
+import time
 import os
 import re
 import subprocess
@@ -347,21 +348,37 @@ def _narrate_gemini(scenes: list[dict], workdir: Path):
     return _finish(pieces, workdir), all_words, durations
 
 
+last_engine = ""  # which voice the last narration used ("gemini" or "kokoro"): spares must use the Gemini voice
+
+
 def narrate(scenes: list[dict], workdir: Path, offline: bool = False):
     """Returns (audio_path, all_words, scene_durations)."""
+    global last_engine
     if not offline and config.VOICE_ENGINE == "gemini" and "gemini" not in _failed:
-        try:
-            return _narrate_gemini(scenes, workdir)
-        except Exception as e:  # noqa: BLE001
-            if config.GEMINI_BACKUP_API_KEY and config.GEMINI_API_KEY != config.GEMINI_BACKUP_API_KEY:
-                print(f"[tts] gemini voice failed on the main key ({str(e)[:120]}); trying the backup key")
-                config.GEMINI_API_KEY = config.GEMINI_BACKUP_API_KEY
+        keys = [config.GEMINI_API_KEY]
+        if config.GEMINI_BACKUP_API_KEY and config.GEMINI_BACKUP_API_KEY not in keys:
+            keys.append(config.GEMINI_BACKUP_API_KEY)
+        own, err = config.GEMINI_API_KEY, None
+        for rnd in range(2):
+            for k, key in enumerate(keys):
+                config.GEMINI_API_KEY = key  # only for the voice request: the text steps keep their own key
                 try:
-                    return _narrate_gemini(scenes, workdir)
-                except Exception as e2:  # noqa: BLE001
-                    e = e2
-            _failed.add("gemini")
-            print(f"[tts] gemini voice failed ({type(e).__name__}: {str(e)[:200]}); using kokoro")
+                    out = _narrate_gemini(scenes, workdir)
+                    last_engine = "gemini"
+                    return out
+                except Exception as e:  # noqa: BLE001
+                    err = e
+                    print(f"[tts] gemini voice failed{' on the backup key' if k else ''}: {str(e)[:160]}")
+                finally:
+                    config.GEMINI_API_KEY = own
+            if rnd == 0 and "PerDay" not in str(err):  # busy or a bad take: one 2-minute break, then once more
+                print("[tts] trying the gemini voice once more in 2 min")
+                time.sleep(120)
+                continue
+            break
+        _failed.add("gemini")
+        print(f"[tts] gemini voice failed ({type(err).__name__}: {str(err)[:200]}); using kokoro")
+    last_engine = "kokoro" if not offline else "offline"
     pieces, all_words, durations, t = [], [], [], 0.0
     for g in _group(scenes):
         texts = [scenes[i]["narration"].strip() for i in g]

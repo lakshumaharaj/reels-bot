@@ -11,6 +11,9 @@ on:
     # reserve: once a day right after Google's daily AI limits reset (00:00 Pacific), on the TEST key, make one
     # fully checked reel and keep it in reserve for any slot that can't make its own (never posted directly)
     - cron: "17 8 * * *"
+    # second reserve window (16:30 IST, US night so Google is quieter): only works if the reserve still has fewer
+    # than 2 reels and the test key still has requests left (otherwise it stops at once, sending nothing)
+    - cron: "0 11 * * *"
   workflow_dispatch:
     inputs:
       upload:
@@ -42,7 +45,7 @@ permissions:
 concurrency:
   # separate queues for main (real posts) and test branches, so tests never block or replace a real slot
   # the reserve run has its own queue too, so it can never delay a slot
-  group: reels-bot-${{ github.ref_name }}${{ (github.event.schedule == '17 8 * * *' || inputs.mode == 'reserve') && '-reserve' || '' }}
+  group: reels-bot-${{ github.ref_name }}${{ ((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve') && '-reserve' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -51,6 +54,10 @@ jobs:
     timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the branch's LATEST commit, not the one from when the run was queued: a run that waited behind another
+          # must see that run's history, quota counts and used-up models (or it would ask used-up models again)
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -88,14 +95,14 @@ jobs:
           PYTHONUNBUFFERED: "1"
           # manual test runs use a separate key (if set) so tests never eat the daily quota of scheduled posts
           # scheduled slots (cron, or a dispatch with slot=true) use the MAIN key; other manual runs use the TEST key
-          # reserve runs (the 08:17 cron or mode=reserve) always use the TEST key
-          GEMINI_API_KEY: ${{ ((github.event.schedule == '17 8 * * *' || inputs.mode == 'reserve' || (github.event_name == 'workflow_dispatch' && !inputs.slot)) && secrets.GEMINI_TEST_API_KEY) || secrets.GEMINI_API_KEY }}
+          # reserve runs (the 08:17 / 11:00 crons or mode=reserve) always use the TEST key
+          GEMINI_API_KEY: ${{ (((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve' || (github.event_name == 'workflow_dispatch' && !inputs.slot)) && secrets.GEMINI_TEST_API_KEY) || secrets.GEMINI_API_KEY }}
           SLOT_RUN: ${{ inputs.slot && 'true' || 'false' }}
-          # which key GEMINI_API_KEY is, for the daily request budget (data/quota.json)
-          GEMINI_KEY_NAME: ${{ ((github.event.schedule == '17 8 * * *' || inputs.mode == 'reserve' || (github.event_name == 'workflow_dispatch' && !inputs.slot)) && secrets.GEMINI_TEST_API_KEY) && 'test' || 'main' }}
-          RESERVE_FILL: ${{ (github.event.schedule == '17 8 * * *' || inputs.mode == 'reserve') && 'true' || 'false' }}
+          # which key GEMINI_API_KEY is, for the daily request budget (data/quota/)
+          GEMINI_KEY_NAME: ${{ (((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve' || (github.event_name == 'workflow_dispatch' && !inputs.slot)) && secrets.GEMINI_TEST_API_KEY) && 'test' || 'main' }}
+          RESERVE_FILL: ${{ ((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve') && 'true' || 'false' }}
           # scheduled slot runs: the test key is a backup only once the main key's quota is fully used
-          GEMINI_BACKUP_API_KEY: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 8 * * *') || inputs.slot) && secrets.GEMINI_TEST_API_KEY || '' }}
+          GEMINI_BACKUP_API_KEY: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 8 * * *' && github.event.schedule != '0 11 * * *') || inputs.slot) && secrets.GEMINI_TEST_API_KEY || '' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -195,5 +202,20 @@ jobs:
         run: |
           git config user.name "reel-bot"
           git config user.email "reel-bot@users.noreply.github.com"
-          git add data/*.json
-          git diff --cached --quiet || (git commit -m "reel: $(date -u +%F' '%H:%M) [skip ci]" && (git pull --rebase -X theirs || git pull --rebase) && git push)
+          # merge this run's data on top of the LATEST data on GitHub (never "keep mine" on a conflict: that once
+          # erased another run's posted-reel entry); retried if another run pushes at the same moment
+          BASE=$(git rev-parse HEAD)
+          for i in 1 2 3 4 5; do
+            if git fetch -q origin "$GITHUB_REF_NAME"; then
+              python -m reelbot.sync_data "$BASE" FETCH_HEAD
+              git reset -q FETCH_HEAD   # the branch moves to the latest commit; only data files are added below
+              git add data/*.json
+              git add -A data/quota 2>/dev/null || true
+              git diff --cached --quiet && exit 0
+              git commit -qm "reel: $(date -u +%F' '%H:%M) [skip ci]"
+              git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+              BASE=$(git rev-parse HEAD^)
+            fi
+            sleep $((i * 10))
+          done
+          exit 1

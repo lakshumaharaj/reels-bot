@@ -173,7 +173,7 @@ def audit(d: dict) -> tuple[dict, list[str]]:
                                      "PUNCH UP THE COMEDY on every flat line: sharper sarcasm, absurd mental images, "
                                      "a funnier twist and a funnier ending; keep every fact, the topic, the hook and "
                                      "the visuals; same length"])
-            for k in range(MAX_REWRITES):  # the punch-up must still pass the free checks
+            for k in range(1):  # the punch-up must still pass the free checks (one fix, then the AI review decides)
                 notes = code_checks(d)
                 if not notes:
                     break
