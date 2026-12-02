@@ -148,5 +148,15 @@
       "script writing failed: Gemini failed after 5s: gemini-3.5-flash: HTTP 429 (per-day: GenerateRequestsPerDayPerProjectPerModel-FreeTier)",
       "script writing failed: Gemini failed after 19s: gemini-3-flash-preview: HTTP 503"
     ]
+  },
+  {
+    "date": "20261202-153529",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: Gemini failed after 1s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava",
+      "daily AI limit used up"
+    ]
   }
 ]
