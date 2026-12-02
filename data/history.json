@@ -116,5 +116,17 @@
       "visual: The visual fails the literal representation rule (Rule 1); the character is just scaled up rather than 'inflated like a balloon' (which would be round). The character is also a flat icon lacking textu",
       "the AI check was unavailable (free quota used up)"
     ]
+  },
+  {
+    "date": "20261202-113548",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: the scene looks empty: build an environment with 2-4 props/people in different slots, reacting or doing an action that fits the line",
+      "visual: The subject (giant marshmallow) is not visible in the opening frame as required by literal representation rules.",
+      "script writing failed: Gemini failed after 5s: gemini-3.5-flash: HTTP 429 (per-day: GenerateRequestsPerDayPerProjectPerModel-FreeTier)",
+      "script writing failed: Gemini failed after 19s: gemini-3-flash-preview: HTTP 503"
+    ]
   }
 ]
