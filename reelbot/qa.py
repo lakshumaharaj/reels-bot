@@ -132,7 +132,9 @@ def review_images(images: list[bytes], script: dict, final: bool = True, lines: 
     """AI visual review of frames. Returns [{"frame": 0-based index, "issue": str}] (empty = pass)."""
     from .script_gen import screen_text
     texts = "; ".join(t for t in (screen_text(sc) for sc in script["scenes"]) if t)[:1500]
-    prompt = VISUAL_PROMPT.format(n=len(images), title=script["title"], texts=texts or "(none)")
+    from .script_gen import LESSONS_TAIL, lessons
+    prompt = VISUAL_PROMPT.format(n=len(images), title=script["title"], texts=texts or "(none)") + \
+        LESSONS_TAIL + lessons() + "\n(Fail a frame that clearly breaks one of these rules.)"
     if not final:
         prompt += "\nThese are preview stills, one from the middle of each scene (no fades), before the final render."
     parts = [{"text": prompt}]
