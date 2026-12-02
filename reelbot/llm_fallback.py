@@ -1,5 +1,7 @@
 """Free backup AI for when Gemini's free limits run out.
 
+GPT (GitHub Models) comes first, but only once Gemini is fully used up on both keys and only if switched on.
+
 Tries, in order, every provider whose key is set (both have free tiers, OpenAI-style APIs):
   GROQ_API_KEY        console.groq.com           (fast open models)
   OPENROUTER_API_KEY  openrouter.ai              (only models priced at $0, the ":free" ones)
@@ -13,16 +15,30 @@ import time
 import requests
 
 PROVIDERS = [
+    # GPT through GitHub Models (free with the GitHub account the bot runs on; the run's own token, no new key).
+    # Used ONLY when every Gemini model on BOTH keys has its daily limit used up, and only while the owner has
+    # switched it on (repo variable GPT_BACKUP=on). Off by default.
+    {"name": "github-gpt", "key": "GH_MODELS_TOKEN", "base": "https://models.github.ai/inference",
+     "models": ["openai/gpt-4.1", "openai/gpt-4o"], "only_when_gemini_used_up": True, "switch": "GPT_BACKUP"},
     {"name": "groq", "key": "GROQ_API_KEY", "base": "https://api.groq.com/openai/v1"},
     {"name": "openrouter", "key": "OPENROUTER_API_KEY", "base": "https://openrouter.ai/api/v1"},
 ]
 _SKIP = ("whisper", "tts", "guard", "embed", "moderation", "audio", "transcribe", "orpheus", "playai", "compound")
 _VISION_HINTS = ("vision", "scout", "maverick", "-vl", "vl-", "llava", "pixtral", "gemma-3", "omni")
 _cache: dict[str, list[tuple[str, bool]]] = {}
+_spent: set[str] = set()
 
 
-def available() -> bool:
-    return any(os.environ.get(p["key"], "").strip() for p in PROVIDERS)
+def _enabled(p: dict, gemini_used_up: bool) -> bool:
+    if not os.environ.get(p["key"], "").strip():
+        return False
+    if p.get("switch") and os.environ.get(p["switch"], "off").strip().lower() != "on":
+        return False  # the owner hasn't switched this one on
+    return gemini_used_up or not p.get("only_when_gemini_used_up")
+
+
+def available(gemini_used_up: bool = True) -> bool:
+    return any(_enabled(p, gemini_used_up) for p in PROVIDERS)
 
 
 def _size(mid: str) -> float:
@@ -33,6 +49,9 @@ def _size(mid: str) -> float:
 def _models(p: dict, key: str) -> list[tuple[str, bool]]:
     """[(model_id, accepts_images)], best first."""
     if p["name"] in _cache:
+        return _cache[p["name"]]
+    if p.get("models"):  # a fixed list: GPT-4.1, then GPT-4o (both read images)
+        _cache[p["name"]] = [(m, True) for m in p["models"]]
         return _cache[p["name"]]
     out: list[tuple[str, bool, float]] = []
     try:
@@ -76,21 +95,22 @@ def _messages(parts: list[dict]) -> tuple[list[dict], bool]:
     return [{"role": "user", "content": content}], True
 
 
-def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict | None:
+def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_used_up: bool = False) -> dict | None:
     """Same contract as Gemini: returns parsed JSON, or None if no backup could answer."""
     from .script_gen import _parse_json
     messages, needs_vision = _messages(parts)
     messages[0]["content"] = messages[0]["content"] if needs_vision else \
         messages[0]["content"] + "\n\nReply with ONE valid JSON object only."
     for p in PROVIDERS:
-        key = os.environ.get(p["key"], "").strip()
-        if not key:
+        if not _enabled(p, gemini_used_up):
             continue
+        key = os.environ.get(p["key"], "").strip()
         models = _models(p, key)
         if needs_vision:
             cands = [m for m, vision in models if vision][:3]
         else:  # small models (under 20B) write poor scripts; unknown sizes are allowed
             cands = [m for m, _ in models if _size(m) == 0 or _size(m) >= 20][:3]
+        cands = [m for m in cands if m not in _spent]
         for model in cands:
             body = {"model": model, "messages": messages, "temperature": temperature,
                     "response_format": {"type": "json_object"}}
@@ -114,6 +134,8 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
                     print(f"[{tag}] {p['name']}/{model}: per-minute limit, waiting {wait:.0f}s")
                     time.sleep(wait)
                     continue
+                if r.status_code == 429 and attempt == 1:
+                    _spent.add(model)  # still limited after the wait: its daily allowance is gone for this run
                 if r.status_code != 200:
                     print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code}")
                     break

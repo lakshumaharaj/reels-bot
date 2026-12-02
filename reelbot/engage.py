@@ -54,7 +54,7 @@ def reply_recent(history: list[dict], max_replies: int = 8) -> None:
         if not new:
             continue
         prompt = REPLY_PROMPT.format(title=h.get("title", ""), comments="\n".join(f"{c['id']}: {c.get('text', '')[:200]}" for c in new))
-        res = llm_fallback.call([{"text": prompt}], 0.8, tag="engage") if llm_fallback.available() else None
+        res = llm_fallback.call([{"text": prompt}], 0.8, tag="engage") if llm_fallback.available(gemini_used_up=False) else None
         for rp in (res or {}).get("replies", []):
             if not rp.get("text") or rp.get("id") not in {c["id"] for c in new}:
                 done.add(str(rp.get("id")))

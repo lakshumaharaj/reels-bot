@@ -152,7 +152,7 @@ print("shots + states + audit ok")
 # patient, quality-first Gemini calls (simulated answers: no network)
 import json as _json  # noqa: E402
 from reelbot import script_gen as _g, llm_fallback as _lf  # noqa: E402
-_g._models_cache, _lf.available = ["new", "old"], (lambda: False)
+_g._models_cache, _lf.available = ["new", "old"], (lambda **k: False)
 config.GEMINI_API_KEY, config.GEMINI_BACKUP_API_KEY = "x", ""
 _sleeps, _seq, _asked = [], [], []
 _g.time.sleep = lambda s: _sleeps.append(s)
@@ -369,4 +369,16 @@ print("instagram ok")
 # data/*.json merge keeps deletions this run made (e.g. a cleared token warning)
 assert _merge({"w": 1}, _MISS, {"w": 1}) is _MISS
 print("deep audit ok")
+
+# GPT backup (GitHub Models): off unless switched on, and only once Gemini is fully used up
+import os as _os2  # noqa: E402
+from reelbot import llm_fallback as _lf2  # noqa: E402
+_os2.environ["GH_MODELS_TOKEN"] = "t"
+_os2.environ.pop("GPT_BACKUP", None)
+_gp = next(p for p in _lf2.PROVIDERS if p["name"] == "github-gpt")
+assert not _lf2._enabled(_gp, True)                       # off by default
+_os2.environ["GPT_BACKUP"] = "on"
+assert not _lf2._enabled(_gp, False) and _lf2._enabled(_gp, True)   # on: only when Gemini is used up
+_os2.environ.pop("GPT_BACKUP"); _os2.environ.pop("GH_MODELS_TOKEN")
+print("gpt backup gate ok")
 

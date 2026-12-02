@@ -518,9 +518,10 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
         _limited.clear()
         _busy_until.clear()
         return call_gemini(parts, temperature, timeout=timeout, tag=tag, quick=quick, light=light)
-    if llm_fallback.available():
+    used_up = why == "used-up"  # every Gemini model on every key said "daily limit used up"
+    if llm_fallback.available(gemini_used_up=used_up):
         print(f"[{tag}] Gemini unavailable ({last_err}); switching to the free backup AI")
-        out = llm_fallback.call(parts, temperature, tag=tag)
+        out = llm_fallback.call(parts, temperature, tag=tag, gemini_used_up=used_up)
         if out is not None:
             return out
     raise ScriptError(f"Gemini failed after {time.time() - t_all:.0f}s: {last_err}")

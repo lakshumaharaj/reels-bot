@@ -41,6 +41,7 @@ on:
 permissions:
   actions: write    # grab_run: read another run's video; start a reserve refill after a spare reel is used
   contents: write   # to save data/history.json so topics don't repeat
+  models: read      # GPT backup through GitHub Models (used only if GPT_BACKUP=on and Gemini is fully used up)
 
 concurrency:
   # separate queues for main (real posts) and test branches, so tests never block or replace a real slot
@@ -104,6 +105,8 @@ jobs:
           RESERVE_FILL: ${{ ((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve') && 'true' || 'false' }}
           # scheduled slot runs: the test key is a backup only once the main key's quota is fully used
           GEMINI_BACKUP_API_KEY: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 8 * * *' && github.event.schedule != '0 11 * * *') || inputs.slot) && secrets.GEMINI_TEST_API_KEY || '' }}
+          GH_MODELS_TOKEN: ${{ github.token }}
+          GPT_BACKUP: ${{ vars.GPT_BACKUP || 'off' }}   # off until the owner says yes
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
