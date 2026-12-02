@@ -101,7 +101,7 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
     from .script_gen import _parse_json
     messages, needs_vision = _messages(parts)
     messages[0]["content"] = messages[0]["content"] if needs_vision else \
-        messages[0]["content"] + "\n\nReply with ONE valid JSON object only."
+        messages[0]["content"] + "\n\nReply with ONE valid JSON object only, compact (no indentation or line breaks inside it)."
     for p in PROVIDERS:
         if not _enabled(p, gemini_used_up):
             continue
@@ -114,7 +114,8 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
         cands = [m for m in cands if m not in _spent]
         for model in cands:
             body = {"model": model, "messages": messages, "temperature": temperature,
-                    "response_format": {"type": "json_object"}}
+                    "response_format": {"type": "json_object"},
+                    "max_tokens": 4000}  # the default is short and cut scripts off mid-JSON (GitHub's free cap: 4000)
             for attempt in range(2):
                 t0 = time.time()
                 try:
@@ -140,12 +141,16 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
                 if r.status_code != 200:
                     print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code} {r.text[:200]}")
                     break
+                text = ""
                 try:
-                    text = r.json()["choices"][0]["message"]["content"] or ""
+                    choice = r.json()["choices"][0]
+                    text = choice["message"]["content"] or ""
+                    if choice.get("finish_reason") == "length":
+                        print(f"[{tag}] {p['name']}/{model}: answer cut off at the length limit ({len(text)} chars)")
                     text = text[text.find("{"): text.rfind("}") + 1]
                     out = _parse_json(text)
                 except (KeyError, IndexError, ValueError) as e:
-                    print(f"[{tag}] {p['name']}/{model}: bad answer ({type(e).__name__})")
+                    print(f"[{tag}] {p['name']}/{model}: bad answer ({type(e).__name__}: {str(e)[:120]}) ending: ...{text[-160:]!r}")
                     break
                 print(f"[{tag}] backup AI {p['name']}/{model} answered in {time.time() - t0:.0f}s")
                 return out
