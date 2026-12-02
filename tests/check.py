@@ -107,7 +107,27 @@ assert (st.hour, st.minute) == (9, 22), st  # 10:37 post time - 75 min lead
 assert slot_has_video([{"date": "20261201-110500", "media_id": "1"}], st)
 assert not slot_has_video([{"date": "20261201-090000", "media_id": "1"}, {"date": "20261201-110500"}], st)
 assert slot_start(datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc)).day == 30
+# GitHub started the 09:22 run at 09:16 on 2 Dec: it belongs to the 09:22 slot, and its posted reel counts for it
+assert slot_start(datetime(2026, 12, 2, 9, 16, tzinfo=timezone.utc)).hour == 9
+_st2 = slot_start(datetime(2026, 12, 2, 10, 40, tzinfo=timezone.utc))
+assert slot_has_video([{"date": "20261202-091737", "media_id": "1"}], _st2)                       # old entries
+assert slot_has_video([{"date": "20261202-091737", "posted_at": "20261202-103835", "media_id": "1"}], _st2)
+assert not slot_has_video([{"date": "20261202-051000", "posted_at": "20261202-063700", "media_id": "1"}], _st2)
 print("slot guard ok")
+
+# saving data: two runs finishing together never erase each other's entries (2 Dec: a posted reel's entry was lost)
+from reelbot.sync_data import merge as _merge, MISSING as _MISS  # noqa: E402
+_base = [{"date": "1", "title": "a"}]
+_mine = _base + [{"date": "3", "title": "skipped"}]
+_theirs = _base + [{"date": "2", "title": "posted", "media_id": "9"}]
+assert [x["date"] for x in _merge(_base, _mine, _theirs)] == ["1", "2", "3"]
+_pb = {"created": "x", "ideas": [{"topic": "t1", "used": False}, {"topic": "t2", "used": False}]}
+_pm = {"created": "x", "ideas": [{"topic": "t1", "used": True}, {"topic": "t2", "used": False}]}
+_pt = {"created": "x", "ideas": [{"topic": "t1", "used": False}, {"topic": "t2", "used": "dropped"}]}
+assert _merge(_pb, _pm, _pt)["ideas"] == [{"topic": "t1", "used": True}, {"topic": "t2", "used": "dropped"}]
+assert _merge({"a": 1}, {"a": 1, "b": 2}, {"a": 1, "c": 3}) == {"a": 1, "c": 3, "b": 2}
+assert _merge(_MISS, _MISS, {"q": 1}) == {"q": 1} and _merge({"q": 1}, _MISS, {"q": 1}) is _MISS
+print("data merge ok")
 
 # shot planner, story-driven states and light, and the audit agent's free checks
 from reelbot.spec import plan_shots, infer_states  # noqa: E402

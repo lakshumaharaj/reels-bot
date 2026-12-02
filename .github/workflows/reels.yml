@@ -202,15 +202,20 @@ jobs:
         run: |
           git config user.name "reel-bot"
           git config user.email "reel-bot@users.noreply.github.com"
-          git add data/*.json
-          git add -A data/quota 2>/dev/null || true
-          git diff --cached --quiet && exit 0
-          git commit -m "reel: $(date -u +%F' '%H:%M) [skip ci]"
-          # another run may push at the same moment: rebase and try again (quota counts are one file per run, so
-          # they never conflict)
+          # merge this run's data on top of the LATEST data on GitHub (never "keep mine" on a conflict: that once
+          # erased another run's posted-reel entry); retried if another run pushes at the same moment
+          BASE=$(git rev-parse HEAD)
           for i in 1 2 3 4 5; do
-            (git pull --rebase -X theirs || git pull --rebase) && git push && exit 0
-            git rebase --abort 2>/dev/null || true
+            if git fetch -q origin "$GITHUB_REF_NAME"; then
+              python -m reelbot.sync_data "$BASE" FETCH_HEAD
+              git reset -q FETCH_HEAD   # the branch moves to the latest commit; only data files are added below
+              git add data/*.json
+              git add -A data/quota 2>/dev/null || true
+              git diff --cached --quiet && exit 0
+              git commit -qm "reel: $(date -u +%F' '%H:%M) [skip ci]"
+              git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+              BASE=$(git rev-parse HEAD^)
+            fi
             sleep $((i * 10))
           done
           exit 1

@@ -76,11 +76,16 @@ def _latest_remote_history() -> list[dict]:
         return load_history()
 
 
+SLOT_GRACE_MIN = 20
+
+
 def slot_start(now: datetime | None = None) -> datetime:
     """Start of the slot this run belongs to, UTC: the latest (post time - LEAD_MINUTES) at or before now.
     Runs start early so the reel is ready at the post time."""
     from datetime import timedelta
-    now = now or datetime.now(timezone.utc)
+    # GitHub sometimes starts a scheduled run a few minutes EARLY (2 Dec: 09:16 for 09:22): such a run still belongs
+    # to the slot it was started for, not to the one before it
+    now = (now or datetime.now(timezone.utc)) + timedelta(minutes=SLOT_GRACE_MIN)
     lead = timedelta(minutes=config.LEAD_MINUTES)
     cands = []
     for day in (now.date() + timedelta(days=1), now.date(), (now - timedelta(days=1)).date()):
@@ -103,11 +108,19 @@ def wait_for_post_time(start: datetime) -> None:
 
 
 def slot_has_video(history: list[dict], start: datetime) -> bool:
+    """Was a reel already posted for the slot that starts at `start`? Uses the time it was POSTED when known
+    (always at or after the slot's start); older entries only have the time their run started, which can be a few
+    minutes before the slot's start."""
+    from datetime import timedelta
     for h in history:
         if not h.get("media_id"):
             continue
         try:
-            t = datetime.strptime(h["date"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
+            if h.get("posted_at"):
+                t = datetime.strptime(h["posted_at"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
+            else:
+                t = datetime.strptime(h["date"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc) + \
+                    timedelta(minutes=SLOT_GRACE_MIN)
         except (KeyError, ValueError):
             continue
         if t >= start:
@@ -486,6 +499,8 @@ def run(upload: bool, offline: bool) -> int:
         try:
             publish.post(final, script, history, entry)
             entry["title"] = script["title"]
+            if entry.get("media_id"):
+                entry["posted_at"] = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         except Exception as e:  # noqa: BLE001 - recorded for the check-in instead of a failed run
             entry["post_error"] = f"{type(e).__name__}: {str(e)[:300]}"
             print(f"[main] posting to Instagram FAILED: {entry['post_error']}")
