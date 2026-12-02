@@ -119,8 +119,13 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback", gemini_us
             for attempt in range(2):
                 t0 = time.time()
                 try:
-                    r = requests.post(f"{p['base']}/chat/completions", json=body, timeout=240,
-                                      headers={"Authorization": f"Bearer {key}"})
+                    hdr = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+                    if p["name"] == "github-gpt":  # GitHub's REST headers (without them it answers a bare "OK")
+                        hdr.update({"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+                    r = requests.post(f"{p['base']}/chat/completions", json=body, timeout=240, headers=hdr,
+                                      allow_redirects=False)
+                    if r.status_code in (301, 302, 307, 308) and r.headers.get("location"):
+                        r = requests.post(r.headers["location"], json=body, timeout=240, headers=hdr)
                 except requests.RequestException as e:
                     print(f"[{tag}] {p['name']}/{model}: {type(e).__name__}")
                     break
