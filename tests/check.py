@@ -415,3 +415,13 @@ _sp["scenes"][0]["props"] = [{"name": "goldfish"}]
 assert not any("goldfish" in n for n in _cc(_sp))
 print("species ok")
 
+# a retired model (404) plus used-up models (429 per day) still moves the run to the backup key
+_g.requests.post = _post
+_bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
+config.GEMINI_API_KEY, config.GEMINI_KEY_NAME, config.GEMINI_EXTRA_API_KEY, config.GEMINI_BACKUP_API_KEY = "x", "main", "b", ""
+_g._limited.clear(); _g._busy_until.clear()
+_seq[:] = [_R(429, "PerDay"), _R(404, "no longer available")]
+assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and config.GEMINI_KEY_NAME == "backup", config.GEMINI_KEY_NAME
+config.GEMINI_API_KEY, config.GEMINI_KEY_NAME, config.GEMINI_EXTRA_API_KEY = "x", "main", ""
+print("retired model + used up -> backup ok")
+
