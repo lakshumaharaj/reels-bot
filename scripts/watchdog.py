@@ -1,7 +1,7 @@
-"""Watchdog: 45 minutes after each slot's run should have started, make sure the slot is being handled.
+"""Watchdog: 45 min and 2.5 h after each slot's run should have started, make sure the slot gets its reel.
 
-If no reel-bot run is running or queued on main, and the slot has neither a posted reel nor a recorded attempt, it
-starts the slot run itself (workflow_dispatch, slot=true). Works without Claude: GitHub runs it on its own timer.
+If no reel-bot run is running or queued on main: a slot with no attempt at all gets its slot run started; a slot
+whose run failed gets a ready spare posted (mode=replace). Works without Claude: GitHub runs it on its own timer.
 It never starts a second run for a slot that already has one, so it can't double-post.
 """
 import json
@@ -33,8 +33,23 @@ def main() -> int:
     history = json.loads(subprocess.run(["git", "show", "origin/main:data/history.json"], capture_output=True,
                                         text=True, check=True).stdout)
     start = slot_start()
-    if slot_has_video(history, start) or _slot_already_tried(history, start):
-        print(f"[watchdog] the {start:%H:%M} UTC slot was handled; nothing to do")
+    if slot_has_video(history, start):
+        print(f"[watchdog] the {start:%H:%M} UTC slot has its reel; nothing to do")
+        return 0
+    if _slot_already_tried(history, start):
+        # the slot's run failed: if a spare is ready (one may have been made since), post it now
+        from reelbot import reserve
+        try:
+            spares = reserve.count()
+        except Exception as e:  # noqa: BLE001
+            print(f"[watchdog] couldn't read the spares: {e}")
+            spares = 0
+        if not spares:
+            print(f"[watchdog] the {start:%H:%M} UTC slot failed and no spare is ready; the next slot carries its reel on")
+            return 0
+        r = requests.post(f"{API}/dispatches", headers=H, timeout=30,
+                          json={"ref": "main", "inputs": {"upload": True, "mode": "replace"}})
+        print(f"[watchdog] the {start:%H:%M} UTC slot failed; posting a spare instead (HTTP {r.status_code})")
         return 0
     r = requests.post(f"{API}/dispatches", headers=H, timeout=30,
                       json={"ref": "main", "inputs": {"upload": True, "mode": "reel", "slot": True}})

@@ -4,11 +4,13 @@ on:
   schedule:
     # 45 min after each slot run should start (01:22, 05:22, 09:22, 13:22 UTC): if no run handled the slot, start it
     - cron: "7 2,6,10,14 * * *"
+    # 2.5 h after: a slot whose run failed gets a spare posted (if one is ready)
+    - cron: "52 3,7,11,15 * * *"
   workflow_dispatch:
 
 permissions:
   actions: write    # to start the slot run
-  contents: read
+  contents: read   # (reads the spare-reel branch)
 
 jobs:
   watch:
@@ -22,9 +24,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -q requests
+      - run: pip install -q requests numpy
       - name: Check the slot
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           PAUSE_UNTIL: ${{ vars.PAUSE_UNTIL || '2026-12-03T08:05Z' }}
         run: git fetch -q origin main && python scripts/watchdog.py

@@ -1,0 +1,85 @@
+name: Drawing library
+
+on:
+  schedule:
+    # TEST key only, from what is left after the day's spare reels (2 reels' worth always kept): 18:17 and 00:17 IST
+    - cron: "47 12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reels-library
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the branch's LATEST commit, not the one from when the run was queued: a run that waited behind another
+          # must see that run's history, quota counts and used-up models (or it would ask used-up models again)
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install ffmpeg, fonts, espeak
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji espeak-ng
+
+      - name: Install Python packages (CPU-only torch keeps it small)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Cache browser + voice models
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/huggingface
+            ~/.cache/piper-voices
+          key: models-v2-${{ hashFiles('package.json') }}
+
+      - name: Install renderer (headless Chromium)
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+
+      - name: Build the drawing library (TEST key only; spares and backups keep their share)
+        timeout-minutes: 60
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: test
+        run: python -m reelbot.library
+
+      - name: Save history
+        if: always()
+        run: |
+          git config user.name "reel-bot"
+          git config user.email "reel-bot@users.noreply.github.com"
+          # merge this run's data on top of the LATEST data on GitHub (never "keep mine" on a conflict: that once
+          # erased another run's posted-reel entry); retried if another run pushes at the same moment
+          BASE=$(git rev-parse HEAD)
+          for i in 1 2 3 4 5; do
+            if git fetch -q origin "$GITHUB_REF_NAME"; then
+              python -m reelbot.sync_data "$BASE" FETCH_HEAD
+              git reset -q FETCH_HEAD   # the branch moves to the latest commit; only data files are added below
+              git add -A -- 'data/*.json' 2>/dev/null || true
+              git add -A data/quota 2>/dev/null || true
+              git diff --cached --quiet && exit 0
+              git commit -qm "reel: $(date -u +%F' '%H:%M) [skip ci]"
+              git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+              BASE=$(git rev-parse HEAD^)
+            fi
+            sleep $((i * 10))
+          done
+          exit 1
