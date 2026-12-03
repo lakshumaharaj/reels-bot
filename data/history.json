@@ -204,5 +204,14 @@
       "script writing failed: Gemini failed after 0s: Google stayed busy",
       "script writing failed: Gemini failed after 26s: Google stayed busy (request budget for busy answers used)"
     ]
+  },
+  {
+    "date": "20261203-132507",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "error: KeyError: 'scenes'"
+    ]
   }
 ]
