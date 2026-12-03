@@ -177,5 +177,18 @@
       "script writing failed: Gemini failed after 908s: gemini-3.7-flash: HTTP 429 (per-day: GenerateRequestsPerDayPerProjectPerModel-FreeTier)",
       "daily AI limit used up"
     ]
+  },
+  {
+    "date": "20261203-092646",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "the AI review was unavailable",
+      "the AI review was unavailable",
+      "the AI review was unavailable",
+      "the AI review was unavailable",
+      "ran out of time for another attempt"
+    ]
   }
 ]
