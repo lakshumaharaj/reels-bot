@@ -213,5 +213,14 @@
     "problems": [
       "error: KeyError: 'scenes'"
     ]
+  },
+  {
+    "date": "20261203-155059",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "error: KeyError: 'scenes'"
+    ]
   }
 ]
