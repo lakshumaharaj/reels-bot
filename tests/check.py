@@ -170,7 +170,7 @@ from reelbot import budget as _bud  # noqa: E402
 _qd = _P(_tf.mkdtemp())   # tests never touch the real data/quota files
 _bud.FILE, _bud.DIR, _bud._mine = _qd / "quota.json", _qd / "quota", None
 _seq[:] = [_R(503), _R(503)]   # every model busy: no instant retry, one 15-min wait, then the BEST model answers
-assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and 900 in _sleeps and _asked == ["new", "old", "new"], (_asked, _sleeps)
+assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and 1500 in _sleeps and _asked == ["new", "old", "new"], (_asked, _sleeps)
 assert _bud.used() == 3, _bud.used()   # every request is counted against the key's daily budget
 _asked.clear(); _g._limited.clear()
 _seq[:] = [_R(503)]            # one busy model: straight on to the next one, no waiting
@@ -208,7 +208,7 @@ try:
 except _g.ScriptError:
     pass
 assert config.GEMINI_API_KEY == "x" and config.GEMINI_KEY_NAME == "main", "busy answers must not switch keys"
-assert _asked == ["new", "old", "new", "old"] and _sleeps == [900], (_asked, _sleeps)  # one 15-min break only
+assert _asked == ["new", "old", "new", "old"] and _sleeps == [1500], (_asked, _sleeps)  # one 15-min break only
 _g._busy_until.clear(); _asked.clear()
 _seq[:] = [_R(429, "PerDay"), _R(429, "PerDay")]
 assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1}
@@ -253,6 +253,7 @@ from reelbot import reserve as _rs  # noqa: E402
 _bare = _P(_tf.mkdtemp()) / "r.git"
 _sp_.run(["git", "init", "-q", "--bare", str(_bare)], check=True)
 _rs._remote = lambda: str(_bare)
+_rs.KEEP = 2  # small stock for the test (real stock: 6)
 _rs.time.sleep = lambda s: None
 config.OUT_DIR = _P(_tf.mkdtemp())
 assert _rs.count() == 0 and _rs.take([]) is None
@@ -384,4 +385,33 @@ assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1}
 assert config.GEMINI_API_KEY == "y" and config.GEMINI_KEY_NAME == "test", config.GEMINI_KEY_NAME
 config.GEMINI_API_KEY, config.GEMINI_KEY_NAME, config.GEMINI_EXTRA_API_KEY, config.GEMINI_BACKUP_API_KEY = "x", "main", "", ""
 print("key chain ok")
+
+# checkpoints: save / load / clear on their own branch (the reserve test's local git remote)
+from reelbot import checkpoint as _ck  # noqa: E402
+_rs._remote = lambda: str(_bare)
+_vf = _P(_tf.mkdtemp()) / "voice.wav"; _vf.write_bytes(b"RIFF")
+_ck.save({"stage": "voice", "script": {"title": "T"}, "words": [], "durations": [1.0], "tries": 1}, {"voice.wav": _vf})
+_got = _ck.load()
+assert _got and _got["stage"] == "voice" and _P(_got["_dir"], "voice.wav").read_bytes() == b"RIFF", _got
+assert _rs.count() == 2   # the reserve branch is untouched
+_ck.clear()
+assert _ck.load() is None
+print("checkpoint ok")
+
+# budget learns a key's real capacity when it runs out early
+_bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
+_bud.LEARNED = _bud.DIR / "learned.json"
+_bud.spend(50)
+_bud.mark_exhausted("new", "main"); _bud.mark_exhausted("old", "main")
+assert _bud.key_used_up(["new", "old"], "main") and _bud.limit("main") == 46, _bud.limit("main")
+print("budget learning ok")
+
+# animals are the exact species named
+from reelbot.agents.audit import code_checks as _cc  # noqa: E402
+_sp = {"title": "x", "scenes": [{"narration": "Your goldfish grows as big as a bus by Tuesday", "props": [{"name": "cat"}]}]
+       + [{"narration": "and then the plot thickens a lot", "props": []} for _ in range(8)]}
+assert any("goldfish" in n for n in _cc(_sp))
+_sp["scenes"][0]["props"] = [{"name": "goldfish"}]
+assert not any("goldfish" in n for n in _cc(_sp))
+print("species ok")
 

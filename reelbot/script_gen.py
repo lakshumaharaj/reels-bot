@@ -1,5 +1,6 @@
 """Writes and fact-checks the reel script with Gemini (free tier)."""
 import json
+import os
 import random
 import re
 import time
@@ -368,7 +369,8 @@ def _thinking(model: str) -> dict:
     return {}
 
 
-BUSY_WAIT = 15 * 60  # when EVERY model says Google is overloaded: one 15-minute break, then start again from the best model
+BUSY_WAIT = 25 * 60  # when EVERY model says Google is overloaded: one 25-minute break (owner, 3 Dec), then the best model
+# (slot runs skip this inner break: they save the reel and wait 25 min between tries of the same reel instead)
 
 
 def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, tag: str, quick: bool, t_all: float):
@@ -437,7 +439,7 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     Quota-safe (Google counts EVERY request against the daily limit, busy/overloaded answers included):
     - writing and checks try the best model first; light jobs (ideas, drawings) start on the older models;
     - a model that answers "busy" is not asked again for 10 minutes; the next model is tried instead;
-    - when every usable model is busy: one 15-minute break, then start again from the best model;
+    - when every usable model is busy: one 25-minute break, then start again from the best model;
     - a model whose DAILY limit is used up is remembered for the rest of the day (data/quota), so later steps and
       later runs never spend a request on it; if every model is used up, nothing is sent at all;
     - per-minute limits: up to two short pauses (2 min each for image checks);
@@ -468,11 +470,11 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
             break
         ready = [m for m in usable if _busy_until.get(m, 0) <= time.time()]
         if not ready:
-            if busy_waits >= 1:
+            if busy_waits >= 1 or os.environ.get("USE_CHECKPOINT") == "true":
                 last_err, why = last_err or ScriptError("Google stayed busy"), "busy"
                 break
             # every usable model said "busy" recently: one 15-minute break, then the best model first
-            print(f"[{tag}] every model says Google is busy; waiting 15 min, then trying again from the best model")
+            print(f"[{tag}] every model says Google is busy; waiting 25 min, then trying again from the best model")
             busy_waits += 1
             time.sleep(BUSY_WAIT)
             _busy_until.clear()

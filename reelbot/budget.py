@@ -21,7 +21,7 @@ from . import config
 DAILY_LIMIT = {"main": 90, "backup": 90, "test": 90}  # Google: about 20 a day per model, 5 usable models; kept a little under
 REEL_COST = 18            # a typical reel (write, check, rewrite, preview, review, final check), with some slack
 EXHAUSTED_TTL_H = 3       # a "daily limit used up" answer is trusted for 3 hours (then one request checks again)
-BUSY_CAP = {"main": 20, "test": 10}  # busy answers per run per key before this run stops asking (each one costs quota)
+BUSY_CAP = {"main": 24, "backup": 24, "test": 12}  # 3 retries after 25-min waits fit inside these  # busy answers per run per key before this run stops asking (each one costs quota)
 DIR = config.DATA_DIR / "quota"
 FILE = config.DATA_DIR / "quota.json"   # the old single file (still read for today, never written)
 _mine: dict | None = None
@@ -59,7 +59,7 @@ def _save() -> None:
     try:
         DIR.mkdir(parents=True, exist_ok=True)
         _my_file().write_text(json.dumps({k: v for k, v in _me().items() if k != "_day"}, indent=1) + "\n")
-        for old in DIR.glob("*.json"):  # files from earlier days are not needed any more
+        for old in DIR.glob("20*.json"):  # files from earlier days are not needed any more
             if old.name[:10] < _day():
                 old.unlink(missing_ok=True)
     except OSError:
@@ -98,9 +98,39 @@ def used(name: str | None = None) -> int:
     return sum(int((r.get("used") or {}).get(name, 0)) for r in _all_today())
 
 
+LEARNED = config.DATA_DIR / "quota" / "learned.json"   # a key's real daily capacity, learned from "used up"
+
+
+def _learned() -> dict:
+    try:
+        return json.loads(LEARNED.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def limit(name: str | None = None) -> int:
+    """The daily request budget: the planned number, or less if a key ran out early before (learned)."""
+    name = name or key_name()
+    return min(DAILY_LIMIT.get(name, 60), int(_learned().get(name, 10**6)))
+
+
+def _learn(name: str) -> None:
+    """Every model of this key said 'used up' after `used` requests: that is its real capacity (keep a margin)."""
+    n = used(name)
+    if 20 <= n < DAILY_LIMIT.get(name, 60):
+        data = _learned()
+        data[name] = max(20, n - 4)
+        try:
+            LEARNED.parent.mkdir(parents=True, exist_ok=True)
+            LEARNED.write_text(json.dumps(data) + "\n")
+            print(f"[budget] the {name} key ran out after {n} requests today; its daily budget is now {data[name]}")
+        except OSError:
+            pass
+
+
 def left(name: str | None = None) -> int:
     name = name or key_name()
-    return DAILY_LIMIT.get(name, 60) - used(name)
+    return limit(name) - used(name)
 
 
 def spend(n: int = 1) -> None:
@@ -181,7 +211,11 @@ def slot_can_try_again(name: str | None = None) -> bool:
 def key_used_up(models: list[str], name: str | None = None) -> bool:
     """Every model we would use has said 'daily limit used up' on this key today."""
     ex = exhausted_models(name)
-    return bool(models) and all(m in ex for m in models)
+    out = bool(models) and all(m in ex for m in models)
+    if out and not _me().get("learned_" + (name or key_name())):
+        _me()["learned_" + (name or key_name())] = True
+        _learn(name or key_name())
+    return out
 
 
 def can_start_reel(name: str | None = None, keep: int = 0) -> bool:

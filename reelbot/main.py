@@ -2,7 +2,9 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -253,7 +255,49 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
     style = _pick_style(history, offline)
     reserve_run = os.environ.get("RESERVE_FILL") == "true"
     max_attempts = 1 if offline else (2 if reserve_run else config.MAX_ATTEMPTS)  # a spare run tries at most 2 ideas
-    for attempt in range(1, max_attempts + 1):
+    # checkpoints (slot runs): a reel is saved after each stage; Google busy -> wait 25 min, continue the SAME reel
+    from . import checkpoint
+    use_ck = os.environ.get("USE_CHECKPOINT") == "true" and not offline and not reserve_run
+    resume = checkpoint.load() if use_ck else None
+    if resume and int(resume.get("tries", 0)) >= checkpoint.MAX_TRIES:
+        print(f"[checkpoint] '{resume['script'].get('title')}' had {resume['tries']} tries; dropping it")
+        checkpoint.clear()
+        resume = None
+    if resume:
+        # this run is a try too, even if it is later cut off by the time limit (counted before any work starts)
+        resume["tries"] = int(resume.get("tries", 0)) + 1
+        checkpoint.save(resume)
+        print(f"[checkpoint] continuing the saved reel '{resume['script'].get('title')}' from stage "
+              f"'{resume.get('stage')}' (try {resume['tries']})")
+    busy_tries, carry = 0, []
+
+    def busy_retry(state: dict, files: dict | None = None) -> bool:
+        """Google was busy: save the reel; wait 25 min and continue it, while this slot has tries and time left."""
+        nonlocal busy_tries, resume
+        if not use_ck:
+            return False
+        state = dict(state, tries=int(state.get("tries", 0)) + 1)
+        checkpoint.save(state, files)
+        if busy_tries >= checkpoint.TRIES_PER_SLOT or state["tries"] >= checkpoint.MAX_TRIES or \
+                left() < checkpoint.BUSY_WAIT_MIN + 35:
+            print("[checkpoint] no more tries for this reel in this slot; the next slot continues it")
+            carry.append(True)
+            return False
+        busy_tries += 1
+        print(f"[main] Google is busy; waiting {checkpoint.BUSY_WAIT_MIN} min, then continuing the same reel "
+              f"(try {busy_tries + 1} of {checkpoint.TRIES_PER_SLOT + 1} in this slot)")
+        time.sleep(checkpoint.BUSY_WAIT_MIN * 60)
+        from .script_gen import _busy_until
+        _busy_until.clear()
+        resume = state
+        return True
+
+    def is_busy(e) -> bool:
+        return "busy" in str(e).lower() and "used up" not in str(e).lower()
+
+    attempt = 0
+    while attempt < max_attempts:
+        attempt += 1
         if attempt > 1 and left() < 40:
             feedback.append("ran out of time for another attempt")
             break
@@ -296,7 +340,11 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
 
         # agents 1+2: topic & hook, then the script & statement audit
         idea = None
-        if offline:
+        stage = "script"
+        if resume:  # continue the saved reel (no requests spent again on what is already done)
+            script, idea, stage = resume["script"], resume.get("idea"), resume.get("stage", "script")
+            ck_state = {k: v for k, v in resume.items() if not k.startswith("_")}
+        elif offline:
             script = normalize_script(json.loads(json.dumps(SAMPLE_SCRIPT)))
         else:
             try:
@@ -313,6 +361,11 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             except Exception as e:  # noqa: BLE001 - e.g. Gemini down / out of quota, unusable draft
                 print(f"[main] script writing failed: {e}")
                 feedback.append(f"script writing failed: {str(e)[:150]}")
+                if is_busy(e) and idea and busy_retry({"stage": "idea", "script": {"title": idea.get("title")},
+                                                       "idea": idea, "tries": 0}):
+                    attempt -= 1
+                    resume = None  # nothing written yet: the same idea is taken again from the plan
+                    continue
                 if reserve_run and ("used up" in str(e) or "busy" in str(e)):
                     break  # the AI is unavailable on the test key: another idea would fail the same way (and cost)
                 continue
@@ -324,9 +377,13 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                     ideation.drop(idea, problems[0])
                 continue
         print(f"[main] script: {script['title']} ({len(script['scenes'])} scenes, star: {script.get('star')})")
+        if not resume:
+            ck_state = {"stage": "script", "script": script, "idea": idea, "tries": 0}
+            if use_ck:
+                checkpoint.save(ck_state)
 
         # agent 3a: drawn objects + preview stills + repair loop (cheap: seconds per round)
-        if not offline:
+        if not offline and stage == "script":
             try:
                 problems = assets.visuals(script, work)
             except Exception as e:  # noqa: BLE001 - never crash, never post unchecked
@@ -349,12 +406,33 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             if problems:
                 feedback += [f"visual: {p['issue']}" for p in problems][:6]
                 print("[main] preview still has problems after repairs; starting a fresh video")
+                resume = None
+                if use_ck:
+                    checkpoint.clear()
                 continue
+            ck_state = dict(ck_state, stage="visuals", script=script)
+            if use_ck:
+                checkpoint.save(ck_state)
         (work / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
 
         # agent 3b: voice + sound; agent 4: render + loudness + manifest; agent 5: pre-publish QA
         try:
-            words, durations, audio = assets.audio(script, work, offline)
+            if resume and stage == "voice" and Path(resume.get("_dir") or "/nonexistent", "voice.wav").exists():
+                words, durations = resume["words"], resume["durations"]
+                voice = work / "voice.wav"
+                shutil.copy(Path(resume["_dir"], "voice.wav"), voice)
+                script["_voice"] = str(voice)
+                audio = assets.remix(script, words, durations, work, str(voice))
+                print("[checkpoint] using the saved voice")
+            else:
+                words, durations, audio = assets.audio(script, work, offline)
+                ck_state = dict(ck_state, stage="voice", script=script, words=words, durations=durations)
+                if use_ck and script.get("_voice"):
+                    vdir = Path(tempfile.mkdtemp(prefix="voice-"))
+                    shutil.copy(script["_voice"], vdir / "voice.wav")
+                    ck_state["_dir"] = str(vdir)
+                    checkpoint.save(ck_state, {"voice.wav": vdir / "voice.wav"})
+            resume = None
             from . import tts
             if not offline and config.VOICE_ENGINE == "gemini" and tts.last_engine != "gemini" \
                     and (reserve_run or os.environ.get("HAS_RESERVE") == "1"):
@@ -391,11 +469,17 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                         time.sleep(120)
                 if report is None:
                     feedback.append("the AI review was unavailable")
+                    if ck_state.get("stage") == "voice" and \
+                            busy_retry(ck_state, {"voice.wav": Path(ck_state.get("_dir", "/x"), "voice.wav")}):
+                        attempt -= 1
+                        break  # leaves the render loop; the while loop continues the same reel from its voice
                     qa_agent.quarantine(final, "AI review unavailable")
                     break
                 if report["pass"]:
                     if idea:
                         ideation.mark_used(idea, script["title"])
+                    if use_ck:
+                        checkpoint.clear()
                     return final, script, []
                 print(f"[main] final check failed: {report}")
                 qa_agent.quarantine(final, "; ".join(str(x) for x in (report["technical"] + report["visual"]))[:300])
@@ -420,6 +504,8 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             print(f"[main] this try hit an error ({type(e).__name__}: {str(e)[:200]}); trying again if time allows")
             feedback.append(f"error: {type(e).__name__}: {str(e)[:120]}")
             continue
+    if use_ck and not carry:  # failed for another reason than a busy Google: nothing worth carrying to the next slot
+        checkpoint.clear()
     return None, None, feedback
 
 
@@ -436,7 +522,9 @@ def fill_reserve(stamp: str, history: list[dict]) -> int:
         return 0
     from .agents.publish import metadata
     t0 = time.time()
-    while n < reserve.KEEP:  # fill the reserve up (2 reels), one fully checked reel at a time
+    made = 0
+    while n < reserve.KEEP and made < 1:  # one fully checked spare per reserve run (two windows a day)
+        made += 1
         if time.time() - t0 > 70 * 60:  # the job has a 3-hour limit: leave the rest for the next reserve run
             print("[reserve] out of time for another reel; the next reserve run tops it up")
             break

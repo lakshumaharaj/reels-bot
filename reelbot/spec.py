@@ -58,7 +58,8 @@ EFFECTS = ["flood", "rain", "snow", "explosion", "fire_glow", "spotlight", "spar
 EFFECT_NEEDS = {"dust": r"sand|dust|desert|storm|wind|dirt|dry", "rain": r"rain|storm|flood|wet|monsoon|downpour",
                 "snow": r"snow|cold|ice|freez|winter|frost|blizzard", "flood": r"flood|water|ocean|sea|wave|drown|rain|swim|pool|soup|honey",
                 "fire_glow": r"fire|burn|hot|heat|flame|lava|boil|cook|sun", "speed_lines": r"fast|speed|race|rush|fly|zoom|travel|light|launch",
-                "smell": r"smell|stink|stench|odou?r|rott|reek|fumes|fart", "steam": r"steam|boil|hot|cook|vapou?r|sweat"}
+                "smell": r"smell|stink|stench|odou?r|rott|reek|fumes|fart", "steam": r"steam|boil|hot|cook|vapou?r|sweat",
+                "motes": r"dust|air|float|breath|particle|pollen|space|smell|sneez|germ"}
 SMELL_RX = r"\b(smell\w*|stink\w*|stench|odou?rs?|reek\w*|fumes)\b"
 STEAM_RX = r"\b(boil\w*|steam\w*|simmer\w*)\b"
 SHOTS = ["wide", "closeup", "low_angle", "high_angle", "dutch", "tracking", "crash_zoom"]
@@ -257,9 +258,9 @@ def normalize_scene(s: dict, idx: int) -> dict:
             effect["color"] = eff["color"]
     elif _pick(eff, EFFECTS, None):
         effect = _pick(eff, EFFECTS, None)
-    if effect is None:  # always some gentle motion in the air, so no shot is ever completely still
-        bg = str(s.get("background") or "")
-        effect = "stars" if any(k in bg for k in ("glow", "space", "planet", "orbit", "alien", "night")) else "motes"  # silent floating specks
+    if effect is None:  # no effect unless the line or the place calls for one (owner, 3 Dec: no default dust);
+        bg = str(s.get("background") or "")  # movement comes from the shots and the animated objects instead
+        effect = "stars" if any(k in bg for k in ("space", "planet", "orbit", "alien")) else None
 
     pop = s.get("popup") or {}
     popup = None
@@ -522,7 +523,7 @@ def normalize_script(script: dict) -> dict:
         e = sc.get("effect")
         et = e.get("type") if isinstance(e, dict) else e
         if et in EFFECT_NEEDS and not re.search(EFFECT_NEEDS[et], t):
-            sc["effect"] = "motes"
+            sc["effect"] = None
         if re.search(SMELL_RX, t):
             sc["effect"] = "smell"
             # "smelled like rotting fish": the fish is a comparison, not something on screen

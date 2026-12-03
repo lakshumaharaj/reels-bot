@@ -16,7 +16,7 @@ from pathlib import Path
 from . import config
 
 BRANCH = "reserve"
-KEEP = 2  # reels kept in reserve
+KEEP = 6  # reels kept in reserve (made up to 2 a day on the test key, so the stock builds up over days)
 
 
 def _remote() -> str:
@@ -30,37 +30,37 @@ def _git(d: Path, *a: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *a], cwd=d, check=True, capture_output=True, text=True, timeout=300)
 
 
-def _remote_sha() -> str:
+def _remote_sha(branch: str = BRANCH) -> str:
     """The reserve branch's commit on GitHub ('' if the branch doesn't exist yet). Raises if GitHub can't be asked:
     an unreadable reserve must never be mistaken for an empty one (that would overwrite the stored reels)."""
-    r = subprocess.run(["git", "ls-remote", "--heads", _remote(), BRANCH], capture_output=True, text=True, timeout=120)
+    r = subprocess.run(["git", "ls-remote", "--heads", _remote(), branch], capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise RuntimeError(f"can't reach the reserve branch: {r.stderr.strip()[:200]}")
     return r.stdout.split()[0] if r.stdout.strip() else ""
 
 
-def _checkout(d: Path) -> str:
+def _checkout(d: Path, branch: str = BRANCH) -> str:
     """The reserve branch's files in d (empty if the branch doesn't exist yet). Returns the commit it was read at."""
-    sha = _remote_sha()
+    sha = _remote_sha(branch)
     if not sha:
         d.mkdir(parents=True, exist_ok=True)
-        _git(d, "init", "-q", "-b", BRANCH)
+        _git(d, "init", "-q", "-b", branch)
         return ""
-    r = subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", BRANCH, _remote(), str(d)],
+    r = subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", branch, _remote(), str(d)],
                        capture_output=True, text=True, timeout=600)
     if r.returncode != 0:
         raise RuntimeError(f"can't download the reserve: {r.stderr.strip()[:200]}")
     return sha
 
 
-def _push(d: Path, sha: str) -> None:
+def _push(d: Path, sha: str, branch: str = BRANCH) -> None:
     """Replaces the branch with d's files, only if nobody changed it since it was read at `sha`."""
     shutil.rmtree(d / ".git", ignore_errors=True)
-    _git(d, "init", "-q", "-b", BRANCH)
+    _git(d, "init", "-q", "-b", branch)
     _git(d, "add", "-A")
     _git(d, "-c", "user.name=reel-bot", "-c", "user.email=reel-bot@users.noreply.github.com",
-         "commit", "-q", "--allow-empty", "-m", "reserve reels")
-    _git(d, "push", "-q", f"--force-with-lease=refs/heads/{BRANCH}:{sha}", _remote(), f"HEAD:refs/heads/{BRANCH}")
+         "commit", "-q", "--allow-empty", "-m", f"{branch} files")
+    _git(d, "push", "-q", f"--force-with-lease=refs/heads/{branch}:{sha}", _remote(), f"HEAD:refs/heads/{branch}")
 
 
 def _items(d: Path) -> list[Path]:

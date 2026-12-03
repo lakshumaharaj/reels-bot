@@ -20,6 +20,15 @@ than then there here what when why how who which into out up down over very real
 one two three about like if would youd youre""".split())
 
 
+SPECIES = ("goldfish", "shark", "whale", "dolphin", "octopus", "squid", "jellyfish", "crab", "lobster", "shrimp",
+           "turtle", "tortoise", "snake", "lizard", "crocodile", "alligator", "frog", "ant", "bee", "wasp", "spider",
+           "mosquito", "butterfly", "cockroach", "snail", "worm", "owl", "eagle", "parrot", "pigeon", "crow",
+           "flamingo", "ostrich", "emu", "penguin", "rat", "mouse", "hamster", "squirrel", "rabbit", "fox", "wolf",
+           "deer", "camel", "kangaroo", "koala", "panda", "sloth", "monkey", "gorilla", "zebra", "hippo", "rhino",
+           "giraffe", "elephant", "lion", "tiger", "cheetah", "polar bear", "horse", "cow", "pig", "sheep", "goat",
+           "chicken", "dog", "cat", "kitten", "puppy", "tardigrade")
+
+
 def _content(text: str) -> list[str]:
     return [w for w in re.findall(r"[a-z']+", text.lower()) if w not in STOP and len(w) > 3]
 
@@ -135,6 +144,20 @@ def code_checks(d: dict) -> list[str]:
     if missing:
         notes.append("on-screen number(s) " + ", ".join(f"{n} (line {i})" for n, i in sorted(missing.items(), key=lambda x: x[1]))
                      + " are never said in the narration; make the screen show the numbers the narrator says")
+    # animals are the EXACT species named: a goldfish line shows a goldfish, not a generic fish or another animal
+    from ..spec import ANIMAL_NAMES
+    drawn = set((d.get("objects") or {})) | set(d.get("drawn") or {})
+    for i, s_ in enumerate(sc):
+        named = [a for a in SPECIES if re.search(rf"\b{a}(e?s)?\b", lines[i].lower())]
+        shown = {str(p.get("name", "")).lower() for p in s_.get("props") or []}
+        for a in named:
+            key = a.replace(" ", "_")
+            if key in shown or any(key in x for x in shown):
+                continue
+            how = "" if key in ANIMAL_NAMES or key in drawn else \
+                f" (it isn't in the library: add \"{key}\" to \"objects\" with a description so it gets drawn)"
+            notes.append(f"line {i} names a {a} but doesn't show one; show the exact animal '{key}'{how}")
+            break
     # comparisons are shown side by side
     for i, s_ in enumerate(sc):
         if re.search(r"\b(as (big|small|tall|heavy|fast|hot|loud|long|wide) as|bigger than|smaller than|heavier than|"

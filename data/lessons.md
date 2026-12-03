@@ -26,3 +26,6 @@ New feedback is added here the same day, so it never has to be given twice.
     (say "about"/"up to" when sources differ), no figures of speech taken literally ("break a law" breaks nothing).
 16. Funny but real: sarcastic voice, dumb question, real science; serious subjects (deaths, disasters) are respectful
     and never joked about or shown.
+17. Animals are the EXACT species the line names (a goldfish is an orange goldfish, not a generic fish or
+    another animal); if the library lacks it, it is drawn. Effects (dust, stars, steam, smell) appear only when
+    the line is about them; nothing floats around by default.
