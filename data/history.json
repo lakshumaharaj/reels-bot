@@ -190,5 +190,19 @@
       "the AI review was unavailable",
       "ran out of time for another attempt"
     ]
+  },
+  {
+    "date": "20261203-114447",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "the AI review was unavailable",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "script writing failed: Gemini failed after 318s: gemini-3-flash-preview: HTTP 503",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "script writing failed: Gemini failed after 26s: Google stayed busy (request budget for busy answers used)"
+    ]
   }
 ]
