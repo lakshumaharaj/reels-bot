@@ -169,10 +169,8 @@ def _repeat_allowed() -> bool:
     from . import budget
     if budget.slot_can_try_again("main"):
         return True
-    if config.GEMINI_BACKUP_API_KEY and budget.can_start_reel("test", keep=budget.REEL_COST):
-        config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
-        print("[budget] this slot was already tried; this run uses the backup key (the main key's requests are "
-              "kept for today's later slots)")
+    if budget.switch_to_backup():
+        print("[budget] this slot was already tried; the main key's requests are kept for today's later slots")
         return True
     return False
 
@@ -265,10 +263,8 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             if budget.key_used_up(_models()[:6]):  # Google said so earlier today: send nothing more on this key
                 print(f"[budget] every model's daily limit is used up on the {budget.key_name()} key today; "
                       f"no request sent" + ("; the next reserve window tries again" if reserve_run else ""))
-                if not reserve_run and config.GEMINI_BACKUP_API_KEY and config.GEMINI_KEY_NAME == "main" \
-                        and not budget.key_used_up(_models()[:6], "test"):
-                    config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
-                    print("[budget] this reel uses the backup key")
+                if not reserve_run and budget.switch_to_backup(need_reel=False):
+                    pass
                 else:
                     feedback.append("daily AI limit used up")
                     break
@@ -281,15 +277,13 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                 print(f"[budget] test key has {budget.left()} requests left today; no spare attempt now")
                 feedback.append("daily request budget reached")
                 break
-            if not reserve_run and not budget.can_start_reel() and config.GEMINI_BACKUP_API_KEY \
-                    and config.GEMINI_KEY_NAME == "main" and budget.can_start_reel("test"):
-                print(f"[budget] main key has {budget.left()} requests left today; this reel uses the backup key")
-                config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
+            if not reserve_run and not budget.can_start_reel() and config.GEMINI_KEY_NAME != "test":
+                print(f"[budget] the {budget.key_name()} key has {budget.left()} requests left today")
+                budget.switch_to_backup()
             if not reserve_run and attempt > 1 and config.GEMINI_KEY_NAME == "main" and not budget.slot_can_try_again():
                 # another try would eat the share of a later slot today: use the backup key if it can spare it
-                if config.GEMINI_BACKUP_API_KEY and budget.can_start_reel("test", keep=budget.REEL_COST):
-                    print("[budget] the main key's requests are kept for today's later slots; this try uses the backup key")
-                    config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = config.GEMINI_BACKUP_API_KEY, "test"
+                if budget.switch_to_backup():
+                    print("[budget] the main key's requests are kept for today's later slots")
                 else:
                     print(f"[budget] main key: {budget.left()} requests left, kept for today's "
                           f"{budget.later_slots_today()} later slot(s); no more tries for this slot")

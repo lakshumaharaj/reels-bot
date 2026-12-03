@@ -16,7 +16,14 @@ def env(name: str, default: str = "") -> str:
 # --- Script writing (free: Google AI Studio key) ---
 GEMINI_API_KEY = env("GEMINI_API_KEY")
 # Used only when the main key's free quota is fully used up (the test key, for scheduled runs)
-GEMINI_BACKUP_API_KEY = env("GEMINI_BACKUP_API_KEY")
+GEMINI_BACKUP_API_KEY = env("GEMINI_BACKUP_API_KEY")   # the TEST key, as the slots' last backup (spares come first)
+GEMINI_EXTRA_API_KEY = env("GEMINI_EXTRA_API_KEY")     # the owner's dedicated backup key (own Google project): slots only
+
+
+def backup_chain() -> list[tuple[str, str]]:
+    """Keys a slot may move to once the main key's daily limit is used up, in order: the dedicated backup key,
+    then the test key (which mainly makes the spare reels)."""
+    return [(n, k) for n, k in (("backup", GEMINI_EXTRA_API_KEY), ("test", GEMINI_BACKUP_API_KEY)) if k]
 # extra models to try; normally empty because the newest models are discovered from Google automatically
 GEMINI_MODELS = [m for m in env("GEMINI_MODELS", "").split(",") if m]
 

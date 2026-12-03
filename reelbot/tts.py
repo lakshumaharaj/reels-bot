@@ -356,8 +356,7 @@ def narrate(scenes: list[dict], workdir: Path, offline: bool = False):
     global last_engine
     if not offline and config.VOICE_ENGINE == "gemini" and "gemini" not in _failed:
         keys = [config.GEMINI_API_KEY]
-        if config.GEMINI_BACKUP_API_KEY and config.GEMINI_BACKUP_API_KEY not in keys:
-            keys.append(config.GEMINI_BACKUP_API_KEY)
+        keys += [k for _, k in config.backup_chain() if k not in keys]
         own, err = config.GEMINI_API_KEY, None
         for rnd in range(2):
             for k, key in enumerate(keys):

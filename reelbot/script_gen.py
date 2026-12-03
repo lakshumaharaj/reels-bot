@@ -508,13 +508,11 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
             break
         if kinds:
             continue  # busy ones are cooling down, used-up ones are dead: the loop decides what is left
-    if why == "used-up" and config.GEMINI_BACKUP_API_KEY and config.GEMINI_API_KEY != config.GEMINI_BACKUP_API_KEY:
-        # the main key's DAILY limit is used up: switch to the backup key for the rest of this run (voice included).
-        # Never for busy answers or per-minute limits: those are Google's servers, and the other key would only pay
+    if why == "used-up" and budget.switch_to_backup(need_reel=False):
+        # this key's DAILY limit is used up: move to the next backup key for the rest of this run (voice included).
+        # Never for busy answers or per-minute limits: those are Google's servers, and another key would only pay
         # for the same busy answers.
-        print(f"[{tag}] main Gemini key is out of quota; switching to the backup key")
-        config.GEMINI_API_KEY = config.GEMINI_BACKUP_API_KEY
-        config.GEMINI_KEY_NAME = "test"
+        print(f"[{tag}] the previous Gemini key is out of quota; now on the {config.GEMINI_KEY_NAME} key")
         _limited.clear()
         _busy_until.clear()
         return call_gemini(parts, temperature, timeout=timeout, tag=tag, quick=quick, light=light)

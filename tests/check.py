@@ -370,3 +370,18 @@ print("instagram ok")
 assert _merge({"w": 1}, _MISS, {"w": 1}) is _MISS
 print("deep audit ok")
 
+# key chain: main used up -> the dedicated backup key -> the test key (never on busy answers)
+_g.requests.post = _post
+_bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
+config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = "x", "main"
+config.GEMINI_EXTRA_API_KEY, config.GEMINI_BACKUP_API_KEY = "b", "y"
+_g._limited.clear(); _g._busy_until.clear(); _asked.clear()
+_seq[:] = [_R(429, "PerDay"), _R(429, "PerDay")]
+assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1}
+assert config.GEMINI_API_KEY == "b" and config.GEMINI_KEY_NAME == "backup", config.GEMINI_KEY_NAME
+_seq[:] = [_R(429, "PerDay"), _R(429, "PerDay")]
+assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1}
+assert config.GEMINI_API_KEY == "y" and config.GEMINI_KEY_NAME == "test", config.GEMINI_KEY_NAME
+config.GEMINI_API_KEY, config.GEMINI_KEY_NAME, config.GEMINI_EXTRA_API_KEY, config.GEMINI_BACKUP_API_KEY = "x", "main", "", ""
+print("key chain ok")
+

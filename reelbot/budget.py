@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from . import config
 
-DAILY_LIMIT = {"main": 90, "test": 90}  # Google: about 20 a day per model, 5 usable models; kept a little under
+DAILY_LIMIT = {"main": 90, "backup": 90, "test": 90}  # Google: about 20 a day per model, 5 usable models; kept a little under
 REEL_COST = 18            # a typical reel (write, check, rewrite, preview, review, final check), with some slack
 EXHAUSTED_TTL_H = 3       # a "daily limit used up" answer is trusted for 3 hours (then one request checks again)
 BUSY_CAP = {"main": 20, "test": 10}  # busy answers per run per key before this run stops asking (each one costs quota)
@@ -187,3 +187,21 @@ def key_used_up(models: list[str], name: str | None = None) -> bool:
 def can_start_reel(name: str | None = None, keep: int = 0) -> bool:
     """Enough requests left on this key for a whole reel (keeping `keep` requests in hand)?"""
     return left(name) >= REEL_COST + keep
+
+
+def switch_to_backup(need_reel: bool = True) -> str | None:
+    """Moves this run to the next backup key that still has requests today (dedicated backup key first, then the
+    test key, keeping one spare reel's worth on it). Returns the key's name, or None if none can take it."""
+    from .script_gen import _models
+    chain = config.backup_chain()
+    names = [n for n, _ in chain]
+    start = names.index(key_name()) + 1 if key_name() in names else 0
+    for name, key in chain[start:]:
+        if key == config.GEMINI_API_KEY or key_used_up(_models()[:6], name):
+            continue
+        if need_reel and not can_start_reel(name, keep=REEL_COST if name == "test" else 0):
+            continue
+        config.GEMINI_API_KEY, config.GEMINI_KEY_NAME = key, name
+        print(f"[budget] switching to the {name} key")
+        return name
+    return None
