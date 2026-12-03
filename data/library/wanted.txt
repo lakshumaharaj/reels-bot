@@ -1,0 +1,251 @@
+# The Reels bot's 250 of the shared 500-drawing library (category | name | description). Agreed with the Shorts bot.
+animals | brachiosaurus | long-necked brachiosaurus, very tall, grey-green
+animals | mammoth | woolly mammoth with shaggy brown fur and long curved tusks
+animals | pterodactyl | pterodactyl with wide leathery wings and long crested head
+animals | snail | snail with spiral brown shell and eye stalks
+animals | stegosaurus | stegosaurus with plates on its back and spiked tail
+animals | t_rex | Tyrannosaurus rex, brown-green, massive jaws, tiny arms
+animals | triceratops | triceratops with three horns and big bony frill
+animals | velociraptor | feathered velociraptor with sickle claw
+body_and_science | battery | battery cell
+body_and_science | beaker | glass beaker with liquid
+body_and_science | blood_cell | red blood cell disc
+body_and_science | cell | animal cell with nucleus
+body_and_science | hand | human hand
+body_and_science | kidney | bean-shaped kidney
+body_and_science | light_bulb | glowing light bulb
+body_and_science | liver | red-brown liver
+body_and_science | neuron_cell | nerve cell with branches
+body_and_science | skull | human skull
+body_and_science | syringe | syringe
+buildings_and_landmarks | airport | airport terminal with control tower
+buildings_and_landmarks | big_ben | Big Ben clock tower in London
+buildings_and_landmarks | cabin | wooden log cabin
+buildings_and_landmarks | colosseum | Roman Colosseum with arches in tiers, partly ruined
+buildings_and_landmarks | great_wall | Great Wall of China winding over hills
+buildings_and_landmarks | leaning_tower | Leaning Tower of Pisa, white tilted tower
+buildings_and_landmarks | library | library with tall bookshelves
+buildings_and_landmarks | mosque | mosque with dome and minaret
+buildings_and_landmarks | mount_rushmore | Mount Rushmore carved faces in rock
+buildings_and_landmarks | museum | museum building with columns
+buildings_and_landmarks | nuclear_plant | nuclear power plant with cooling towers
+buildings_and_landmarks | parthenon | Greek Parthenon temple with columns
+buildings_and_landmarks | ruins | ancient stone ruins with broken columns
+buildings_and_landmarks | solar_panel | blue solar panel field
+buildings_and_landmarks | statue_of_liberty | Statue of Liberty, green copper statue with torch
+buildings_and_landmarks | stonehenge | Stonehenge ring of standing stones
+buildings_and_landmarks | sydney_opera | Sydney Opera House with white sail roofs
+buildings_and_landmarks | taj_mahal | Taj Mahal, white marble dome with four minarets
+buildings_and_landmarks | temple | ancient temple with stone steps
+buildings_and_landmarks | volcano_city | ancient Pompeii street with ruins
+buildings_and_landmarks | water_tower | tall water tower tank
+buildings_and_landmarks | well | old stone water well with bucket
+buildings_and_landmarks | wind_turbine | tall white wind turbine with three blades
+everyday_objects | axe | axe
+everyday_objects | backpack | backpack
+everyday_objects | bomb | round bomb with fuse
+everyday_objects | bow_arrow | bow and arrow
+everyday_objects | calendar | wall calendar
+everyday_objects | camera | camera
+everyday_objects | coin | gold coin
+everyday_objects | credit_card | credit card
+everyday_objects | crown | gold crown
+everyday_objects | door | wooden door
+everyday_objects | dynamite | dynamite sticks
+everyday_objects | fan | electric fan
+everyday_objects | gun_musket | old musket
+everyday_objects | hourglass | hourglass with sand
+everyday_objects | ladder | ladder
+everyday_objects | lock | padlock
+everyday_objects | medal | gold medal
+everyday_objects | money | stack of banknotes
+everyday_objects | newspaper | newspaper
+everyday_objects | oven | kitchen oven
+everyday_objects | pen | pen
+everyday_objects | pencil | yellow pencil
+everyday_objects | radio | old radio
+everyday_objects | saw | hand saw
+everyday_objects | scissors | scissors
+everyday_objects | shovel | shovel
+everyday_objects | sofa | sofa
+everyday_objects | stove | gas stove with flame
+everyday_objects | suitcase | suitcase
+everyday_objects | toothbrush | toothbrush with paste
+everyday_objects | wallet | wallet
+everyday_objects | watch | wrist watch
+everyday_objects | wrench | wrench
+food | chili | red chili pepper
+food | chocolate | chocolate bar
+food | coconut | coconut
+food | coffee | coffee mug
+food | corn | corn cob
+food | egg | egg
+food | grapes | bunch of grapes
+food | honey | honey jar with dipper
+food | hotdog | hot dog
+food | mango | mango
+food | meat | steak
+food | milk | glass of milk
+food | noodles | bowl of noodles
+food | onion | onion
+food | orange | orange fruit
+food | pineapple | pineapple
+food | rice_bowl | bowl of rice
+food | salt | salt shaker
+food | soda | soda can with fizz
+food | spice | pile of spices
+food | strawberry | strawberry
+food | sugar | sugar cubes
+food | sushi | sushi
+food | tea | tea cup
+more_animals | albatross | albatross with very long narrow wings gliding
+more_animals | anthill | ant hill with ants marching
+more_animals | bald_eagle_nest | eagle nest with eggs on a cliff
+more_animals | barracuda | silver barracuda with sharp teeth
+more_animals | beehive | beehive with honeycomb and bees
+more_animals | buffalo | black water buffalo with wide curved horns
+more_animals | caterpillar | green caterpillar
+more_animals | catfish | brown catfish with long whiskers
+more_animals | cocoon | butterfly cocoon hanging
+more_animals | crane_bird | red-crowned crane, white with black neck
+more_animals | cuckoo | grey cuckoo bird
+more_animals | donkey | grey donkey with long ears
+more_animals | eel | long grey moray eel with open mouth
+more_animals | falcon | peregrine falcon diving
+more_animals | gecko | gecko clinging to a wall with sticky toes
+more_animals | hyena | spotted hyena with sloped back
+more_animals | iguana | green iguana with spines along the back
+more_animals | jackal | golden jackal
+more_animals | llama | fluffy white llama with long neck
+more_animals | lynx | lynx with tufted ears and short tail
+more_animals | manatee | grey round manatee with paddle tail
+more_animals | narwhal | grey spotted narwhal with long spiral tusk
+more_animals | pelican | white pelican with big throat pouch
+more_animals | porcupine | porcupine with long quills raised
+more_animals | snow_leopard | pale grey snow leopard with dark rosettes and thick long tail
+more_animals | spider_web | spider web with dew drops
+more_animals | stingray | flat brown stingray with long tail
+more_animals | swordfish | blue swordfish with long sword bill
+more_animals | toad | bumpy brown toad
+more_animals | tortoise_giant | Galapagos giant tortoise
+more_animals | turtle_baby | baby sea turtle crawling to the sea
+more_animals | yak | shaggy black yak with horns
+more_people_and_history | aztec_warrior | Aztec eagle warrior with feathered helmet and shield
+more_people_and_history | blacksmith | blacksmith with hammer at anvil
+more_people_and_history | boxer | boxer with gloves
+more_people_and_history | cosmonaut | soviet cosmonaut in orange suit
+more_people_and_history | dancer | dancer mid spin
+more_people_and_history | dj | DJ with turntables
+more_people_and_history | factory_worker | factory worker at machine
+more_people_and_history | gold_miner | 1849 gold miner panning in river
+more_people_and_history | inventor | 1800s inventor with goggles and tools
+more_people_and_history | lumberjack | lumberjack with axe and plaid shirt
+more_people_and_history | mayan_priest | Mayan priest with feathered headdress
+more_people_and_history | medieval_peasant | medieval peasant in brown tunic
+more_people_and_history | mongol_rider | Mongol horse archer on a horse
+more_people_and_history | moon_landing_astronaut | Apollo astronaut planting flag on the moon
+more_people_and_history | napoleon | French emperor with bicorne hat and blue coat
+more_people_and_history | painter | painter at an easel
+more_people_and_history | plague_doctor | plague doctor with beak mask and black coat
+more_people_and_history | sailor | sailor with striped shirt and cap
+more_people_and_history | singer | singer with microphone on stage
+more_people_and_history | skier | skier going downhill
+more_people_and_history | swimmer | swimmer in a pool
+more_people_and_history | telephone_operator | 1900s telephone operator with headset
+more_people_and_history | tribal_hunter | ancient hunter with spear
+more_people_and_history | victorian_lady | Victorian lady with big dress and parasol
+more_people_and_history | weather_reporter | TV weather reporter pointing at a map
+more_places_and_things | abacus | wooden abacus
+more_places_and_things | amphora | Greek clay amphora jar
+more_places_and_things | ancient_market | ancient market with stalls
+more_places_and_things | aqueduct | Roman stone aqueduct with arches
+more_places_and_things | cart_wheel | wooden cart wheel
+more_places_and_things | catapult | medieval wooden catapult
+more_places_and_things | cave_painting | prehistoric cave painting of animals
+more_places_and_things | church_bell_tower | bell tower
+more_places_and_things | coin_ancient | ancient gold coin with emperor face
+more_places_and_things | desalination_plant | desalination plant with pipes
+more_places_and_things | forest_fire | forest on fire
+more_places_and_things | gallows_rope | hangman noose rope frame
+more_places_and_things | graveyard | graveyard with tombstones
+more_places_and_things | guillotine | guillotine
+more_places_and_things | ice_age_landscape | snowy ice age landscape with glaciers
+more_places_and_things | loom | weaving loom
+more_places_and_things | melting_ice | melting ice cap dripping
+more_places_and_things | mill_wheel | water mill wheel
+more_places_and_things | mummy_sarcophagus | gold Egyptian sarcophagus
+more_places_and_things | oil_spill | black oil spill on water
+more_places_and_things | old_telephone | rotary dial telephone
+more_places_and_things | plastic_pollution | pile of plastic waste in sea
+more_places_and_things | plough | ox plough
+more_places_and_things | quill | feather quill and ink pot
+more_places_and_things | roman_bath | Roman bath with pool and columns
+more_places_and_things | salt_water_glass | glass of salty sea water
+more_places_and_things | sewer_pipe | sewer pipe
+more_places_and_things | smog_city | city covered in grey smog
+more_places_and_things | telegraph | old telegraph key
+more_places_and_things | throne | royal golden throne
+more_places_and_things | tombstone | grey tombstone
+more_places_and_things | torch | flaming torch
+more_places_and_things | totem_pole | carved totem pole
+more_places_and_things | trebuchet | wooden trebuchet
+more_places_and_things | typewriter | old typewriter
+more_places_and_things | volcano_eruption_ash | huge ash cloud rising from a volcano
+more_places_and_things | water_bottle_dirty | bottle of muddy water
+nature_and_space | cave | cave entrance
+nature_and_space | crystal | glowing purple crystal
+nature_and_space | diamond | sparkling diamond
+nature_and_space | earthquake | cracked ground splitting
+nature_and_space | fossil | dinosaur fossil in rock
+nature_and_space | glacier | blue-white glacier
+nature_and_space | hurricane | hurricane spiral seen from above
+nature_and_space | island | tropical island with palm tree
+nature_and_space | lake | calm lake
+nature_and_space | mercury | small grey cratered Mercury
+nature_and_space | mushroom | red mushroom with white spots
+nature_and_space | nebula | colourful gas cloud nebula
+nature_and_space | neptune | deep blue Neptune
+nature_and_space | raindrop | water drop
+nature_and_space | rice_field | flooded rice paddy
+nature_and_space | river | winding river
+nature_and_space | sunflower | tall sunflower
+nature_and_space | tsunami | giant tsunami wave
+nature_and_space | venus | yellowish cloudy Venus
+nature_and_space | waterfall | tall waterfall
+people_and_characters | athlete | runner athlete in sports kit sprinting
+people_and_characters | baby | baby in a diaper sitting
+people_and_characters | builder | construction worker with yellow hard hat and vest
+people_and_characters | crowd | crowd of many people seen together
+people_and_characters | diver | scuba diver with mask, air tank and fins
+people_and_characters | egyptian_worker | ancient Egyptian worker in white kilt pulling a rope
+people_and_characters | fisherman | fisherman with yellow raincoat and fishing rod
+people_and_characters | ghost | white floating sheet ghost
+people_and_characters | gladiator | gladiator with helmet, shield and short sword
+people_and_characters | greek_philosopher | ancient Greek philosopher with white beard and toga
+people_and_characters | mountain_climber | climber with ropes, helmet and ice axe
+people_and_characters | old_man | elderly man with cane and grey hair
+people_and_characters | old_woman | elderly woman with glasses and grey bun
+people_and_characters | pilot | airline pilot in uniform with cap
+people_and_characters | police_officer | police officer in blue uniform and cap
+people_and_characters | roman_emperor | Roman emperor in purple toga with gold laurel crown
+people_and_characters | roman_soldier | Roman legionary with red cape, crested helmet, rectangular shield
+people_and_characters | skeleton | full human skeleton standing
+people_and_characters | teacher | teacher pointing at a chalkboard
+people_and_characters | zombie | cartoon zombie, green skin, torn clothes
+vehicles | aircraft_carrier | aircraft carrier ship with planes on deck
+vehicles | blimp | silver blimp airship
+vehicles | canoe | wooden canoe with paddle
+vehicles | chariot | Roman chariot pulled by horses
+vehicles | cruise_ship | white cruise ship with many decks
+vehicles | drone | quadcopter drone with four rotors
+vehicles | glider | glider plane with long wings
+vehicles | jet_fighter | grey fighter jet
+vehicles | pirate_ship | wooden pirate ship with black sails
+vehicles | rickshaw | auto rickshaw
+vehicles | rover | Mars rover with six wheels and camera mast
+vehicles | sailboat | sailboat with white sails
+vehicles | skateboard | skateboard
+vehicles | space_shuttle | space shuttle with orange tank and boosters
+vehicles | sports_car | sleek yellow sports car
+vehicles | tram | city tram on rails
+vehicles | viking_ship | viking longship with dragon head and round shields

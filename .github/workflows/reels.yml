@@ -14,6 +14,8 @@ on:
     # second reserve window (16:30 IST, US night so Google is quieter): only works if the reserve still has fewer
     # than 2 reels and the test key still has requests left (otherwise it stops at once, sending nothing)
     - cron: "0 11 * * *"
+    # drawing library (TEST key, only what is left after the day's spares; keeps 2 reels' worth): 18:17 and 00:17 IST
+    - cron: "47 12,18 * * *"
   workflow_dispatch:
     inputs:
       upload:
@@ -23,7 +25,7 @@ on:
       mode:
         description: "What to make (replace = a missed slot's replacement: posts a ready spare reel first, else makes one on the TEST key)"
         type: choice
-        options: [reel, replace, reserve, voice_samples, ig_test, grab_run]
+        options: [reel, replace, reserve, build_library, voice_samples, ig_test, grab_run]
         default: reel
       slot:
         description: "This is a scheduled slot run started on time by Claude's scheduled task (uses the MAIN key)"
@@ -45,7 +47,7 @@ permissions:
 concurrency:
   # separate queues for main (real posts) and test branches, so tests never block or replace a real slot
   # the reserve run has its own queue too, so it can never delay a slot
-  group: reels-bot-${{ github.ref_name }}${{ ((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve') && '-reserve' || '' }}
+  group: reels-bot-${{ github.ref_name }}${{ ((github.event.schedule == '17 8 * * *' || github.event.schedule == '0 11 * * *') || inputs.mode == 'reserve') && '-reserve' || ((github.event.schedule == '47 12,18 * * *' || inputs.mode == 'build_library') && '-library' || '') }}
   cancel-in-progress: false
 
 jobs:
@@ -89,7 +91,7 @@ jobs:
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
 
       - name: Make reel
-        if: github.event_name == 'schedule' || inputs.mode == 'reel' || inputs.mode == 'replace' || inputs.mode == 'reserve'
+        if: (github.event_name == 'schedule' && github.event.schedule != '47 12,18 * * *') || inputs.mode == 'reel' || inputs.mode == 'replace' || inputs.mode == 'reserve'
         timeout-minutes: 180
         env:
           PYTHONUNBUFFERED: "1"
@@ -129,6 +131,15 @@ jobs:
           else
             python -m reelbot.main
           fi
+
+      - name: Build the drawing library (TEST key only; spares and backups keep their share)
+        if: github.event.schedule == '47 12,18 * * *' || inputs.mode == 'build_library'
+        timeout-minutes: 60
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: test
+        run: python -m reelbot.library
 
       - name: Instagram upload test (never posts)
         if: inputs.mode == 'ig_test'
@@ -203,7 +214,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Save history
-        if: always() && (github.event_name == 'schedule' || inputs.mode == 'reel' || inputs.mode == 'replace' || inputs.mode == 'reserve')
+        if: always() && (github.event_name == 'schedule' || inputs.mode == 'reel' || inputs.mode == 'replace' || inputs.mode == 'reserve' || inputs.mode == 'build_library')
         run: |
           git config user.name "reel-bot"
           git config user.email "reel-bot@users.noreply.github.com"
