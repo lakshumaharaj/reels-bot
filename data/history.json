@@ -297,5 +297,19 @@
     "from_reserve": true,
     "permalink": "https://www.instagram.com/reel/DghoAVbSVwa/",
     "posted_at": "20261204-114427"
+  },
+  {
+    "date": "20261204-143758",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "script writing failed: Gemini failed after 7s: gemini-3-flash-preview: HTTP 503",
+      "the AI review was unavailable",
+      "the AI review was unavailable",
+      "the AI review was unavailable",
+      "script writing failed: Gemini failed after 0s: Google stayed busy"
+    ]
   }
 ]
