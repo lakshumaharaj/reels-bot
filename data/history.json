@@ -311,5 +311,14 @@
       "the AI review was unavailable",
       "script writing failed: Gemini failed after 0s: Google stayed busy"
     ]
+  },
+  {
+    "date": "20261204-162515",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "error: KeyError: 'scenes'"
+    ]
   }
 ]
