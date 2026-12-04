@@ -251,5 +251,17 @@
     "star": "marshmallow",
     "permalink": "https://www.instagram.com/reel/Dggy9AWRiiw/",
     "posted_at": "20261204-040053"
+  },
+  {
+    "date": "20261204-062342",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: Gemini failed after 3s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "visual: The on-screen text 'STOLEN!' overlaps with the head of the character on the left.",
+      "the AI check was unavailable (free quota used up)"
+    ]
   }
 ]
