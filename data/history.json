@@ -263,5 +263,18 @@
       "visual: The on-screen text 'STOLEN!' overlaps with the head of the character on the left.",
       "the AI check was unavailable (free quota used up)"
     ]
+  },
+  {
+    "date": "20261204-081619",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The spoken line describes a worker ant carrying 50 times its weight, but no ant carrying weight is shown on screen.",
+      "visual: The spoken line describes ants crushing each other into bug jelly, but the characters are standing intact with no crushing action or ants shown.",
+      "visual: The spoken line describes ants moving a sedan on tiny feet, but human stick figures are shown pulling the car instead of ants.",
+      "visual: Line describes microscopic legs distributing heavy metal, but the frame only shows the character standing in front of abstract UI cards without displaying the ants, legs, or metal.",
+      "visual: The label 'FORCE' overlaps the horizontal line of the card graphic, making it partially struck through and illegible."
+    ]
   }
 ]
