@@ -231,5 +231,25 @@
     "problems": [
       "error: KeyError: 'scenes'"
     ]
+  },
+  {
+    "date": "20261204-031045",
+    "title": "Could You Survive Inside a Giant Marshmallow?",
+    "category": "ridiculous food questions",
+    "media_id": "18191547316418112",
+    "qa": "pass",
+    "ending": "Which brings us back to the sticky question:",
+    "voice_style": "sarcastic",
+    "music": "quirky",
+    "format": "survive",
+    "look": "toxic",
+    "sources": [
+      "American Chemical Society",
+      "Science World",
+      "Exploratorium Science of Cooking"
+    ],
+    "star": "marshmallow",
+    "permalink": "https://www.instagram.com/reel/Dggy9AWRiiw/",
+    "posted_at": "20261204-040053"
   }
 ]
