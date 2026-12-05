@@ -371,5 +371,21 @@
       "visual: The line describes an ant lifting fifty times its body weight, but no ant is shown.",
       "visual: The line describes ants linking bodies together into living scaffolding, but the frame only shows a character pointing at an empty background with no ants or scaffolding."
     ]
+  },
+  {
+    "date": "20261205-101650",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The car and background character are floating unsupported in mid-air, and the frame does not illustrate the ants or physical interaction under the chassis described in the narration.",
+      "visual: The frame does not show an ant or any weight being hoisted to illustrate the line; it only shows a character bust with empty placeholder cards.",
+      "visual: The frame fails to visually represent ants getting squished under weight as narrated; it only shows a close-up character face covered by an unrendered/misplaced red bar.",
+      "visual: The subject of the video (ants) is missing from the opening frame, violating Rule 1 and Rule 15.",
+      "visual: The car is a flat, geometric icon without texture or moving parts, violating Rule 13.",
+      "visual: Text rendering glitch: there is a stray colon before the word ':OVERKILL'.",
+      "visual: Text rendering glitch: there is a stray apostrophe after the word 'SQUISHED!'.",
+      "visual: The car is floating in the air with no visible support or context, violating Rule 1 and Rule 3 because the ants are not shown."
+    ]
   }
 ]
