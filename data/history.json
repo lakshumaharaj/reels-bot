@@ -420,5 +420,14 @@
       "visual: The frame fails to show ants linking claws into an ant tower as described in the spoken line.",
       "requests kept for later slots"
     ]
+  },
+  {
+    "date": "20261205-153020",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "this slot was already tried; the main key's requests are kept for today's later slots"
+    ]
   }
 ]
