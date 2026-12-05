@@ -358,5 +358,18 @@
       "visual: The subject (ants/marching legs) is missing; the frame must show the literal thing mentioned in the line (Rule 1, Rule 17).",
       "requests kept for later slots"
     ]
+  },
+  {
+    "date": "20261205-080239",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The spoken line is about an ant lifting 50 times its weight, but no ant or lifting action is visible in the frame.",
+      "visual: The spoken line describes a massive wooden scaffolding platform, but no scaffolding or platform is shown.",
+      "visual: The line and label mention a 'massive wooden scaffolding platform' / 'WOODEN TOWER', but no wooden scaffolding or tower structure is visible in the frame.",
+      "visual: The line describes an ant lifting fifty times its body weight, but no ant is shown.",
+      "visual: The line describes ants linking bodies together into living scaffolding, but the frame only shows a character pointing at an empty background with no ants or scaffolding."
+    ]
   }
 ]
