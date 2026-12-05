@@ -344,5 +344,19 @@
     "problems": [
       "this slot was already tried; the main key's requests are kept for today's later slots"
     ]
+  },
+  {
+    "date": "20261205-061804",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The subject (ant) is missing; the frame must show the literal thing mentioned in the line (Rule 1, Rule 17).",
+      "visual: The subject (ants) is missing; the frame must show the literal thing mentioned in the line (Rule 1, Rule 17).",
+      "visual: The subject (ants/bug jelly) is missing; the frame must show the literal thing mentioned in the line (Rule 1, Rule 17).",
+      "visual: The subject (ants/living bridges) is missing; the frame must show the literal thing mentioned in the line (Rule 1, Rule 17).",
+      "visual: The subject (ants/marching legs) is missing; the frame must show the literal thing mentioned in the line (Rule 1, Rule 17).",
+      "requests kept for later slots"
+    ]
   }
 ]
