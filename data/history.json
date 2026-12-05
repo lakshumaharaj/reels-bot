@@ -320,5 +320,20 @@
     "problems": [
       "error: KeyError: 'scenes'"
     ]
+  },
+  {
+    "date": "20261205-023916",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The text '50X WEIG.HT' contains a typo (a period inside the word). Additionally, the frame fails to show the literal subject (an ant) or the action (lifting) mentioned in the narration; Synaptic is st",
+      "script writing failed: Gemini failed after 0s: gemini-3.5-flash: HTTP 429 (per-day: GenerateRequestsPerDayPerProjectPerModel-FreeTier)",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "visual: The line is about one billion worker ants and four hundred tons of lifting muscle, but no ants or weight comparison are shown.",
+      "visual: The line describes ants under a bumper being crushed into paste, but no ants are shown (only Synaptic lying under the car).",
+      "visual: The line describes ants locking legs into a living bridge, but no ants or living bridge are shown—Synaptic is just standing next to a car.",
+      "visual: The line describes insect scaffolding carrying the car, but no ants or insect scaffolding are shown."
+    ]
   }
 ]
