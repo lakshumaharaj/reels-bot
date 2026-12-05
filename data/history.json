@@ -335,5 +335,14 @@
       "visual: The line describes ants locking legs into a living bridge, but no ants or living bridge are shown—Synaptic is just standing next to a car.",
       "visual: The line describes insect scaffolding carrying the car, but no ants or insect scaffolding are shown."
     ]
+  },
+  {
+    "date": "20261205-034641",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "this slot was already tried; the main key's requests are kept for today's later slots"
+    ]
   }
 ]
