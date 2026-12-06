@@ -449,5 +449,18 @@
     "problems": [
       "this slot was already tried; the main key's requests are kept for today's later slots"
     ]
+  },
+  {
+    "date": "20261206-061520",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The subject (ant) is missing; the line is about a worker ant but none are shown (Rule 1, Rule 17).",
+      "visual: The subject (ants) is missing; the line is about ants hoisting weight but none are shown (Rule 1, Rule 17).",
+      "visual: The subject (ants) is missing; the line describes bug scaffolds but shows a generic bridge structure (Rule 1, Rule 17).",
+      "visual: The line says the bottom layer of ants is crushed, but the visual shows Synaptic being crushed instead (Rule 1, Rule 7).",
+      "requests kept for later slots"
+    ]
   }
 ]
