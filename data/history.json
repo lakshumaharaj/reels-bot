@@ -477,5 +477,19 @@
       "visual: Text 'LIVING BRIDGE' overlaps the background cards, and no ant bridge is shown visually.",
       "visual: The car is floating in mid-air without any ants linking legs or supporting it as described in the spoken line."
     ]
+  },
+  {
+    "date": "20261206-101356",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The narration mentions a 'calculator' crying, but the visual shows the character Synaptic instead, violating the literal representation rule (Rule 1).",
+      "visual: The visual fails to show the 'ants' or the act of 'lifting' mentioned in the line; additionally, the box does not look like 'pure steel' (Rule 1, Rule 13) and a character is partially cut off on the r",
+      "visual: The narration specifies 'silver SUVs' but the visual shows red cars, violating the rule to use the exact object named (Rule 6).",
+      "visual: The narration describes a 'living bridge' made of ants, but the visual shows a flat red bridge icon, violating the literal representation and texture rules (Rule 1, Rule 13).",
+      "visual: The narration mentions 'pancakes', but the visual shows pink birthday cakes with candles; additionally, it fails to show the 'bottom layer' of ants being crushed (Rule 1, Rule 6).",
+      "visual: The line describes an ant lifting fifty times its body weight, but no ant is visible lifting anything; Synaptic is just standing next to a rock on the ground."
+    ]
   }
 ]
