@@ -429,5 +429,16 @@
     "problems": [
       "this slot was already tried; the main key's requests are kept for today's later slots"
     ]
+  },
+  {
+    "date": "20261206-022629",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The subject (ants) is missing despite the narration mentioning them touching the car; the car is a flat icon (Rule 1, 13).",
+      "visual: The subject (ants) and the 'living scaffolding lattice' mentioned in the narration are missing; the truck is a flat icon (Rule 1, 13).",
+      "requests kept for later slots"
+    ]
   }
 ]
