@@ -505,5 +505,17 @@
       "visual: The visual does not show the literal thing being described (a massive living bridge of ants); it shows characters in a city instead, violating Rule 1.",
       "script writing failed: 'str' object has no attribute 'get'"
     ]
+  },
+  {
+    "date": "20261206-141748",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The frame only shows Synaptic on a blank background and fails to depict an ant lifting weight as described in the narration.",
+      "visual: The scene does not show ants piling up or getting crushed as spoken in the line; it only shows Synaptic with a shocked expression.",
+      "visual: The visual does not show ants interlocking legs into a massive biological bridge as narrated.",
+      "requests kept for later slots"
+    ]
   }
 ]
