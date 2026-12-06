@@ -462,5 +462,20 @@
       "visual: The line says the bottom layer of ants is crushed, but the visual shows Synaptic being crushed instead (Rule 1, Rule 7).",
       "requests kept for later slots"
     ]
+  },
+  {
+    "date": "20261206-080105",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The line describes an ant lifting 50 times its body weight, but no ant is shown in the frame (violates Rule 1).",
+      "visual: Line describes an ant lifting weight, but image shows abstract card placeholders and a rock with no ants visible.",
+      "visual: Line describes ants locking legs to form a living ant bridge, but image shows human figures on a basic suspension bridge graphic with no ants.",
+      "visual: Line describes the bottom layer of ants getting flattened by weight, but image shows a solid 3D block with no ants or flattening action.",
+      "visual: The frame does not show an ant or lifting as described in the spoken line.",
+      "visual: Text 'LIVING BRIDGE' overlaps the background cards, and no ant bridge is shown visually.",
+      "visual: The car is floating in mid-air without any ants linking legs or supporting it as described in the spoken line."
+    ]
   }
 ]
