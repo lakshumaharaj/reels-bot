@@ -517,5 +517,14 @@
       "visual: The visual does not show ants interlocking legs into a massive biological bridge as narrated.",
       "requests kept for later slots"
     ]
+  },
+  {
+    "date": "20261206-153101",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "this slot was already tried; the main key's requests are kept for today's later slots"
+    ]
   }
 ]
