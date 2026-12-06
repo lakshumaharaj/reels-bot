@@ -491,5 +491,19 @@
       "visual: The narration mentions 'pancakes', but the visual shows pink birthday cakes with candles; additionally, it fails to show the 'bottom layer' of ants being crushed (Rule 1, Rule 6).",
       "visual: The line describes an ant lifting fifty times its body weight, but no ant is visible lifting anything; Synaptic is just standing next to a rock on the ground."
     ]
+  },
+  {
+    "date": "20261206-113832",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: label 'CAR HEIST?' overlaps the subject (ant) in violation of rule 14",
+      "visual: label '50X WEIGHT' overlaps the subject (ant) in violation of rule 14",
+      "visual: label '1,500 KG' overlaps the subject (car) in violation of rule 14",
+      "visual: The visual fails to show the literal subject of the narration (an ant lifting weight) as required by Rule 1; Synaptic is also not acting out the line.",
+      "visual: The visual does not show the literal thing being described (a massive living bridge of ants); it shows characters in a city instead, violating Rule 1.",
+      "script writing failed: 'str' object has no attribute 'get'"
+    ]
   }
 ]
