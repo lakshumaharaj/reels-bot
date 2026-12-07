@@ -199,8 +199,7 @@ def main() -> int:
             if ck and p.get("latest") and float(ck.get("saved_at", 0)) <= p["latest"].timestamp() + 300:
                 if not DRY:
                     checkpoint.clear()
-                actions.append(f"code error '{detail[:60]}': cleared the saved half-made reel so the next try starts fresh")
-                p["status"] = "fixed"
+                actions.append(f"code error '{detail[:60]}': cleared the saved half-made reel so the next try starts fresh")  # stays open: the auto-fix still fixes the code
 
     # 3. spare reels: keep at least one in stock (a spare covers any slot that can't make its own reel)
     try:
