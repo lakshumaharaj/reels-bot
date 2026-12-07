@@ -3,7 +3,8 @@
 Each source returns a short list of plain strings and NEVER raises (a blocked or changed site just gives []):
 - google_trends(geo): today's trending searches (Google Trends' public RSS feed), with rough search volume;
 - wikipedia_top():    the most-read English Wikipedia articles yesterday (what people are curious about);
-- reddit_top(sub):    today's top questions/posts in curiosity subreddits (public JSON).
+- reddit_top(sub):    today's top posts in curiosity subreddits (Reddit blocks GitHub's servers, so it is off by
+                      default; kept for running elsewhere).
 """
 import re
 import xml.etree.ElementTree as ET
@@ -72,8 +73,9 @@ def reddit_top(sub: str, n: int = 8) -> list[str]:
 def collect() -> dict:
     """Everything at once: {"google_us": [...], "google_in": [...], "wikipedia": [...], "reddit": [...]}."""
     reddit = []
-    for s in CURIOUS_SUBS:
-        reddit += [f"r/{s}: {t}" for t in reddit_top(s, 6)]
+    if __import__("os").environ.get("TRENDS_REDDIT") == "1":  # 403 from GitHub's servers (tested 7 Dec 2026)
+        for s in CURIOUS_SUBS:
+            reddit += [f"r/{s}: {t}" for t in reddit_top(s, 6)]
     out = {"google_us": google_trends("US"), "google_in": google_trends("IN"), "wikipedia": wikipedia_top(),
            "reddit": reddit}
     print(f"[trends] {', '.join(f'{k}: {len(v)}' for k, v in out.items())}")
