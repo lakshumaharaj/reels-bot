@@ -1,5 +1,5 @@
 {
-  "created": "20261207-082800",
+  "created": "20261207-094009",
   "ideas": [
     {
       "topic": "Pool of tears",
@@ -62,6 +62,66 @@
       "star": "Lava Floor",
       "angle": "The air would hit 1,000 degrees, cooking your lungs before you even stepped off the couch.",
       "title": "What If the Floor Was Actually Lava?"
+    },
+    {
+      "topic": "T-Rex on the Moon",
+      "theme": "animal matchup",
+      "format": "survive",
+      "hook": "Could you outrun a T-Rex... on the Moon?",
+      "hook_card": "MOON T-REX RACE",
+      "star": "T-Rex",
+      "angle": "Low gravity means you'd both be hopping, but the T-Rex's massive momentum would make it trip and fly into orbit.",
+      "title": "Could You Outrun a T-Rex on the Moon?"
+    },
+    {
+      "topic": "Cooking by Slapping",
+      "theme": "ridiculous food",
+      "format": "you_asked",
+      "hook": "You asked: can you cook a chicken by slapping it?",
+      "hook_card": "SLAP-COOKED CHICKEN",
+      "star": "Chicken",
+      "angle": "Yes, but it requires a single slap at 3,725 mph or 23,034 regular slaps without letting it cool down.",
+      "title": "Can You Actually Cook a Chicken by Slapping It?"
+    },
+    {
+      "topic": "Real Lava Floor",
+      "theme": "impossible everyday scenarios",
+      "format": "survive",
+      "hook": "What if the floor was actually lava?",
+      "hook_card": "FLOOR IS LAVA",
+      "star": "Lava",
+      "angle": "You wouldn't just burn your feet; the air would be so hot it would incinerate your lungs instantly.",
+      "title": "Could You Survive if the Floor Was Actually Lava?"
+    },
+    {
+      "topic": "Caveman Pilot",
+      "theme": "ridiculous history",
+      "format": "mythbust",
+      "hook": "Could a Caveman fly a commercial jet?",
+      "hook_card": "CAVEMAN PILOT",
+      "star": "Caveman",
+      "angle": "Biologically, their brains were identical to ours; with training, a Cro-Magnon could totally be a captain.",
+      "title": "Could a Caveman Actually Fly a Commercial Jet?"
+    },
+    {
+      "topic": "Fruit Planets",
+      "theme": "absurd scale",
+      "format": "ranking",
+      "hook": "Ranking the 3 worst fruits to turn into planets.",
+      "hook_card": "FRUIT PLANETS",
+      "star": "Blueberry",
+      "angle": "A blueberry the size of Earth would collapse into a hot, pressurized sphere of boiling jam and methane.",
+      "title": "Ranking the 3 Worst Fruits to Turn Into Planets"
+    },
+    {
+      "topic": "Spacesuit Sneeze",
+      "theme": "dumb space",
+      "format": "classic",
+      "hook": "What happens if you sneeze in a spacesuit?",
+      "hook_card": "SPACESUIT SNEEZE",
+      "star": "Sneeze",
+      "angle": "In zero-G, your snot won't fall; it sticks to your visor, blinding you until you can get back inside.",
+      "title": "What Actually Happens if You Sneeze in a Spacesuit?"
     }
   ]
 }
