@@ -1,89 +1,67 @@
 {
-  "created": "20261201-155148",
+  "created": "20261207-082800",
   "ideas": [
     {
-      "topic": "Space propulsion via flatulence",
-      "theme": "dumb space questions",
+      "topic": "Pool of tears",
+      "theme": "Absurd body questions",
       "format": "classic",
-      "hook": "Can you fly by farting in a vacuum?",
-      "hook_card": "SPACE FARTS",
-      "star": "Fart clouds",
-      "angle": "Newton's Third Law says yes, but you'd need to be a human rocket engine to actually clear orbit.",
-      "title": "Can You Fart Your Way to the Moon?",
-      "used": "20261202-094726",
-      "made_as": "Can You Fart Your Way to the Moon?"
+      "hook": "Can you actually fill a swimming pool with tears?",
+      "hook_card": "TEAR SWIMMING POOL",
+      "star": "Salty Pool",
+      "angle": "It would take 1.5 million years of continuous crying to fill an Olympic-sized pool.",
+      "title": "Could You Fill a Swimming Pool With Tears?",
+      "used": "20261207-092705",
+      "made_as": "Could You Fill a Swimming Pool With Tears?"
     },
     {
-      "topic": "Trapped in giant candy",
-      "theme": "ridiculous food questions",
+      "topic": "Falling into Jell-O",
+      "theme": "Survive absurd scenarios",
       "format": "survive",
-      "hook": "Could you survive being trapped in a giant marshmallow?",
-      "hook_card": "MARSHMALLOW TRAP",
-      "star": "Marshmallow",
-      "angle": "You would likely suffocate because marshmallows are 50% air, but that air is trapped in sticky sugar bubbles.",
-      "title": "Could You Survive Inside a Giant Marshmallow?",
-      "used": "20261204-035952",
-      "made_as": "Could You Survive Inside a Giant Marshmallow?"
+      "hook": "Could you survive a 10-story fall into Jell-O?",
+      "hook_card": "JELLO FALL SURVIVAL",
+      "star": "Jello Pit",
+      "angle": "The impact wouldn't kill you, but you'd suffocate instantly in the fruit-flavored abyss.",
+      "title": "Could You Survive a 10-Story Fall Into Jell-O?"
     },
     {
-      "topic": "Ant strength vs vehicles",
-      "theme": "absurd size and scale questions",
+      "topic": "Caveman with an iPhone",
+      "theme": "Ridiculous history",
       "format": "you_asked",
-      "hook": "Could a billion ants actually steal your car?",
-      "hook_card": "ANT LIFT",
-      "star": "Ant",
-      "angle": "Ants can lift 50x their weight, so theoretically yes, but they would need a tiny ant-bridge to distribute weight.",
-      "title": "Could One Billion Ants Steal Your Car?",
-      "used": "20261207-065337",
-      "dropped": "quality (Could One Billion Ants Steal Your Car?): {'hook': 9.0, 'interest': 8.0, 'humor': 6.0, 'clarity': 7.0} - The math error is the biggest issue; once fixed, the humor needs to be sharper to match"
+      "hook": "Could a caveman figure out how to use TikTok?",
+      "hook_card": "CAVEMAN VS IPHONE",
+      "star": "Caveman",
+      "angle": "Neanderthal brains were larger than ours, so they would likely master a UI faster than your grandma.",
+      "title": "Could a Neanderthal Master an iPhone?"
     },
     {
-      "topic": "Extreme sleep deprivation",
-      "theme": "absurd body questions",
+      "topic": "Fruit Sun Ranking",
+      "theme": "Dumb space questions",
       "format": "ranking",
-      "hook": "Ranking the weirdest things that happen if you never sleep.",
-      "hook_card": "ZERO SLEEP",
-      "star": "Brain",
-      "angle": "From micro-naps to full-blown hallucinations, your brain eventually starts eating its own synapses to stay awake.",
-      "title": "Ranking the Horrors of Never Sleeping Again",
-      "used": "20261205-130559",
-      "dropped": "quality (Ranking the Horrors of Never Sleeping Again): {'hook': 8.0, 'interest': 9.0, 'humor': 6.0, 'clarity': 9.0} - The science is fascinating but the humor is a bit dry; use more descriptive, sarca"
+      "hook": "Ranking the Sun if it was made of fruit.",
+      "hook_card": "FRUIT SUN RANKING",
+      "star": "Fruit Sun",
+      "angle": "A blueberry sun would collapse into a black hole instantly due to its massive density.",
+      "title": "Ranking the Sun If It Was Made of Fruit"
     },
     {
-      "topic": "Giant insects",
-      "theme": "absurd size and scale questions",
-      "format": "part2",
-      "hook": "What if spiders were giant, like our elephant cat?",
-      "hook_card": "MEGASPIDER",
-      "star": "Spider",
-      "angle": "Due to the square-cube law, a giant spider’s legs would snap and it wouldn't be able to breathe through its skin.",
-      "title": "What If Spiders Were the Size of Dogs?",
-      "used": "20261205-120914",
-      "made_as": "What If Spiders Were the Size of Dogs?"
-    },
-    {
-      "topic": "Medieval armor vs electricity",
-      "theme": "ridiculous history 'what ifs'",
-      "format": "survive",
-      "hook": "Could a medieval knight survive a modern taser?",
-      "hook_card": "KNIGHT VS TASER",
-      "star": "Suit of armor",
-      "angle": "A full suit of plate armor acts as a Faraday cage, meaning the electricity travels around the knight, not through them.",
-      "title": "Could a Medieval Knight Survive a Taser?",
-      "used": "20261204-093819",
-      "made_as": "Could a Medieval Knight Survive a Taser?"
-    },
-    {
-      "topic": "Sun composition change",
-      "theme": "silly weather and planet questions",
+      "topic": "Infinite phone battery",
+      "theme": "Impossible everyday scenarios",
       "format": "mythbust",
-      "hook": "What if the sun was made of solid gold?",
-      "hook_card": "GOLD SUN",
-      "star": "Gold bar",
-      "angle": "It wouldn't shine; it would collapse into a black hole immediately because gold is much denser than hydrogen.",
-      "title": "What If the Sun Was Actually Made of Gold?",
-      "used": "20261202-111139",
-      "dropped": "quality (What If the Sun Was Actually Made of Gold?): {'hook': 8.0, 'interest': 9.0, 'humor': 6.0, 'clarity': 9.0} - The science is solid, but the visuals are missing the host (Synaptic) and literal s"
+      "hook": "What happens if your phone battery never died?",
+      "hook_card": "INFINITE PHONE BATTERY",
+      "star": "Glowing Phone",
+      "angle": "To hold that much energy, your phone would basically become a radioactive brick that melts your hands.",
+      "title": "What If Your Phone Battery Lasted Forever?"
+    },
+    {
+      "topic": "The floor is lava",
+      "theme": "Silly weather and planets",
+      "format": "classic",
+      "hook": "What if the floor actually turned into lava?",
+      "hook_card": "REAL LAVA FLOOR",
+      "star": "Lava Floor",
+      "angle": "The air would hit 1,000 degrees, cooking your lungs before you even stepped off the couch.",
+      "title": "What If the Floor Was Actually Lava?"
     }
   ]
 }
