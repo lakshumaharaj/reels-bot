@@ -66,19 +66,72 @@ def _sanitize(markup: str, prefix: str = "o") -> str | None:
     return out if out.count("<") >= 2 else None
 
 
+_LIB: dict | None = None
+
+
+def _good(v) -> bool:
+    svg = (v or {}).get("svg") or "" if isinstance(v, dict) else ""
+    return bool(svg) and float(v.get("score", 0) or 0) >= 8 and ("part-move" in svg or "part-spin" in svg)
+
+
+def library() -> dict:
+    """Ready drawings that passed the picture check (8+/10) and move: this bot's own library plus the Shorts bot's
+    (same format, drawn on the test keys). {name: svg}. Never raises."""
+    global _LIB
+    if _LIB is not None:
+        return _LIB
+    import json
+    lib = {}
+    try:
+        import requests
+        from . import config
+        r = requests.get(config.SISTER_LIBRARY_URL, timeout=30)
+        r.raise_for_status()
+        lib.update({k: v["svg"] for k, v in r.json().items() if _good(v)})
+    except Exception as e:  # noqa: BLE001 - offline / GitHub down: our own library still works
+        print(f"[draw] couldn't read the Shorts bot's drawing library: {str(e)[:120]}")
+    try:
+        from . import config
+        own = json.loads((config.DATA_DIR / "library" / "drawings.json").read_text(encoding="utf-8"))
+        lib.update({k: v["svg"] for k, v in own.items() if _good(v)})
+    except (FileNotFoundError, ValueError, OSError):
+        pass
+    _LIB = lib
+    return lib
+
+
+def _lib_match(name: str, lib: dict) -> str | None:
+    """'ants' -> 'ant', 'giant_spider' -> 'spider' is NOT done (it must be the same thing): exact or plural only."""
+    cands = [name, name.rstrip("s"), name[:-2] if name.endswith("es") else name, name + "s"]
+    if name.endswith("ies"):
+        cands.append(name[:-3] + "y")
+    return next((c for c in cands if c in lib), None)
+
+
 def draw_objects(objects: dict) -> dict:
-    """objects: {name: description} -> {name: safe svg markup}. Never raises."""
+    """objects: {name: description} -> {name: safe svg markup}. Never raises.
+    Objects the drawing library already has (picture-checked, animated) are taken from it, not drawn again."""
     objects = {re.sub(r"[^a-z0-9_]", "", k.lower().replace(" ", "_"))[:30]: str(v)[:200]
                for k, v in list((objects or {}).items())[:10] if k}
     if not objects:
         return {}
+    out = {}
+    lib = library()
+    for k in list(objects):
+        m = _lib_match(k, lib)
+        if m:
+            out[k] = lib[m]
+            objects.pop(k)
+    if out:
+        print(f"[draw] from the drawing library: {list(out)}")
+    if not objects:
+        return out
     try:
         res = script_gen._gemini(PROMPT.format(objects="\n".join(f"- {k}: {v}" for k, v in objects.items())), 0.4,
                                  tag="draw", quick=True, light=True)
     except Exception as e:  # noqa: BLE001
         print(f"[draw] failed: {e}")
-        return {}
-    out = {}
+        return out
     for k in objects:
         svg = _sanitize(res.get(k, "") if isinstance(res, dict) else "", prefix=k)
         if svg:

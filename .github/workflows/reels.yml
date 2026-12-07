@@ -3,11 +3,11 @@ name: Make & post reel
 on:
   schedule:
     # Times are UTC. GitHub may start scheduled runs late (sometimes over an hour).
-    # 4 reels/day, posted at 02:37, 06:37, 10:37, 14:37 UTC (= 08:07, 12:07, 16:07, 20:07 IST).
-    # Runs start 75 min early (01:22, 05:22, 09:22, 13:22 UTC) so the reel is ready; it then waits for the post time.
-    - cron: "22 1,5,9,13 * * *"
+    # 3 reels/day (owner, 7 Dec 2026), posted at 02:37, 08:37, 14:37 UTC (= 08:07, 14:07, 20:07 IST).
+    # Runs start 75 min early (01:22, 07:22, 13:22 UTC) so the reel is ready; it then waits for the post time.
+    - cron: "22 1,7,13 * * *"
     # backup in case GitHub drops/delays the first one (the per-slot guard stops it if the slot already posted)
-    - cron: "52 2,6,10,14 * * *"
+    - cron: "52 2,8,14 * * *"
     # reserve: once a day right after Google's daily AI limits reset (00:00 Pacific), on the TEST key, make one
     # fully checked reel and keep it in reserve for any slot that can't make its own (never posted directly)
     - cron: "17 8 * * *"

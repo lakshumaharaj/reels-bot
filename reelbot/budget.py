@@ -3,7 +3,7 @@
 Google's free tier gives each key about 20 text requests per model per day, reset at midnight Pacific time
 (13:30 IST). EVERY request we send counts, busy/overloaded answers included, so the bot counts its own requests and
 plans around them:
-- main key: the 4 daily slot reels (about 10-14 requests each);
+- main key: the 3 daily slot reels (about 15-20 requests each);
 - test key: 2 spare reels a day, plus backup for a slot whose main key ran out.
 
 Counts are kept per run in data/quota/<pacific-day>-<run>.json (saved with the history) and added up, so two runs
@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from . import config
 
-DAILY_LIMIT = {"main": 90, "backup": 90, "test": 90}  # Google: about 20 a day per model, 5 usable models; kept a little under
+DAILY_LIMIT = {"main": 60, "backup": 84, "test": 90}  # real capacity seen 3-7 Dec 2026: main ran out at ~60, backup 84
 REEL_COST = 18            # a typical reel (write, check, rewrite, preview, review, final check), with some slack
 EXHAUSTED_TTL_H = 3       # a "daily limit used up" answer is trusted for 3 hours (then one request checks again)
 BUSY_CAP = {"main": 24, "backup": 24, "test": 12}  # 3 retries after 25-min waits fit inside these  # busy answers per run per key before this run stops asking (each one costs quota)

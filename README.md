@@ -1,6 +1,6 @@
 # reels-bot: SYNAPTIC WHAT IF? (dumb questions, real answers, on Instagram, automatic)
 
-4 times a day (08:07, 12:07, 16:07, 20:07 India time) GitHub's servers wake this bot up. Each run:
+3 times a day (08:07, 14:07, 20:07 India time) GitHub's servers wake this bot up. Each run:
 
 1. **Picks a gloriously dumb question** ("What if you sneezed in space?", "Could you survive on only pizza?")
    from a rotating list of themes, avoiding this channel's past topics AND the Shorts bot's (this one stays sillier).
@@ -58,7 +58,7 @@ Download the video and `qa_report.json` from the run's **Artifacts**. When happy
 | `QA_ENABLED` | `1` | Quality gate on/off (leave on) |
 | `IG_API` | `graph.facebook.com` | `graph.instagram.com` if you set up "Instagram Login" instead of a Facebook Page |
 
-Schedule: `.github/workflows/reels.yml` (`37 2,6,10,14 * * *` UTC = 08:07, 12:07, 16:07, 20:07 India time). Themes: `CATEGORIES` in `reelbot/config.py`.
+Schedule: `.github/workflows/reels.yml` (runs start at `22 1,7,13 * * *` UTC and post at 08:07, 14:07, 20:07 India time). Themes: `CATEGORIES` in `reelbot/config.py`.
 
 ## Things to know
 - Instagram allows 50 API posts per 24 hours; this uses 6.

@@ -103,12 +103,12 @@ print("caption + word-cut ok")
 from datetime import datetime, timezone  # noqa: E402
 from reelbot.main import slot_start, slot_has_video  # noqa: E402
 st = slot_start(datetime(2026, 12, 1, 12, 5, tzinfo=timezone.utc))
-assert (st.hour, st.minute) == (9, 22), st  # 10:37 post time - 75 min lead
+assert (st.hour, st.minute) == (7, 22), st  # 08:37 post time - 75 min lead (3 slots/day)
 assert slot_has_video([{"date": "20261201-110500", "media_id": "1"}], st)
-assert not slot_has_video([{"date": "20261201-090000", "media_id": "1"}, {"date": "20261201-110500"}], st)
+assert not slot_has_video([{"date": "20261201-060000", "media_id": "1"}, {"date": "20261201-110500"}], st)
 assert slot_start(datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc)).day == 30
-# GitHub started the 09:22 run at 09:16 on 2 Dec: it belongs to the 09:22 slot, and its posted reel counts for it
-assert slot_start(datetime(2026, 12, 2, 9, 16, tzinfo=timezone.utc)).hour == 9
+# GitHub started the 07:22 run at 07:16: it belongs to the 07:22 slot, and its posted reel counts for it
+assert slot_start(datetime(2026, 12, 2, 7, 16, tzinfo=timezone.utc)).hour == 7
 _st2 = slot_start(datetime(2026, 12, 2, 10, 40, tzinfo=timezone.utc))
 assert slot_has_video([{"date": "20261202-091737", "media_id": "1"}], _st2)                       # old entries
 assert slot_has_video([{"date": "20261202-091737", "posted_at": "20261202-103835", "media_id": "1"}], _st2)
@@ -296,7 +296,7 @@ assert _sp["scenes"][0]["props"][0]["state_t0"] == 0.5 and all(x["kind"] == "bas
 print("beat sheet ok")
 
 _bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
-_bud.spend(80)
+_bud.spend(50)
 assert not _bud.can_start_reel() and _bud.can_start_reel("test") and _bud.left() == 10
 print("budget ok")
 
@@ -322,7 +322,7 @@ print("review answers ok")
 
 # the quota day: later slots keep their share; "used up" is trusted for 3 hours only
 from datetime import timedelta as _td  # noqa: E402
-assert [_bud.later_slots_today(datetime(2026, 12, 3, h, 22, tzinfo=timezone.utc)) for h in (1, 5, 9, 13)] == [1, 0, 3, 2]
+assert [_bud.later_slots_today(datetime(2026, 12, 3, h, 22, tzinfo=timezone.utc)) for h in (1, 7, 13)] == [0, 0, 1]
 _bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
 _bud.mark_exhausted("m1", "main")
 assert "m1" in _bud.exhausted_models("main")
@@ -425,3 +425,41 @@ assert _g.call_gemini([{"text": "x"}], 0.1) == {"ok": 1} and config.GEMINI_KEY_N
 config.GEMINI_API_KEY, config.GEMINI_KEY_NAME, config.GEMINI_EXTRA_API_KEY = "x", "main", ""
 print("retired model + used up -> backup ok")
 
+
+# ---- 7 Dec 2026 fixes ----
+# 3 slots a day: 08:07, 14:07, 20:07 IST
+assert config.SLOTS_UTC == ["02:37", "08:37", "14:37"], config.SLOTS_UTC
+# an idea whose pictures fail twice is dropped (4-7 Dec: one idea failed ~10 slots in a row)
+from reelbot.agents import ideation as _idn  # noqa: E402
+_idn.PLAN_FILE = _P(_tf.mkdtemp()) / "plan.json"
+_idn.save_plan({"ideas": [{"topic": "ants", "hook": "h"}, {"topic": "jelly", "hook": "h"}]})
+_idn.failed({"topic": "ants"}, "visual: no ant")
+assert _idn.next_idea([])["topic"] == "ants"
+_idn.failed({"topic": "ants"}, "visual: no ant")
+assert _idn.next_idea([])["topic"] == "jelly"
+# a retired model's 404 doesn't hide that Google was busy (so the slot waits and continues the same reel)
+import reelbot.script_gen as _sg7  # noqa: E402
+_sg7._models_cache, _sg7._busy_until, _sg7._limited = ["a", "b"], {}, set()
+_calls = iter([(None, _sg7.ScriptError("a: HTTP 503"), "busy"), (None, _sg7.ScriptError("b: HTTP 404 gone"), "skip")])
+_old_try = _sg7._try_model
+_sg7._try_model = lambda *a, **k: next(_calls)
+_os.environ["USE_CHECKPOINT"] = "true"
+_bud.DIR, _bud._mine = _P(_tf.mkdtemp()) / "quota", None
+try:
+    _sg7.call_gemini([{"text": "x"}], 0.5, tag="t")
+    raise AssertionError("should fail")
+except _sg7.ScriptError as _e:
+    assert "503" in str(_e) and "404" not in str(_e), _e
+finally:
+    _sg7._try_model = _old_try
+    _os.environ.pop("USE_CHECKPOINT", None)
+    _sg7._models_cache = None
+# library drawings are used instead of drawing again (plural names too); nothing is sent to the AI for them
+import reelbot.draw as _dr  # noqa: E402
+_dr._LIB = {"ant": "<g class=\"part-move\"><circle r=\"3\"/></g>"}
+_o_g = _dr.script_gen._gemini
+_dr.script_gen._gemini = lambda *a, **k: (_ for _ in ()).throw(AssertionError("no AI call expected"))
+assert list(_dr.draw_objects({"ants": "many ants"})) == ["ants"]
+_dr.script_gen._gemini = _o_g
+_dr._LIB = None
+print("7 Dec fixes ok")

@@ -293,7 +293,10 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         return True
 
     def is_busy(e) -> bool:
-        return "busy" in str(e).lower() and "used up" not in str(e).lower()
+        # Google overloaded (503/500/timeouts), not out of quota: worth waiting and continuing the same reel
+        t = str(e).lower()
+        return "used up" not in t and "per-day" not in t and any(
+            k in t for k in ("busy", "http 500", "http 502", "http 503", "http 504", "timeout", "overloaded"))
 
     attempt = 0
     while attempt < max_attempts:
@@ -341,6 +344,13 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         # agents 1+2: topic & hook, then the script & statement audit
         idea = None
         stage = "script"
+        if resume and (resume.get("stage") == "idea" or not (resume.get("script") or {}).get("scenes")):
+            # saved before any script was written (Google was busy): write the SAME idea now. (Using the saved
+            # "script", which is only a title, crashed with KeyError 'scenes' on 3-4 Dec.)
+            carried_idea = resume.get("idea")
+            resume = None
+        else:
+            carried_idea = None
         if resume:  # continue the saved reel (no requests spent again on what is already done)
             script, idea, stage = resume["script"], resume.get("idea"), resume.get("stage", "script")
             ck_state = {k: v for k, v in resume.items() if not k.startswith("_")}
@@ -348,9 +358,9 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             script = normalize_script(json.loads(json.dumps(SAMPLE_SCRIPT)))
         else:
             try:
-                idea = ideation.next_idea(previous, style["performance"],
-                                          avoid_formats=[h.get("format") for h in history[-2:]],
-                                          from_end=os.environ.get("RESERVE_FILL") == "true")
+                idea = carried_idea or ideation.next_idea(previous, style["performance"],
+                                                          avoid_formats=[h.get("format") for h in history[-2:]],
+                                                          from_end=os.environ.get("RESERVE_FILL") == "true")
                 print(f"[ideas] this slot: {idea.get('title') or idea['topic']} ({idea.get('format')})")
                 fmt = idea.get("format") if idea.get("format") in config.FORMATS else style["format"]
                 script = ideation.write(idea, previous, feedback, [h["ending"] for h in history if h.get("ending")],
@@ -406,6 +416,8 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             if problems:
                 feedback += [f"visual: {p['issue']}" for p in problems][:6]
                 print("[main] preview still has problems after repairs; starting a fresh video")
+                if idea:  # an idea whose pictures keep failing is dropped (4-7 Dec: one idea failed ~10 slots)
+                    ideation.failed(idea, f"visual: {problems[0].get('issue', '')}")
                 resume = None
                 if use_ck:
                     checkpoint.clear()
@@ -497,6 +509,8 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                     except Exception as e:  # noqa: BLE001 - AI busy: fall through to a fresh attempt / skip
                         print(f"[main] couldn't repair the video: {e}")
                 feedback += [f"visual: {p['issue']}" for p in report["visual"]][:6]
+                if idea and report["visual"]:
+                    ideation.failed(idea, f"visual: {report['visual'][0].get('issue', '')}")
                 break
         except Exception as e:  # noqa: BLE001 - a crash in voice/render/checks costs this try, never the slot
             import traceback

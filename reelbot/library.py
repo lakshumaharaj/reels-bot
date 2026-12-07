@@ -29,7 +29,8 @@ OUT = DIR / "drawings.json"
 BATCH = 4
 MAX_TRIES = 3
 PASS = 8
-KEEP_REELS = 2          # requests kept on the test key for 2 reels (spares / slot backup), never spent on drawing
+KEEP_REELS = 1          # requests kept on the test key for 1 reel (spare / slot backup), never spent on drawing
+# (7 Dec 2026: with 2 kept, the library never got a single request in 9 runs)
 BATCH_COST = 2          # one drawing request + one picture check
 RUN_MINUTES = 50
 
@@ -118,8 +119,19 @@ def moves(svg: str) -> bool:
     return "part-move" in svg or "part-spin" in svg
 
 
+def _shared() -> set[str]:
+    """Names the Shorts bot's library already has (finished): reused by draw.library(), so never drawn here."""
+    try:
+        from .draw import library as _all
+        return set(_all())
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def pending(lib: dict) -> list[dict]:
-    return [w for w in wanted() if not (lib.get(w["name"], {}).get("score", 0) >= PASS and moves(lib[w["name"]]["svg"]))
+    have = _shared()
+    return [w for w in wanted() if w["name"] not in have
+            and not (lib.get(w["name"], {}).get("score", 0) >= PASS and moves(lib[w["name"]]["svg"]))
             and lib.get(w["name"], {}).get("tries", 0) < MAX_TRIES]
 
 
@@ -201,7 +213,8 @@ def run(minutes: float = RUN_MINUTES) -> int:
                 print(f"[library] {w['name']}: {score:g}/10 (try {tries})" + (f" - {note}" if score < PASS else ""))
         save(lib)
     good = sum(1 for v in lib.values() if v.get("score", 0) >= PASS and moves(v.get("svg", "")))
-    print(f"[library] {good}/{len(wanted())} drawings pass (8+ and moving); {done} drawn this run")
+    print(f"[library] {good}/{len(wanted())} own drawings pass (8+ and moving), {len(pending(lib))} still to draw, "
+          f"{len(_shared())} ready drawings in all (with the Shorts bot's); {done} drawn this run")
     return 0
 
 

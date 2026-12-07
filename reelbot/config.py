@@ -65,12 +65,17 @@ IG_SHARE_TO_FEED = env("IG_SHARE_TO_FEED", "1") == "1"
 # Minimum minutes between two posts. Slots are 4 hours apart, so a late scheduled run that would land
 # within this gap of the previous post skips itself instead of double-posting.
 POST_GAP_MINUTES = float(env("POST_GAP_MINUTES", "150"))
-# The 4 daily slots in UTC (08:07, 12:07, 16:07, 20:07 India time). Each slot posts at most one reel.
-SLOTS_UTC = [s for s in env("SLOTS_UTC", "02:37,06:37,10:37,14:37").split(",") if s]
+# The 3 daily slots in UTC (08:07, 14:07, 20:07 India time; owner, 7 Dec 2026: "3 in a day, daily at any cost").
+# Each slot posts at most one reel. 14:07 IST is just after Google's daily reset (13:30 IST), so the main key's
+# day (13:30 -> 13:30 IST) holds all 3 slots: 14:07, 20:07 and the next 08:07.
+SLOTS_UTC = [s for s in env("SLOTS_UTC", "02:37,08:37,14:37").split(",") if s]
 # Making a reel takes a while (writing, checks, rendering), so each slot's run starts this many minutes BEFORE the
 # post time; a finished reel then waits and is posted right at the slot time.
 LEAD_MINUTES = float(env("LEAD_MINUTES", "75"))
 # The serious sister channel (YouTube Shorts bot): its topics are never repeated here.
+# the Shorts bot's finished drawing library (same SVG format): reused here, so those objects are never redrawn
+SISTER_LIBRARY_URL = env("SISTER_LIBRARY_URL",
+                         "https://raw.githubusercontent.com/lakshumaharaj/shorts-bot/main/data/library/drawings.json")
 SISTER_HISTORY_URL = env("SISTER_HISTORY_URL",
                          "https://raw.githubusercontent.com/lakshumaharaj/shorts-bot/main/data/history.json")
 

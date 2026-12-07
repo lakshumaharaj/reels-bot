@@ -139,6 +139,23 @@ def drop(idea: dict, reason: str) -> None:
     save_plan(plan)
 
 
+FAIL_LIMIT = 2  # an idea whose reel failed the picture checks this many times is dropped for a fresh one
+
+
+def failed(idea: dict, reason: str) -> None:
+    """A reel made from this idea failed the picture checks: after FAIL_LIMIT failures the idea is dropped, so the
+    next slot takes a different idea (4-7 Dec 2026: one idea was retried and failed for about 10 slots)."""
+    plan = load_plan()
+    for i in plan.get("ideas", []):
+        if i.get("topic") == idea.get("topic") and not i.get("used"):
+            i["fails"] = int(i.get("fails", 0)) + 1
+            if i["fails"] >= FAIL_LIMIT:
+                i["used"], i["dropped"] = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"), reason[:200]
+                print(f"[ideas] dropped after {i['fails']} failed tries: {i.get('title') or i['topic']}")
+            break
+    save_plan(plan)
+
+
 def brief(idea: dict) -> str:
     return (f"{idea.get('theme', '')}\nTOPIC (decided, use it): {idea['topic']}\n"
             f"QUESTION / TITLE: {idea.get('title', '')}\nANGLE: {idea.get('angle', '')}\n"

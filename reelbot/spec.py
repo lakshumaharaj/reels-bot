@@ -723,4 +723,17 @@ def prompt_catalog() -> str:
             f"moods: {', '.join(MOODS)}\n"            f"camera shots: {', '.join(SHOTS)}\n"
             f"transitions into a new visual: {', '.join(TRANSITIONS)}\n"
             f"popup colors: {', '.join(POPUP_COLORS)}\n"
-            f"emotions (voice delivery): {', '.join(EMOTIONS)}")
+            f"emotions (voice delivery): {', '.join(EMOTIONS)}"
+            + _library_line())
+
+
+def _library_line() -> str:
+    try:
+        from .draw import library
+        names = sorted(library())
+    except Exception:  # noqa: BLE001
+        names = []
+    if not names:
+        return ""
+    return ("\nREADY REALISTIC DRAWINGS (already drawn and checked; to use one, put it in \"objects\" under EXACTLY this "
+            f"name, then use that name as a prop): {', '.join(names)}")

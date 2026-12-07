@@ -342,7 +342,10 @@ def _models() -> list[str]:
     global _models_cache
     if _models_cache is None:
         found = _discover_models()
-        _models_cache = list(dict.fromkeys(found + config.GEMINI_MODELS))
+        # configured fallback models only when Google's list couldn't be read, or Google still offers them
+        # (gemini-2.5-flash was retired: every request to it was a wasted 404)
+        extra = [m for m in config.GEMINI_MODELS if not found or m in found]
+        _models_cache = list(dict.fromkeys(found + extra))
     return _models_cache
 
 
@@ -455,7 +458,7 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
     last_err, t_all = None, time.time()
     dead = set(budget.exhausted_models())  # used up today on this key (known from earlier steps/runs)
     from . import llm_fallback
-    minute_pauses, busy_waits, why = 0, 0, ""
+    minute_pauses, busy_waits, why, saw_busy = 0, 0, "", False
     while True:
         usable = [m for m in order if m not in dead]
         if not usable:
@@ -489,13 +492,15 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
             if kind == "busy":
                 _busy_until[model] = time.time() + BUSY_COOLDOWN
                 budget.busy()
+                saw_busy = True
             if kind in ("per-day", "per-minute", "limit"):
                 _limited.add(model)
             if kind in ("skip", "per-day"):
                 dead.add(model)  # nothing to gain from asking it again today
                 if kind == "per-day":
                     budget.mark_exhausted(model)
-            last_err = err or last_err
+            if not (kind == "skip" and last_err):  # a retired model's 404 must not hide that Google was busy
+                last_err = err or last_err
             kinds.append(kind)
         if any(k in ("per-minute", "limit") for k in kinds):
             if minute_pauses < (3 if tag == "qa" else 2):
@@ -523,7 +528,8 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
         out = llm_fallback.call(parts, temperature, tag=tag)
         if out is not None:
             return out
-    raise ScriptError(f"Gemini failed after {time.time() - t_all:.0f}s: {last_err}")
+    busy_note = " (Google busy)" if saw_busy and "busy" not in str(last_err).lower() else ""
+    raise ScriptError(f"Gemini failed after {time.time() - t_all:.0f}s: {last_err}{busy_note}")
 
 
 def _gemini(prompt: str, temperature: float, tag: str = "script", quick: bool = False, light: bool = False) -> dict:
