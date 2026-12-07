@@ -6,6 +6,8 @@ on:
   schedule:
     - cron: "50 8 * * *"
   workflow_dispatch:
+  push:
+    branches: [test]   # TEMP: test runs before merge
 
 permissions:
   contents: write

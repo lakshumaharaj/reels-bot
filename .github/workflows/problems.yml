@@ -6,6 +6,8 @@ on:
   schedule:
     - cron: "41 * * * *"
   workflow_dispatch:
+  push:
+    branches: [test]   # TEMP: test runs before merge
 
 permissions:
   contents: write   # health / incident log, retired models
