@@ -463,3 +463,9 @@ assert list(_dr.draw_objects({"ants": "many ants"})) == ["ants"]
 _dr.script_gen._gemini = _o_g
 _dr._LIB = None
 print("7 Dec fixes ok")
+# a model Google retired (404 "no longer available") is never asked again
+import reelbot.script_gen as _sg8  # noqa: E402
+_sg8.RETIRED = _P(_tf.mkdtemp()) / "r.json"
+_sg8._retire("old-model")
+assert "old-model" in _sg8._retired()
+print("retired models ok")

@@ -345,8 +345,27 @@ def _models() -> list[str]:
         # configured fallback models only when Google's list couldn't be read, or Google still offers them
         # (gemini-2.5-flash was retired: every request to it was a wasted 404)
         extra = [m for m in config.GEMINI_MODELS if not found or m in found]
-        _models_cache = list(dict.fromkeys(found + extra))
+        retired = _retired()
+        _models_cache = [m for m in dict.fromkeys(found + extra) if m not in retired]
     return _models_cache
+
+
+RETIRED = config.DATA_DIR / "retired_models.json"  # models Google answered "no longer available" (404): never asked
+
+
+def _retired() -> set[str]:
+    try:
+        return set(json.loads(RETIRED.read_text()))
+    except (FileNotFoundError, ValueError, OSError):
+        return set()
+
+
+def _retire(model: str) -> None:
+    try:
+        RETIRED.parent.mkdir(parents=True, exist_ok=True)
+        RETIRED.write_text(json.dumps(sorted(_retired() | {model})) + "\n")
+    except OSError:
+        pass
 
 
 def lessons() -> str:
@@ -406,6 +425,8 @@ def _try_model(model: str, parts: list[dict], temperature: float, timeout: int, 
             print(f"[{tag}] skipping {err}")
             if r.status_code == 404 or r.status_code == 429:  # not offered to this key: don't ask again today
                 budget.mark_exhausted(model)
+            if r.status_code == 404 and "no longer available" in r.text:  # retired by Google: never again
+                _retire(model)
             return None, err, "skip"
         if r.status_code == 429:  # log Google's exact reason: per-minute (resets in a minute) or per-day
             txt = r.text
