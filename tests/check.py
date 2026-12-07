@@ -490,3 +490,20 @@ _plan = {"ideas": [{"topic": "x", "hook": "h"}]}
 assert _idn._add_marketing_ideas(_plan, []) == 1 and _plan["ideas"][0]["source"] == "marketing"
 assert _idn._add_marketing_ideas({"ideas": []}, []) == 0  # the same idea is given to the planner only once
 print("managers ok")
+
+# ---- auto-fix safety (7 Dec 2026) ----
+import auto_fix as _af  # noqa: E402
+_af.ROOT = _P(_tf.mkdtemp())
+(_af.ROOT / "reelbot").mkdir()
+(_af.ROOT / "reelbot" / "x.py").write_text("def f(d):\n    return d['scenes']\n")
+assert _af._check_and_apply([{"file": "reelbot/x.py", "old": "d['scenes']", "new": "d.get('scenes', [])"}]) == ""
+assert "get('scenes'" in (_af.ROOT / "reelbot" / "x.py").read_text()
+assert "outside" in _af._check_and_apply([{"file": ".github/workflows/reels.yml", "old": "a", "new": "b"}])
+assert "protected" in _af._check_and_apply([{"file": "reelbot/x.py", "old": "def f(d):", "new": "def f(d):  # privacy public"}])
+assert "breaks" in _af._check_and_apply([{"file": "reelbot/x.py", "old": "def f(d):", "new": "def f(d"}])
+assert "not found" in _af._check_and_apply([{"file": "reelbot/x.py", "old": "nothing here", "new": "x"}])
+assert "reelbot/x.py (lines 1-2)" in _af._code_context('File "/home/runner/work/r/r/reelbot/x.py", line 2, in f')
+_tb = _pm._traceback("2026-12-07T10:00:00.1Z Traceback (most recent call last):\n2026-12-07T10:00:00.2Z   File \"a\"\n"
+                     "2026-12-07T10:00:00.3Z KeyError: 'scenes'\n", "KeyError: 'scenes'")
+assert _tb.startswith("Traceback") and "KeyError" in _tb, _tb
+print("auto-fix safety ok")

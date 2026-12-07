@@ -1,0 +1,53 @@
+name: Auto-fix
+
+# Started by the Problem Manager when a new code error appears (or to undo an auto-fix that caused new errors).
+# One AI request (TEST key) proposes a small fix; it is merged to main ONLY if the full test suite and an offline
+# test video pass. Safety rules and limits: scripts/auto_fix.py.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "fix = fix the newest open code error; revert = undo an auto-fix"
+        type: choice
+        options: [fix, revert]
+        default: fix
+      sha:
+        description: "revert only: the auto-fix commit"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-fix
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 50
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji
+        timeout-minutes: 10
+      - run: pip install -q requests numpy pillow
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Write, test and merge the fix (TEST key only)
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}   # never the main or backup key
+          GEMINI_KEY_NAME: test
+          MODE: ${{ inputs.mode }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          if [ "$MODE" = "revert" ]; then python scripts/auto_fix.py revert "$SHA"; else python scripts/auto_fix.py fix; fi

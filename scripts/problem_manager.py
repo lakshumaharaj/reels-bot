@@ -102,6 +102,38 @@ def classify(text: str) -> list[tuple[str, str, str]]:
     return found
 
 
+def _traceback(log: str, detail: str) -> str:
+    """The traceback that ends in this error (for the auto-fix), or ''."""
+    clean = re.sub(r"^.*?\d{4}-\d\d-\d\dT[\d:.]+Z ", "", log, flags=re.M)  # drop GitHub's log prefixes
+    at = clean.find(detail[:60])
+    start = clean.rfind("Traceback (most recent call last)", 0, at if at >= 0 else len(clean))
+    return clean[start:at + 400][-4000:] if start >= 0 and at >= 0 else ""
+
+
+def _find_traceback(detail: str) -> str:
+    """Search the last day's video runs (they catch errors, so they 'succeed') for this error's traceback."""
+    try:
+        for run in _gh("actions/workflows/reels.yml/runs", branch="main", per_page=15).get("workflow_runs", []):
+            log = subprocess.run(["gh", "run", "view", str(run["id"]), "-R", REPO, "--log"], capture_output=True,
+                                 text=True, timeout=120).stdout
+            if detail[:60] in log:
+                tb = _traceback(log, detail)
+                if tb:
+                    return tb
+    except Exception as e:  # noqa: BLE001
+        print(f"[problems] couldn't search the logs: {str(e)[:100]}")
+    return ""
+
+
+def _dispatch_fix(inputs: dict) -> int:
+    if DRY:
+        print(f"[problems] (dry run) would start the auto-fix: {inputs}")
+        return 0
+    r = requests.post(f"{API}/actions/workflows/auto-fix.yml/dispatches", headers=H, timeout=30,
+                      json={"ref": "main", "inputs": inputs})
+    return r.status_code
+
+
 def _diagnose(kind: str, detail: str, context: str) -> str:
     """One AI request (TEST key) that explains a NEW problem and the likely fix, for the owner / Claude."""
     try:
@@ -179,7 +211,9 @@ def main() -> int:
         spares = -1
     health = _load(HEALTH, {})
     last_spare = _t(health.get("spare_requested", ""))
-    if spares == 0 and not active and (not last_spare or NOW - last_spare > timedelta(hours=5)):
+    from reelbot import budget as _b
+    if spares == 0 and not active and (not last_spare or NOW - last_spare > timedelta(hours=5)) \
+            and _b.can_start_reel("test", keep=_b.REEL_COST):   # the spare run needs a reel's worth + its reserve
         code = _dispatch({"upload": True, "mode": "reserve"})
         actions.append(f"no spare reel in stock: started a spare-reel run on the test key (HTTP {code})")
         health["spare_requested"] = NOW.strftime("%Y%m%d-%H%M%S")
@@ -213,6 +247,8 @@ def main() -> int:
                 inc["diagnosis"] = _diagnose(p["kind"], p["detail"], p["context"])
             incidents.append(inc)
             known[key] = inc
+        if p["kind"] == "code_bug" and "Traceback" not in inc.get("context", ""):
+            inc["context"] = _traceback(p["context"], p["detail"]) or _find_traceback(p["detail"]) or p["context"][-3000:]
         inc["last"], inc["count"] = NOW.strftime("%Y%m%d-%H%M%S"), max(int(inc.get("count", 0)), p["count"])
         inc["status"] = p.get("status") or ("owner" if p["kind"] == "owner" else
                                             "info" if p["kind"] in ("busy", "quota") else "open")
@@ -221,6 +257,23 @@ def main() -> int:
         if inc.get("status") in ("open", "owner", "info") and last and NOW - last > timedelta(hours=48):
             inc["status"] = "resolved"
     _save(INCIDENTS, incidents[-100:])
+
+    # 6b. auto-fix: a new code error with a traceback -> the auto-fix workflow writes, tests and merges a fix;
+    #     an auto-fix followed by NEW code errors within 24 h is reverted
+    fixes = _load(config.DATA_DIR / "autofix.json", [])
+    for f in fixes:
+        applied = _t(f.get("date", ""))
+        if f.get("ok") and f.get("commit") and not f.get("reverted") and applied and NOW - applied < timedelta(hours=24):
+            later = [i for i in incidents if i.get("kind") == "code_bug" and (_t(i.get("first", "")) or applied) > applied]
+            if later:
+                code = _dispatch_fix({"mode": "revert", "sha": f["commit"]})
+                actions.append(f"new code errors after auto-fix {f['commit'][:7]}: reverting it (HTTP {code})")
+                break
+    else:
+        if any(i.get("kind") == "code_bug" and i.get("status") == "open" and not i.get("fix_tried")
+               and 'File "' in i.get("context", "") for i in incidents):
+            code = _dispatch_fix({"mode": "fix", "sha": ""})
+            actions.append(f"a new code error: started the auto-fix (writes, tests and merges a fix) (HTTP {code})")
 
     # 7. health report
     from reelbot import budget
