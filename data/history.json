@@ -535,5 +535,14 @@
     "problems": [
       "the AI check was unavailable (free quota used up)"
     ]
+  },
+  {
+    "date": "20261207-034915",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "this slot was already tried; the main key's requests are kept for today's later slots"
+    ]
   }
 ]
