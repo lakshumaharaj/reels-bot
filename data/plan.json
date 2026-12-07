@@ -33,7 +33,9 @@
       "hook_card": "ANT LIFT",
       "star": "Ant",
       "angle": "Ants can lift 50x their weight, so theoretically yes, but they would need a tiny ant-bridge to distribute weight.",
-      "title": "Could One Billion Ants Steal Your Car?"
+      "title": "Could One Billion Ants Steal Your Car?",
+      "used": "20261207-065337",
+      "dropped": "quality (Could One Billion Ants Steal Your Car?): {'hook': 9.0, 'interest': 8.0, 'humor': 6.0, 'clarity': 7.0} - The math error is the biggest issue; once fixed, the humor needs to be sharper to match"
     },
     {
       "topic": "Extreme sleep deprivation",
