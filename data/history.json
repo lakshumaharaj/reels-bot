@@ -574,5 +574,17 @@
     "star": "swimming_pool",
     "permalink": "https://www.instagram.com/reel/DgpOz_-sRJd/",
     "posted_at": "20261207-103830"
+  },
+  {
+    "date": "20261207-143940",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: Gemini failed after 9s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava",
+      "script writing failed: Gemini failed after 0s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer ava",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "script writing failed: Gemini failed after 7s: gemini-3-flash-preview: HTTP 503"
+    ]
   }
 ]
