@@ -187,11 +187,12 @@ def main() -> int:
     # 2. fixes for what we know how to fix
     retired = set(_load(RETIRED, []))
     for (kind, detail), p in seen_now.items():
-        if kind == "retired" and detail not in retired:
-            retired.add(detail)
-            _save(RETIRED, sorted(retired))
-            actions.append(f"retired model {detail}: never asked again")
-            p["status"] = "fixed"
+        if kind == "retired":
+            if detail not in retired:
+                retired.add(detail)
+                _save(RETIRED, sorted(retired))
+                actions.append(f"retired model {detail}: never asked again")
+            p["status"] = "fixed"   # already on the list: nothing left to do
         elif kind == "code_bug" and not active:
             # the saved half-made reel is cleared only if it was saved before the error (a newer one is fine)
             from reelbot import checkpoint
