@@ -469,3 +469,24 @@ _sg8.RETIRED = _P(_tf.mkdtemp()) / "r.json"
 _sg8._retire("old-model")
 assert "old-model" in _sg8._retired()
 print("retired models ok")
+
+# ---- Problem Manager + Marketing Manager (7 Dec 2026) ----
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, str(config.ROOT / "scripts"))
+import problem_manager as _pm  # noqa: E402
+_k = [k for k, _, _ in _pm.classify("error: KeyError: 'scenes' | instagram token invalid: expired | HTTP 503")]
+assert _k == ["owner", "code_bug", "busy"], _k
+assert _pm.classify("This model models/gemini-2.5-flash is no longer available")[0][:2] == ("retired", "gemini-2.5-flash")
+from reelbot.agents import marketing as _mkt  # noqa: E402
+_mkt.FILE = _P(_tf.mkdtemp()) / "marketing.json"
+_now = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+_mkt.FILE.write_text(json.dumps({"date": _now, "brief_date": _now, "brief": {
+    "working": ["giant animals"], "ideas": [{"title": "What If Snails Were as Fast as Cars?", "hook": "Snails at 100 mph.",
+                                             "star": "snail", "why": "giant animal winners"}]}}))
+_txt, _ideas = _mkt.brief_for_planner()
+assert "giant animals" in _txt and len(_ideas) == 1
+config.DATA_DIR = _P(_tf.mkdtemp())
+_plan = {"ideas": [{"topic": "x", "hook": "h"}]}
+assert _idn._add_marketing_ideas(_plan, []) == 1 and _plan["ideas"][0]["source"] == "marketing"
+assert _idn._add_marketing_ideas({"ideas": []}, []) == 0  # the same idea is given to the planner only once
+print("managers ok")

@@ -1,0 +1,63 @@
+name: Problem manager
+
+# Agent 8: every hour, finds the bot's problems and fixes the known ones on its own (see scripts/problem_manager.py);
+# writes data/health.json and data/incidents.json. Never posts, never uses the main key.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # health / incident log, retired models
+  actions: write    # start a spare or a missed slot's run, cancel a stuck run
+
+concurrency:
+  group: reels-problems
+  cancel-in-progress: false
+
+jobs:
+  manage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q requests numpy
+      - name: Find and fix problems
+        env:
+          PYTHONUNBUFFERED: "1"
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: test
+          DRY_RUN: ${{ github.ref_name != 'main' && '1' || '' }}   # on test branches: look and report only
+        run: git fetch -q origin main && python scripts/problem_manager.py
+
+      - name: Save history
+        if: always()
+        run: |
+          git config user.name "reel-bot"
+          git config user.email "reel-bot@users.noreply.github.com"
+          # merge this run's data on top of the LATEST data on GitHub (never "keep mine" on a conflict: that once
+          # erased another run's posted-reel entry); retried if another run pushes at the same moment
+          BASE=$(git rev-parse HEAD)
+          for i in 1 2 3 4 5; do
+            if git fetch -q origin "$GITHUB_REF_NAME"; then
+              python -m reelbot.sync_data "$BASE" FETCH_HEAD
+              git reset -q FETCH_HEAD   # the branch moves to the latest commit; only data files are added below
+              git add -A -- 'data/*.json' 2>/dev/null || true
+              git add -A data/quota 2>/dev/null || true
+              git diff --cached --quiet && exit 0
+              git commit -qm "reel: $(date -u +%F' '%H:%M) [skip ci]"
+              git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+              BASE=$(git rev-parse HEAD^)
+            fi
+            sleep $((i * 10))
+          done
+          exit 1

@@ -81,6 +81,13 @@ def plan_batch(previous_titles: list[str], performance: str = "") -> list[dict]:
                                  formats="; ".join(f"{k} = {v}" for k, v in config.FORMATS.items()))
     if performance:
         prompt += "\n\nWHAT HAS WORKED ON THIS CHANNEL (real stats; lean into it):\n" + performance
+    try:
+        from .marketing import brief_for_planner
+        mk, _ = brief_for_planner()
+    except Exception:  # noqa: BLE001
+        mk = ""
+    if mk:
+        prompt += "\n\nTHE MARKETING MANAGER'S BRIEF (today's trends + our real numbers; follow it):\n" + mk
     res = _gemini(prompt, 1.0, tag="ideas", light=True)
     ideas, seen = [], list(previous_titles)
     for it in (res.get("ideas") or []) if isinstance(res, dict) else []:
@@ -104,6 +111,8 @@ def next_idea(previous_titles: list[str], performance: str = "", avoid_formats: 
     """The next unused idea from the current batch; plans a new batch when it runs out. The idea is only marked
     used once a reel is made from it (mark_used), so a skipped slot doesn't waste it."""
     plan = load_plan()
+    if _add_marketing_ideas(plan, previous_titles):
+        save_plan(plan)
     fresh = [i for i in plan.get("ideas", []) if not i.get("used")
              and not is_duplicate(str(i.get("title") or i.get("topic")), previous_titles)]
     if not fresh:
@@ -117,6 +126,37 @@ def next_idea(previous_titles: list[str], performance: str = "", avoid_formats: 
     if from_end:  # the reserve run takes ideas from the end of the batch, so it never races a slot for the same idea
         fresh = fresh[::-1]
     return next((i for i in fresh if i.get("format") not in avoid), fresh[0])
+
+
+def _add_marketing_ideas(plan: dict, previous_titles: list[str]) -> int:
+    """The Marketing Manager's ready ideas (built on today's trends and our winners) go to the FRONT of the plan,
+    once each, so the next slots make them. No AI request is spent on this."""
+    try:
+        from .marketing import brief_for_planner
+        _, mk_ideas = brief_for_planner()
+    except Exception:  # noqa: BLE001
+        return 0
+    taken_file = config.DATA_DIR / "marketing_taken.json"  # marketing ideas already given to the planner, ever
+    try:
+        taken = json.loads(taken_file.read_text())
+    except (FileNotFoundError, ValueError):
+        taken = []
+    have = [str(i.get("title") or i.get("topic")) for i in plan.get("ideas", [])] + taken
+    new = []
+    for m in mk_ideas[:4]:  # at most 4 a day: the planner's own variety still gets slots
+        title = str(m.get("title", "")).strip()
+        if not title or is_duplicate(title, have + previous_titles):
+            continue
+        new.append({"topic": m.get("topic") or title, "title": title, "theme": m.get("why", ""),
+                    "format": "classic", "hook": " ".join(str(m.get("hook") or title).split()[:12]),
+                    "hook_card": " ".join(title.replace("?", "").split()[-3:]).upper(), "star": m.get("star", ""),
+                    "angle": m.get("why", ""), "source": "marketing"})
+        have.append(title)
+    if new:
+        taken_file.write_text(json.dumps((taken + [n["title"] for n in new])[-200:], indent=1) + "\n")
+        plan["ideas"] = new + plan.get("ideas", [])
+        print(f"[ideas] added {len(new)} idea(s) from the marketing manager: {[n['title'] for n in new]}")
+    return len(new)
 
 
 def mark_used(idea: dict, title: str) -> None:

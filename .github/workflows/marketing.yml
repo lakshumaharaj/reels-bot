@@ -1,0 +1,62 @@
+name: Marketing manager
+
+# Agent 7: once a day, right after Google's daily reset (14:20 IST): our reels' real numbers + today's trends ->
+# one AI brief (TEST key) -> data/marketing.json, which the topic planner uses for the next reels.
+on:
+  schedule:
+    - cron: "50 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reels-marketing
+  cancel-in-progress: false
+
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q requests numpy
+      - name: Market research + brief (TEST key only)
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: test
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API: ${{ vars.IG_API || 'graph.facebook.com' }}
+        run: python -m reelbot.agents.marketing
+
+      - name: Save history
+        if: always()
+        run: |
+          git config user.name "reel-bot"
+          git config user.email "reel-bot@users.noreply.github.com"
+          # merge this run's data on top of the LATEST data on GitHub (never "keep mine" on a conflict: that once
+          # erased another run's posted-reel entry); retried if another run pushes at the same moment
+          BASE=$(git rev-parse HEAD)
+          for i in 1 2 3 4 5; do
+            if git fetch -q origin "$GITHUB_REF_NAME"; then
+              python -m reelbot.sync_data "$BASE" FETCH_HEAD
+              git reset -q FETCH_HEAD   # the branch moves to the latest commit; only data files are added below
+              git add -A -- 'data/*.json' 2>/dev/null || true
+              git add -A data/quota 2>/dev/null || true
+              git diff --cached --quiet && exit 0
+              git commit -qm "reel: $(date -u +%F' '%H:%M) [skip ci]"
+              git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+              BASE=$(git rev-parse HEAD^)
+            fi
+            sleep $((i * 10))
+          done
+          exit 1
