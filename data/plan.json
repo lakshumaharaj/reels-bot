@@ -130,7 +130,10 @@
       "hook_card": "SPACESUIT SNEEZE",
       "star": "Sneeze",
       "angle": "In zero-G, your snot won't fall; it sticks to your visor, blinding you until you can get back inside.",
-      "title": "What Actually Happens if You Sneeze in a Spacesuit?"
+      "title": "What Actually Happens if You Sneeze in a Spacesuit?",
+      "fails": 2,
+      "used": "20261208-094440",
+      "dropped": "visual: The line describes snot sticking to the glass, but there is no visual representation of snot or any substance on the visor (Rule 1)."
     }
   ]
 }
