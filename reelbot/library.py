@@ -26,7 +26,7 @@ from .draw import _sanitize
 DIR = config.DATA_DIR / "library"
 WANTED = DIR / "wanted.txt"
 OUT = DIR / "drawings.json"
-BATCH = 4
+BATCH = 3   # 3 drawings per request: with 4 the long answer sometimes came back as broken JSON
 MAX_TRIES = 3
 PASS = 8
 KEEP_REELS = 1          # requests kept on the test key for 1 reel (spare / slot backup), never spent on drawing
@@ -132,7 +132,7 @@ def pending(lib: dict) -> list[dict]:
     have = _shared()
     return [w for w in wanted() if w["name"] not in have
             and not (lib.get(w["name"], {}).get("score", 0) >= PASS and moves(lib[w["name"]]["svg"]))
-            and lib.get(w["name"], {}).get("tries", 0) < MAX_TRIES]
+            and (lib.get(w["name"], {}).get("tries", 0) < MAX_TRIES or lib.get(w["name"], {}).get("unchecked"))]
 
 
 def _sheet(items: list[tuple[str, str]], png: Path) -> None:
@@ -159,28 +159,34 @@ def run(minutes: float = RUN_MINUTES) -> int:
         if budget.left("test") < keep + BATCH_COST:
             print(f"[library] test key: {budget.left('test')} requests left; {keep} are kept for spares and backups")
             break
-        batch = todo[:BATCH]
+        unchecked = [w for w in todo if (lib.get(w["name"]) or {}).get("unchecked") and lib[w["name"]].get("svg")]
+        if unchecked:   # drawn earlier but Google was too busy to score them: score them now (1 request, no redraw)
+            drawn = [(w, lib[w["name"]]["svg"], int(lib[w["name"]].get("tries", 1)), {}) for w in unchecked[:BATCH]]
+            batch = []
+        else:
+            batch = todo[:BATCH]
         lines = []
         for w in batch:
             note = (lib.get(w["name"]) or {}).get("note")
             lines.append(f"- {w['name']}: {w['desc']}" + (f"  FIX THE LAST ATTEMPT'S PROBLEM: {note}" if note else ""))
-        try:
-            res = call_gemini([{"text": PROMPT.format(objects="\n".join(lines))}], 0.4, tag="library")
-        except ScriptError as e:
-            print(f"[library] drawing failed ({e}); stopping for now")
-            break
-        drawn = []
-        for w in batch:
-            old = lib.get(w["name"]) or {}
-            svg = _sanitize(_styles(res.get(w["name"], "") if isinstance(res, dict) else ""), prefix=w["name"])
-            tries = int(old.get("tries", 0)) + 1
-            if not svg:
-                lib[w["name"]] = {**old, "cat": w["cat"], "desc": w["desc"], "tries": tries,
-                                  "note": old.get("note") or "the drawing was missing or broken"}
-                lib[w["name"]].setdefault("score", 0)
-                lib[w["name"]].setdefault("svg", "")
-                continue
-            drawn.append((w, svg, tries, old))
+        if batch:
+            try:
+                res = call_gemini([{"text": PROMPT.format(objects="\n".join(lines))}], 0.4, tag="library")
+            except ScriptError as e:
+                print(f"[library] drawing failed ({e}); stopping for now")
+                break
+            drawn = []
+            for w in batch:
+                old = lib.get(w["name"]) or {}
+                svg = _sanitize(_styles(res.get(w["name"], "") if isinstance(res, dict) else ""), prefix=w["name"])
+                tries = int(old.get("tries", 0)) + 1
+                if not svg:
+                    lib[w["name"]] = {**old, "cat": w["cat"], "desc": w["desc"], "tries": tries,
+                                      "note": old.get("note") or "the drawing was missing or broken"}
+                    lib[w["name"]].setdefault("score", 0)
+                    lib[w["name"]].setdefault("svg", "")
+                    continue
+                drawn.append((w, svg, tries, old))
         if drawn:
             with tempfile.TemporaryDirectory() as t:
                 png = Path(t) / "sheet.png"
@@ -192,7 +198,10 @@ def run(minutes: float = RUN_MINUTES) -> int:
                     scores = {str(s.get("name")): s for s in (res.get("scores") or res.get("items") or [])
                               if isinstance(s, dict)}
                 except (ScriptError, subprocess.SubprocessError, OSError) as e:
-                    print(f"[library] picture check failed ({e}); stopping for now")
+                    print(f"[library] picture check failed ({e}); the drawings are kept and checked next time")
+                    for w, svg, tries, old in drawn:   # keep the drawing: next run only scores it (no redraw)
+                        lib[w["name"]] = {**old, "svg": svg, "cat": w["cat"], "desc": w["desc"], "tries": tries,
+                                          "score": old.get("score", 0), "unchecked": True}
                     save(lib)
                     break
             for w, svg, tries, old in drawn:
@@ -204,7 +213,7 @@ def run(minutes: float = RUN_MINUTES) -> int:
                 note = str(s.get("note") or "")[:200]
                 if not moves(svg):
                     score, note = min(score, 7), (note + "; nothing moves: put a natural moving part in class=move/spin").strip("; ")
-                if score >= float(old.get("score", 0)):  # keep the better of the old and the new drawing
+                if score >= float(old.get("score", 0)) or (lib.get(w["name"]) or {}).get("unchecked"):  # the better one
                     lib[w["name"]] = {"svg": svg, "cat": w["cat"], "desc": w["desc"], "score": score, "tries": tries,
                                       "note": "" if score >= PASS else note}
                 else:
