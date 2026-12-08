@@ -60,7 +60,9 @@
       "star": "Glowing Phone",
       "angle": "To hold that much energy, your phone would basically become a radioactive brick that melts your hands.",
       "title": "What If Your Phone Battery Lasted Forever?",
-      "fails": 1
+      "fails": 2,
+      "used": "20261208-091649",
+      "dropped": "visual: The visual fails to show the literal subject of the narration (melting fingers into soup) as required by Rule 1 and Rule 7; it only shows a face."
     },
     {
       "topic": "The floor is lava",
@@ -70,7 +72,9 @@
       "hook_card": "REAL LAVA FLOOR",
       "star": "Lava Floor",
       "angle": "The air would hit 1,000 degrees, cooking your lungs before you even stepped off the couch.",
-      "title": "What If the Floor Was Actually Lava?"
+      "title": "What If the Floor Was Actually Lava?",
+      "used": "20261208-091853",
+      "dropped": "quality (What If the Floor Was Actually Lava?): {'hook': 8.0, 'interest': 8.0, 'humor': 6.0, 'clarity': 9.0} - The 'toast' pun in scene 6 is a literal figure of speech which violates channel rules; it"
     },
     {
       "topic": "T-Rex on the Moon",

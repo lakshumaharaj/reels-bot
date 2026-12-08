@@ -650,5 +650,21 @@
       "script writing failed: Gemini failed after 4s: gemini-3-flash-preview: HTTP 503 (Google busy)",
       "visual: The frame does not show the literal subject (scrolling on a phone) and SYNAPTIC is just standing neutrally without acting out the scene, breaking rule 1 and rule 12."
     ]
+  },
+  {
+    "date": "20261208-091043",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The visual fails to show the literal subject of the narration (melting fingers into soup) as required by Rule 1 and Rule 7; it only shows a face.",
+      "visual: Rendering glitch on the character's head; the blue shape has a sharp, garbled artifact protruding to the right.",
+      "visual: The text 'BOOM!' is overlapping the explosion graphic (the subject), which violates Rule 14.",
+      "quality (What If the Floor Was Actually Lava?): {'hook': 8.0, 'interest': 8.0, 'humor': 6.0, 'clarity': 9.0} - The 'toast' pun in scene 6 is a literal figure of speech which violates channel rules; it needs a more character-driven visual.",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "script writing failed: Gemini failed after 600s: gemini-3.7-flash: ReadTimeout after 300s (Google busy)",
+      "script writing failed: Gemini failed after 15s: gemini-3.7-flash: HTTP 503 (Google busy)",
+      "script writing failed: Gemini failed after 12s: gemini-3.7-flash: HTTP 503 (Google busy)"
+    ]
   }
 ]

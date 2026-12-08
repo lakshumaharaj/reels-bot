@@ -1,55 +1,55 @@
 {
- "spare_requested": "20261207-190131",
- "updated": "20261208-094942",
- "last_24h": {
-  "planned": 3,
-  "posted": 0,
-  "titles": [],
-  "skipped": [
-   {
-    "date": "20261207-143940",
-    "why": "script writing failed: Gemini failed after 9s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is "
-   },
-   {
-    "date": "20261207-155135",
-    "why": "script writing failed: Gemini failed after 9s: gemini-3-flash-preview: HTTP 503"
-   },
-   {
-    "date": "20261208-012349",
-    "why": "visual: The visual fails to show the literal actions described in the narration (kicking, cracking gel); Synaptic is just floating instead of acting out the lin"
-   },
-   {
-    "date": "20261208-023412",
-    "why": "script writing failed: Gemini failed after 0s: Google stayed busy"
-   },
-   {
-    "date": "20261208-041708",
-    "why": "script writing failed: Gemini failed after 1s: gemini-3.7-flash: HTTP 503 (Google busy)"
-   },
-   {
-    "date": "20261208-080222",
-    "why": "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge."
-   }
+  "spare_requested": "20261207-190131",
+  "updated": "20261208-094942",
+  "last_24h": {
+    "planned": 3,
+    "posted": 0,
+    "titles": [],
+    "skipped": [
+      {
+        "date": "20261207-143940",
+        "why": "script writing failed: Gemini failed after 9s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is "
+      },
+      {
+        "date": "20261207-155135",
+        "why": "script writing failed: Gemini failed after 9s: gemini-3-flash-preview: HTTP 503"
+      },
+      {
+        "date": "20261208-012349",
+        "why": "visual: The visual fails to show the literal actions described in the narration (kicking, cracking gel); Synaptic is just floating instead of acting out the lin"
+      },
+      {
+        "date": "20261208-023412",
+        "why": "script writing failed: Gemini failed after 0s: Google stayed busy"
+      },
+      {
+        "date": "20261208-041708",
+        "why": "script writing failed: Gemini failed after 1s: gemini-3.7-flash: HTTP 503 (Google busy)"
+      },
+      {
+        "date": "20261208-080222",
+        "why": "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge."
+      }
+    ]
+  },
+  "spares": 0,
+  "keys": {
+    "main": {
+      "used": 17,
+      "left": 43
+    },
+    "backup": {
+      "used": 23,
+      "left": 61
+    },
+    "test": {
+      "used": 33,
+      "left": 57
+    }
+  },
+  "needs_owner": [],
+  "open_problems": [],
+  "actions": [
+    "07 Dec 19:01 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)"
   ]
- },
- "spares": 0,
- "keys": {
-  "main": {
-   "used": 17,
-   "left": 43
-  },
-  "backup": {
-   "used": 23,
-   "left": 61
-  },
-  "test": {
-   "used": 33,
-   "left": 57
-  }
- },
- "needs_owner": [],
- "open_problems": [],
- "actions": [
-  "07 Dec 19:01 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)"
- ]
 }
