@@ -1,0 +1,133 @@
+name: 3D video (Blender)
+
+# Test branches only. Pushing demo3d/request.json starts it: {"idea": {...}}.
+# 1) plan: Gemini (TEST key) writes + audits the script, picks a 3D shot per line; voice + music are recorded
+# 2) render: every shot is cut into chunks rendered in parallel in Blender (Cycles, CPU)
+# 3) compose: shots + audio + captions + number cards -> mp4, copied to the 'demos' branch. Never posted.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["demo3d/request.json"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blender3d-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      chunks: ${{ steps.p.outputs.chunks }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji espeak-ng
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/huggingface
+            ~/.cache/piper-voices
+          key: models-v2-${{ hashFiles('package.json') }}
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Script, 3D shot plan, voice (TEST key only)
+        id: p
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: test
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          VOICE_ENGINE: ${{ vars.VOICE_ENGINE || 'gemini' }}
+          GEMINI_VOICE: ${{ vars.GEMINI_VOICE || 'Charon' }}
+          KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_fenrir' }}
+        run: |
+          python scripts/blender/plan3d.py out3d "$(python -c "import json;print(json.dumps(json.load(open('demo3d/request.json'))['idea']))")" | tee plan.log
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          plan = json.load(open("out3d/plan.json"))
+          chunks = []
+          for i, s in enumerate(plan["shots"]):
+              for a in range(0, s["frames"], 24):          # 24 frames (1 s) per parallel job
+                  chunks.append({"shot": i, "start": a, "end": min(s["frames"], a + 24)})
+          print("chunks=" + json.dumps(chunks))
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan3d
+          path: out3d/
+          retention-days: 3
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 40
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q bpy==5.3.1 numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan3d
+          path: out3d
+      - name: Render shot ${{ matrix.chunk.shot }} frames ${{ matrix.chunk.start }}-${{ matrix.chunk.end }}
+        run: |
+          python scripts/blender/shots3d.py out3d/plan.json ${{ matrix.chunk.shot }} shots/s${{ matrix.chunk.shot }} \
+            --start ${{ matrix.chunk.start }} --end ${{ matrix.chunk.end }} --samples 32
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk.shot }}-${{ matrix.chunk.start }}
+          path: shots/
+          retention-days: 3
+
+  compose:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan3d
+          path: out3d
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: shots
+          merge-multiple: true
+      - run: python scripts/blender/compose3d.py out3d shots video3d.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video3d
+          path: video3d.mp4
+          retention-days: 7
+      - name: Copy to the 'demos' branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/demo && cp video3d.mp4 out3d/plan.json out3d/script.json /tmp/demo/
+          cd /tmp/demo && git init -q -b demos && git add -A
+          git -c user.name=reel-bot -c user.email=reel-bot@users.noreply.github.com commit -qm "3D demo $GITHUB_RUN_ID"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" demos
