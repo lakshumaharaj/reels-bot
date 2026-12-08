@@ -624,5 +624,19 @@
       "script writing failed: Gemini failed after 0s: Google stayed busy",
       "script writing failed: Gemini failed after 0s: Google stayed busy"
     ]
+  },
+  {
+    "date": "20261208-041708",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "script writing failed: Gemini failed after 1s: gemini-3.7-flash: HTTP 503 (Google busy)",
+      "script writing failed: Gemini failed after 1s: gemini-3-flash-preview: HTTP 503 (Google busy)",
+      "script writing failed: Gemini failed after 1s: gemini-3-flash-preview: HTTP 503 (Google busy)",
+      "script writing failed: Gemini failed after 77s: gemini-3-flash-preview: HTTP 503 (Google busy)",
+      "script writing failed: Gemini failed after 0s: Google stayed busy",
+      "script writing failed: Gemini failed after 0s: Google stayed busy"
+    ]
   }
 ]
