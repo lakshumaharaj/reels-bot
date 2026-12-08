@@ -254,6 +254,13 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
     previous = [h["title"] for h in history] + ([] if offline else _sister_titles())
     style = _pick_style(history, offline)
     reserve_run = os.environ.get("RESERVE_FILL") == "true"
+    demo_cfg = json.loads(os.environ.get("DEMO") or "{}")   # test runs only (never set on main)
+    demo_script = demo_cfg.get("script_file")
+    if demo_script:   # a hand-written demo script: no AI writing or AI checks, so it works even without quota
+        config.QA_ENABLED = False
+        offline_budget = True
+    else:
+        offline_budget = False
     max_attempts = 1 if offline else (2 if reserve_run else config.MAX_ATTEMPTS)  # a spare run tries at most 2 ideas
     # checkpoints (slot runs): a reel is saved after each stage; Google busy -> wait 25 min, continue the SAME reel
     from . import checkpoint
@@ -304,7 +311,7 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
         if attempt > 1 and left() < 40:
             feedback.append("ran out of time for another attempt")
             break
-        if not offline:
+        if not offline and not offline_budget:
             from . import budget
             from .script_gen import _models
             if budget.key_used_up(_models()[:6]):  # Google said so earlier today: send nothing more on this key
@@ -356,6 +363,8 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             ck_state = {k: v for k, v in resume.items() if not k.startswith("_")}
         elif offline:
             script = normalize_script(json.loads(json.dumps(SAMPLE_SCRIPT)))
+        elif demo_script:
+            script = normalize_script(json.loads((config.ROOT / demo_script).read_text()))
         else:
             try:
                 demo = json.loads(os.environ.get("DEMO") or "{}")   # test runs only: a fixed idea / 3D background
