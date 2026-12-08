@@ -689,5 +689,15 @@
     "problems": [
       "the AI check was unavailable (free quota used up)"
     ]
+  },
+  {
+    "date": "20261208-191028",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "quality (What If You Fell Into Saturn?): {'hook': 7.0, 'interest': 8.0, 'humor': 5.0, 'clarity': 8.0} - The science explanation is solid, but the tone lacks witty sarcastic beats to make it land on Reels.",
+      "the AI check was unavailable (free quota used up)"
+    ]
   }
 ]
