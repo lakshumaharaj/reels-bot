@@ -413,6 +413,15 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                     traceback.print_exc()
                     print(f"[main] preview check hit an error ({type(e).__name__}: {e}); the final visual check still runs")
                     problems = []
+            ai_left = {p.get("scene") for p in problems if p.get("by") != "code"}
+            if problems and not any(p.get("by") == "code" for p in problems) and \
+                    len(ai_left) <= max(3, len(script["scenes"]) // 3):
+                # a few frames the preview AI still doubts: the finished video's own check (with up to 2 rounds of
+                # scene fixes) decides, instead of throwing away a written, audited script (8 Dec 2026: three
+                # reels were thrown away like this and the day's AI limit ran out before a reel was finished)
+                print(f"[main] preview: {len(ai_left)} frame(s) still doubtful; the final check decides")
+                feedback += [f"preview (kept): {p['issue']}" for p in problems][:3]
+                problems = []
             if problems:
                 feedback += [f"visual: {p['issue']}" for p in problems][:6]
                 print("[main] preview still has problems after repairs; starting a fresh video")
@@ -453,7 +462,7 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                 print("[main] the Gemini voice is unavailable right now; not making this reel with a different voice")
                 feedback.append("Gemini voice unavailable")
                 break
-            for rnd in range(2):
+            for rnd in range(3):   # 1 render + up to 2 rounds of scene fixes on the finished video
                 name = f"reel-{stamp}-{attempt}{'abc'[rnd]}"
                 final, spec = assembly.build(script, words, durations, audio, work, name)
                 if not config.QA_ENABLED:
@@ -501,7 +510,7 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                         continue
                     feedback += [f"technical: {p}" for p in report["technical"]]
                     break
-                if rnd == 0 and left() > 25:
+                if rnd < 2 and left() > 25:
                     try:
                         from .autofix import fix_scenes
                         if fix_scenes(script, report["visual"]):

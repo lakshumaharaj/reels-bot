@@ -432,6 +432,8 @@ assert config.SLOTS_UTC == ["02:37", "08:37", "14:37"], config.SLOTS_UTC
 # an idea whose pictures fail twice is dropped (4-7 Dec: one idea failed ~10 slots in a row)
 from reelbot.agents import ideation as _idn  # noqa: E402
 _idn.PLAN_FILE = _P(_tf.mkdtemp()) / "plan.json"
+import reelbot.agents.marketing as _mk0  # noqa: E402
+_mk0.FILE = _P(_tf.mkdtemp()) / "none.json"   # no marketing brief in this test
 _idn.save_plan({"ideas": [{"topic": "ants", "hook": "h"}, {"topic": "jelly", "hook": "h"}]})
 _idn.failed({"topic": "ants"}, "visual: no ant")
 assert _idn.next_idea([])["topic"] == "ants"

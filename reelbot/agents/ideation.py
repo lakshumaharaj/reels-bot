@@ -59,8 +59,36 @@ def _similar(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio()
 
 
+_STOP = set("""a an the of to in on at for by with from and or but is are was were be been it its this that these those
+what if how why who when where which would could can you your we our they their he his she her i my me do does did
+ever every all any no not never just really actually happen happens happened day days year years world earth
+there here than then into out up down over under about after before one two first last new old most more
+has have had inside outside made make makes making get gets got""".split())
+
+
+def _keywords(text: str) -> set[str]:
+    out = set()
+    for w in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(text).lower()):
+        if w in _STOP or len(w) < 3 and not w.isdigit():
+            continue
+        out.add(w[:-1] if len(w) > 4 and w.endswith("s") else w)
+    return out
+
+
+def same_topic(a: str, b: str) -> bool:
+    """Same subject, even reworded: "Driver Licenses Disappeared" ~ "Driver Licenses Vanished Tomorrow",
+    "12-Cent Spite Buy That Built an Empire" ~ "How a 12-Cent Insult Built a Trillion-Dollar Empire"."""
+    if not a or not b:
+        return False
+    if _similar(a, b) >= 0.72:
+        return True
+    wa, wb = _keywords(a), _keywords(b)
+    shared = wa & wb
+    return len(shared) >= 2 and len(shared) / max(1, min(len(wa), len(wb))) >= 0.5
+
+
 def is_duplicate(title: str, previous: list[str], limit: float = 0.72) -> bool:
-    return any(_similar(title, p) >= limit for p in previous if p)
+    return any(same_topic(title, p) for p in previous if p)
 
 
 def load_plan() -> dict:
