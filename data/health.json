@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261207-190131",
- "updated": "20261208-003439",
+ "updated": "20261208-015941",
  "last_24h": {
   "planned": 3,
   "posted": 1,
@@ -27,18 +27,22 @@
    {
     "date": "20261207-155135",
     "why": "script writing failed: Gemini failed after 9s: gemini-3-flash-preview: HTTP 503"
+   },
+   {
+    "date": "20261208-012349",
+    "why": "visual: The visual fails to show the literal actions described in the narration (kicking, cracking gel); Synaptic is just floating instead of acting out the lin"
    }
   ]
  },
  "spares": 0,
  "keys": {
   "main": {
-   "used": 38,
-   "left": 22
+   "used": 57,
+   "left": 3
   },
   "backup": {
-   "used": 21,
-   "left": 63
+   "used": 47,
+   "left": 37
   },
   "test": {
    "used": 74,
