@@ -1,56 +1,60 @@
 {
-  "spare_requested": "20261208-113814",
-  "updated": "20261208-144505",
-  "last_24h": {
-    "planned": 3,
-    "posted": 0,
-    "titles": [],
-    "skipped": [
-      {
-        "date": "20261207-155135",
-        "why": "script writing failed: Gemini failed after 9s: gemini-3-flash-preview: HTTP 503"
-      },
-      {
-        "date": "20261208-012349",
-        "why": "visual: The visual fails to show the literal actions described in the narration (kicking, cracking gel); Synaptic is just floating instead of acting out the lin"
-      },
-      {
-        "date": "20261208-023412",
-        "why": "script writing failed: Gemini failed after 0s: Google stayed busy"
-      },
-      {
-        "date": "20261208-041708",
-        "why": "script writing failed: Gemini failed after 1s: gemini-3.7-flash: HTTP 503 (Google busy)"
-      },
-      {
-        "date": "20261208-080222",
-        "why": "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge."
-      },
-      {
-        "date": "20261208-091043",
-        "why": "visual: The visual fails to show the literal subject of the narration (melting fingers into soup) as required by Rule 1 and Rule 7; it only shows a face."
-      }
-    ]
-  },
-  "spares": 0,
-  "keys": {
-    "main": {
-      "used": 17,
-      "left": 43
-    },
-    "backup": {
-      "used": 52,
-      "left": 32
-    },
-    "test": {
-      "used": 66,
-      "left": 24
-    }
-  },
-  "needs_owner": [],
-  "open_problems": [],
-  "actions": [
-    "07 Dec 19:01 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)",
-    "08 Dec 11:38 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)"
+ "spare_requested": "20261208-113814",
+ "updated": "20261208-164250",
+ "last_24h": {
+  "planned": 3,
+  "posted": 0,
+  "titles": [],
+  "skipped": [
+   {
+    "date": "20261208-012349",
+    "why": "visual: The visual fails to show the literal actions described in the narration (kicking, cracking gel); Synaptic is just floating instead of acting out the lin"
+   },
+   {
+    "date": "20261208-023412",
+    "why": "script writing failed: Gemini failed after 0s: Google stayed busy"
+   },
+   {
+    "date": "20261208-041708",
+    "why": "script writing failed: Gemini failed after 1s: gemini-3.7-flash: HTTP 503 (Google busy)"
+   },
+   {
+    "date": "20261208-080222",
+    "why": "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge."
+   },
+   {
+    "date": "20261208-091043",
+    "why": "visual: The visual fails to show the literal subject of the narration (melting fingers into soup) as required by Rule 1 and Rule 7; it only shows a face."
+   },
+   {
+    "date": "20261208-135512",
+    "why": "script writing failed: Gemini failed after 9s: gemini-3-flash-preview: HTTP 503 (Google busy)"
+   },
+   {
+    "date": "20261208-152317",
+    "why": "the AI check was unavailable (free quota used up)"
+   }
   ]
+ },
+ "spares": 0,
+ "keys": {
+  "main": {
+   "used": 47,
+   "left": 13
+  },
+  "backup": {
+   "used": 67,
+   "left": 17
+  },
+  "test": {
+   "used": 66,
+   "left": 24
+  }
+ },
+ "needs_owner": [],
+ "open_problems": [],
+ "actions": [
+  "07 Dec 19:01 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)",
+  "08 Dec 11:38 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)"
+ ]
 }
