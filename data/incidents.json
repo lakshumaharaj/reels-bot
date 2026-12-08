@@ -1,20 +1,20 @@
 [
- {
-  "kind": "busy",
-  "detail": "Google stayed busy",
-  "meaning": "Google's servers were overloaded",
-  "first": "20261207-190131",
-  "count": 1,
-  "status": "info",
-  "last": "20261208-033957"
- },
- {
-  "kind": "busy",
-  "detail": "HTTP 503",
-  "meaning": "Google's servers were overloaded",
-  "first": "20261207-190131",
-  "count": 1,
-  "status": "info",
-  "last": "20261208-033957"
- }
+  {
+    "kind": "busy",
+    "detail": "Google stayed busy",
+    "meaning": "Google's servers were overloaded",
+    "first": "20261207-190131",
+    "count": 1,
+    "status": "info",
+    "last": "20261208-033957"
+  },
+  {
+    "kind": "busy",
+    "detail": "HTTP 503",
+    "meaning": "Google's servers were overloaded",
+    "first": "20261207-190131",
+    "count": 1,
+    "status": "info",
+    "last": "20261208-033957"
+  }
 ]
