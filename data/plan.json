@@ -21,7 +21,10 @@
       "hook_card": "JELLO FALL SURVIVAL",
       "star": "Jello Pit",
       "angle": "The impact wouldn't kill you, but you'd suffocate instantly in the fruit-flavored abyss.",
-      "title": "Could You Survive a 10-Story Fall Into Jell-O?"
+      "title": "Could You Survive a 10-Story Fall Into Jell-O?",
+      "fails": 2,
+      "used": "20261208-012953",
+      "dropped": "visual: The frame fails to show the literal subject (giant sticky bear) or the action (wrestling) mentioned in the line; it is just the character on a generic background."
     },
     {
       "topic": "Caveman with an iPhone",
@@ -31,7 +34,8 @@
       "hook_card": "CAVEMAN VS IPHONE",
       "star": "Caveman",
       "angle": "Neanderthal brains were larger than ours, so they would likely master a UI faster than your grandma.",
-      "title": "Could a Neanderthal Master an iPhone?"
+      "title": "Could a Neanderthal Master an iPhone?",
+      "fails": 1
     },
     {
       "topic": "Fruit Sun Ranking",

@@ -599,5 +599,16 @@
       "script writing failed: Gemini failed after 0s: Google stayed busy",
       "script writing failed: Gemini failed after 12s: gemini-3-flash-preview: HTTP 503"
     ]
+  },
+  {
+    "date": "20261208-012349",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The visual fails to show the literal actions described in the narration (kicking, cracking gel); Synaptic is just floating instead of acting out the line, and the gel lacks the texture or cracks menti",
+      "visual: The frame fails to show the literal subject (giant sticky bear) or the action (wrestling) mentioned in the line; it is just the character on a generic background.",
+      "visual: The frame does not show stone tools or the action of crafting tools as described in the spoken line; it only shows the character standing on a dark background."
+    ]
   }
 ]
