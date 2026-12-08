@@ -26,7 +26,16 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
 - diamond_rain: falling while sparkling diamonds rain all around him [heat 0-1]
 - metal_sea: he splashes into a shining silver sea of liquid metal
 - core_glow: sinking towards a blinding white-orange core, glowing sparks everywhere
-- float_tub: Saturn floating in a giant bathtub of water while Synaptic sinks"""
+- float_tub: Saturn floating in a giant bathtub of water while Synaptic sinks
+- scene: ANY other line, on any topic. A 3D set + Synaptic acting + up to 3 REAL 3D objects doing what the line says.
+  params: {"set": "space|city|lab|ocean|desert|kitchen|studio|forest|sky|body",
+           "poses": [1-3 of stand, point, present, think, shrug, scared, cheer, facepalm, arms_up, wave],
+           "camera": "wide|close|low|top|orbit",
+           "objects": [{"name": "snake_case noun", "desc": "what it looks like, colours", "size": metres (its real
+                        size; giant things up to 6), "place": "left|right|center|behind|above",
+                        "action": "appear|grow|shrink|fall|float|approach|spin|none"}]}
+  Every concrete thing the line names gets an object (a line about a drum -> a 3D drum; a volcano -> a volcano;
+  a car on the ceiling -> a car placed "above"). Numbers and abstract words do not need objects."""
 
 DIRECTOR = """You are the director of a 3D animated explainer. For EVERY line below pick the 3D shot that literally
 shows what the line says, and set its parameters so the picture changes WITH the words (thin air -> density 0.1,
@@ -37,6 +46,9 @@ exact same shot and parameters.
 
 Lines:
 {lines}
+
+The Saturn-fall shots only fit lines about falling into a gas planet; everything else uses "scene".
+Use the same object name every time the same thing comes back, so it looks the same across lines.
 
 Return ONLY JSON: {{"shots": [{{"line": 0, "template": "...", "params": {{...}}}}]}} (one per line, in order)."""
 
@@ -53,6 +65,8 @@ def _fallback(line: str) -> dict:
         return {"template": "float_tub", "params": {}}
     if "ship" in t or "slip" in t:
         return {"template": "ship_slip", "params": {}}
+    if "saturn" not in t and "fall" not in t and "air" not in t:
+        return {"template": "scene", "params": {"set": "studio", "poses": ["stand", "present"], "camera": "wide"}}
     thick = any(w in t for w in ("thick", "dense", "pressure", "crush", "hot", "heat"))
     return {"template": "freefall", "params": {"density": 0.8 if thick else 0.2, "heat": 0.6 if thick else 0.1,
                                                "wind": 0.8 if "wind" in t else 0.3}}
@@ -61,13 +75,22 @@ def _fallback(line: str) -> dict:
 def main() -> int:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    idea = {"format": "classic", **json.loads(sys.argv[2])}
-    brief_extra = ["VISUALS: this video is fully 3D. Every line must be something one of these shots can SHOW:\n" + SHOTS]
+    req = json.loads(sys.argv[2])
+    if req.get("next_idea"):   # exactly what a daily slot would make: the bot's own next planned idea
+        hist = json.loads(config.HISTORY_FILE.read_text())
+        prev = [h["title"] for h in hist if h.get("title")]
+        idea = ideation.next_idea(prev)
+        print(f"[plan3d] the bot's next idea: {idea.get('title') or idea['topic']}")
+    else:
+        idea = {"format": "classic", **req}
+    brief_extra = ["VISUALS: this video is fully 3D animation. Every line must name concrete, visible things (objects, "
+                   "animals, places, actions) that a 3D scene can SHOW literally; avoid abstract lines nothing can show."]
     if idea.get("script_file"):   # pipeline test with a fixed script (no AI writing)
         from reelbot.spec import normalize_script
         script, problems = normalize_script(json.loads((config.ROOT / idea["script_file"]).read_text())), []
     else:
-        script = ideation.write(idea, [], brief_extra, [], config.FORMATS["classic"].format(best="our best video"), "")
+        fmt = idea.get("format") if idea.get("format") in config.FORMATS else "classic"
+        script = ideation.write(idea, [], brief_extra, [], config.FORMATS[fmt].format(best="our best video"), "")
         script, problems = audit.audit(script)
     print(f"[plan3d] script: {script['title']} ({len(script['scenes'])} lines); audit notes: {problems[:3]}")
     lines = [sc["narration"] for sc in script["scenes"]]
@@ -86,7 +109,7 @@ def main() -> int:
     for i, (sc, d) in enumerate(zip(script["scenes"], durations)):
         s = picked.get(i) or {}
         if s.get("template") not in ("ship_slip", "planet_view", "freefall", "diamond_rain", "metal_sea",
-                                     "core_glow", "float_tub"):
+                                     "core_glow", "float_tub", "scene"):
             s = _fallback(sc["narration"])
         frames = max(24, round((d + (0.6 if i == len(durations) - 1 else 0)) * FPS))
         card = sc.get("card") or {}

@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: blender3d-${{ github.ref_name }}
@@ -71,8 +72,43 @@ jobs:
           path: out3d/
           retention-days: 3
 
-  render:
+  models:
+    # every object the video names gets a real 3D model: from the 3D library, or designed + photo-checked now
     needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q bpy==5.3.1 numpy requests
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan3d
+          path: out3d
+      - name: 3D objects for this video (TEST key only)
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: test
+        run: python scripts/blender/library3d.py ensure out3d/plan.json
+      - name: Keep the new 3D objects in the library
+        run: |
+          git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
+          git add data/library3d/models.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "3D library: new objects [skip ci]"
+          for i in 1 2 3 4; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 7; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan3d-final
+          path: out3d/
+          retention-days: 3
+
+  render:
+    needs: [plan, models]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -89,7 +125,7 @@ jobs:
       - run: pip install -q bpy==5.3.1 numpy
       - uses: actions/download-artifact@v4
         with:
-          name: plan3d
+          name: plan3d-final
           path: out3d
       - name: Render shot ${{ matrix.chunk.shot }} frames ${{ matrix.chunk.start }}-${{ matrix.chunk.end }}
         run: |
@@ -102,7 +138,7 @@ jobs:
           retention-days: 3
 
   compose:
-    needs: [plan, render]
+    needs: [plan, models, render]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -110,7 +146,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - uses: actions/download-artifact@v4
         with:
-          name: plan3d
+          name: plan3d-final
           path: out3d
       - uses: actions/download-artifact@v4
         with:

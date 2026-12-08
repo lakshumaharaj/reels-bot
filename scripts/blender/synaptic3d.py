@@ -145,7 +145,31 @@ POSES = {   # (shoulder x, shoulder y) per side in degrees, elbows, legs, knees,
     "shrug":  {"arm": (0, 30), "fore": (-90, 0), "leg": (0, 0), "shin": (0, 0), "head": (8, 0)},
     "swim":   {"arm": (-160, 30), "fore": (20, 0), "leg": (30, 5), "shin": (-40, 0), "head": (-15, 0)},
     "scared": {"arm": (-60, 40), "fore": (-110, 0), "leg": (-10, 5), "shin": (-30, 0), "head": (10, 0)},
+    "think":  {"arm": (-40, 15), "fore": (-120, 20), "leg": (0, 0), "shin": (0, 0), "head": (-8, 12)},
+    "cheer":  {"arm": (-10, 150), "fore": (-30, 0), "leg": (0, 6), "shin": (-10, 0), "head": (-12, 0)},
+    "wave":   {"arm": (0, 8), "fore": (0, 0), "leg": (0, 0), "shin": (0, 0), "head": (0, 6)},
+    "present": {"arm": (-50, 45), "fore": (-20, 0), "leg": (0, 4), "shin": (0, 0), "head": (-4, 0)},
+    "facepalm": {"arm": (-130, 10), "fore": (-100, 0), "leg": (0, 0), "shin": (0, 0), "head": (18, 0)},
 }
+
+
+def act(rig: dict, poses: list[str], frames: int, base_frame: int = 0, wobble: float = 0.0) -> None:
+    """Acts a sequence of poses over a shot (eased in and out) with breathing and a little head motion, so he
+    never freezes: poses=["stand", "point"] moves from standing to pointing across the shot."""
+    poses = poses or ["stand"]
+    step = max(1, frames // max(1, len(poses)))
+    for i, name in enumerate(poses):
+        f = base_frame + min(frames, i * step + (6 if i else 0))
+        pose(rig, name, frame=f, mirror_wobble=wobble)
+        pose(rig, name, frame=min(base_frame + frames, f + step - 4), mirror_wobble=-wobble * 0.6)
+    neck, hips = rig["neck"], rig["hips"]
+    z0 = hips.location.z
+    prefs = bpy.context.preferences.edit
+    old, prefs.keyframe_new_interpolation_type = prefs.keyframe_new_interpolation_type, "BEZIER"
+    for f in range(base_frame, base_frame + frames + 1, 12):   # breathing + small nods
+        hips.location.z = z0 + 0.012 * math.sin(f * 0.26)
+        hips.keyframe_insert("location", index=2, frame=f)
+    prefs.keyframe_new_interpolation_type = old
 
 
 def pose(rig: dict, name: str, frame: int | None = None, mirror_wobble: float = 0.0) -> None:
@@ -163,5 +187,8 @@ def pose(rig: dict, name: str, frame: int | None = None, mirror_wobble: float = 
     hx, hy = p["head"]
     rig["neck"].rotation_euler = (math.radians(hx), math.radians(hy), 0)
     if frame is not None:
+        prefs = bpy.context.preferences.edit
+        old, prefs.keyframe_new_interpolation_type = prefs.keyframe_new_interpolation_type, "BEZIER"   # eased poses
         for k in ("arm_l", "arm_r", "fore_l", "fore_r", "leg_l", "leg_r", "shin_l", "shin_r", "neck"):
             rig[k].keyframe_insert("rotation_euler", frame=frame)
+        prefs.keyframe_new_interpolation_type = old

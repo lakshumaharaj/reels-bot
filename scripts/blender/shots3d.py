@@ -12,6 +12,9 @@ Templates (params in brackets):
   core_glow      sinking towards a blinding white-orange core  [-]
   planet_view    Saturn from space, Synaptic a tiny speck falling towards it  [wind 0-1]
   float_tub      Saturn floating in a giant bathtub, Synaptic sinking  [-]
+  scene          ANY topic: a 3D set (space|city|lab|ocean|desert|kitchen|studio|forest|sky|body) + Synaptic acting a
+                 list of poses + up to 3 drawn objects as cut-outs [objects: [{name, size, place, action}], poses,
+                 camera wide|close|low|top|orbit, host true|false]
 Every shot keyframes its own motion; renders portrait frames f_NNNN.jpg (Cycles, CPU, denoised).
 """
 import json
@@ -23,6 +26,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import model3d as M  # noqa: E402
 import synaptic3d as S  # noqa: E402
 
 
@@ -338,14 +342,14 @@ def cloud_layers(count, color, opacity, frames, speed, seed=0, gap=4.0, size=40)
 def tumble(rig, frames, pose="flail", wobble=12, spin=25, z=0.0):
     """The falling host: centred, slowly turning, arms and legs flapping in the wind."""
     root = rig["root"]
-    for f in range(0, frames + 1, 6):
+    for f in range(0, frames + 1, 8):
         a = f / max(1, frames)
         root.location = (0.15 * math.sin(f * 0.21), 0.1 * math.cos(f * 0.17), z + 0.12 * math.sin(f * 0.3))
         root.rotation_euler = (math.radians(8 * math.sin(f * 0.15)), math.radians(spin * (a - 0.5)),
                                math.radians(10 * math.sin(f * 0.11)))
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_euler", frame=f)
-        S.pose(rig, pose, frame=f, mirror_wobble=wobble * math.sin(f * 0.9))
+        S.pose(rig, pose, frame=f, mirror_wobble=wobble * math.sin(f * 0.45))
 
 
 # ---------------------------------------------------------------- templates
@@ -403,6 +407,12 @@ def t_freefall(n, p):
     if float(p.get("clouds", 0.6)) > 0:
         cloud_puffs(int(8 + 14 * dens), (0.98, 0.85 - 0.3 * heat, 0.62 - 0.35 * heat), 0.55 + 0.35 * dens, n,
                     speed=0.28, seed=7)
+    # depth for thin air: far-off wisps drifting by and a glowing cloud deck far below (where he is heading)
+    cloud_puffs(10, (1.0, 0.9 - 0.3 * heat, 0.7 - 0.4 * heat), 0.35, n, speed=0.12, seed=17, spread=16)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=60, location=(0, 0, -68))
+    deck = bpy.context.active_object
+    deck.scale = (1.4, 1.4, 0.35)
+    deck.data.materials.append(puff_mat("deck", (1.0, 0.72 - 0.25 * heat, 0.4 - 0.25 * heat), 0.9))
     light("SUN", 3.5 - 2.0 * dens, (1.0, 0.85 - 0.3 * heat, 0.6 - 0.4 * heat), (40, -20, 30))
     light("AREA", 300 + 600 * heat, (1.0, 0.45, 0.15), (180, 0, 0), loc=(0, 0, -4), size=8)   # glow from below
     cam, tgt = camera((0.6, -4.4, 1.2), (0, 0, 0.8), lens=30)   # level with him: clouds pass above and below
@@ -561,7 +571,10 @@ def main():
     sc.view_settings.look = "AgX - Punchy"
     sc.render.use_motion_blur = opt.get("blur", "1") == "1"
     sc.render.motion_blur_shutter = 0.4
-    TEMPLATES[shot["template"]](n, shot.get("params") or {})
+    params = dict(shot.get("params") or {})
+    params["_cutouts"] = os.path.join(os.path.dirname(os.path.abspath(a[0])), "cutouts")
+    params["_models"] = plan.get("models") or {}
+    TEMPLATES[shot["template"]](n, params)
     os.makedirs(out, exist_ok=True)
     frames = [int(opt["only"])] if "only" in opt else range(int(opt.get("start", 0)), int(opt.get("end", n)))
     for f in frames:
@@ -569,6 +582,282 @@ def main():
         sc.render.filepath = f"{out}/f_{f:04d}.jpg"
         bpy.ops.render.render(write_still=True)
     print(f"[shots3d] shot {idx} ({shot['template']}): rendered {len(list(frames))} frame(s)")
+
+
+
+# ---------------------------------------------------------------- generic sets + cut-out objects (any topic)
+def _ground(color, rough=0.8, size=200, z=0.0, noise=0.0):
+    bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, z))
+    g = bpy.context.active_object
+    if noise:
+        sub = g.modifiers.new("sub", "SUBSURF")
+        sub.subdivision_type, sub.levels, sub.render_levels = "SIMPLE", 6, 6
+        tex = bpy.data.textures.new("dunes", "CLOUDS")
+        tex.noise_scale = 6
+        d = g.modifiers.new("disp", "DISPLACE")
+        d.texture, d.strength = tex, noise
+    g.data.materials.append(mat("ground", color, rough=rough))
+    return g
+
+
+def _box(loc, scale, m):
+    bpy.ops.mesh.primitive_cube_add(size=2, location=loc)
+    b = bpy.context.active_object
+    b.scale = scale
+    b.data.materials.append(m)
+    return b
+
+
+def set_space(rnd):
+    world((0.03, 0.03, 0.09), (0.0, 0.0, 0.02), stars=True)
+    saturn(radius=9, loc=(-6, 40, 4))
+    light("SUN", 4, (1.0, 0.93, 0.85), (55, -30, -50))
+
+
+def set_city(rnd):
+    world((0.02, 0.03, 0.10), (0.25, 0.12, 0.30), strength=0.9, stars=True)
+    _ground((0.05, 0.05, 0.07), rough=0.3)
+    wall = mat("bldg", (0.08, 0.09, 0.13), rough=0.6)
+    win = emission_mat("cwin", (1.0, 0.8, 0.45), 3.0)
+    for i in range(26):
+        x, y = rnd.uniform(-22, 22), rnd.uniform(8, 40)
+        h = rnd.uniform(3, 14)
+        _box((x, y, h), (rnd.uniform(1, 2.2), rnd.uniform(1, 2.2), h), wall)
+        for k in range(int(h)):
+            if rnd.random() < 0.55:
+                _box((x + rnd.uniform(-0.6, 0.6), y - 2.25, 1 + k * 1.8), (0.25, 0.05, 0.35), win)
+    light("AREA", 600, (0.6, 0.4, 1.0), (60, 0, 180), loc=(0, 10, 12), size=20)
+
+
+def set_lab(rnd):
+    world((0.04, 0.08, 0.12), (0.02, 0.03, 0.05), strength=0.6)
+    _ground((0.12, 0.14, 0.18), rough=0.25)
+    _box((0, 9, 6), (20, 0.2, 6), mat("wall", (0.07, 0.1, 0.14), rough=0.6))
+    glow = emission_mat("labglow", (0.3, 0.9, 1.0), 6)
+    for x in range(-12, 13, 3):
+        _box((x, 8.7, 6), (0.03, 0.03, 6), glow)
+    desk = mat("desk", (0.85, 0.87, 0.9), rough=0.3, metal=0.3)
+    _box((-4.5, 3, 0.9), (1.6, 0.8, 0.05), desk)
+    for i in range(5):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.12, depth=0.6, location=(-5.5 + i * 0.5, 3, 1.25))
+        bpy.context.active_object.data.materials.append(
+            emission_mat(f"tube{i}", [(0.2, 1, 0.4), (1, 0.3, 0.6), (0.3, 0.6, 1), (1, 0.8, 0.2), (0.6, 0.3, 1)][i], 4))
+
+
+def set_ocean(rnd):
+    world((0.15, 0.45, 0.85), (0.75, 0.88, 1.0), strength=1.1)
+    bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, -0.1))
+    sea = bpy.context.active_object
+    oc = sea.modifiers.new("ocean", "OCEAN")
+    oc.size, oc.spatial_size, oc.resolution, oc.wave_scale = 1.0, 40, 10, 0.5
+    sea.data.materials.append(mat("sea", (0.05, 0.3, 0.5), rough=0.05, transmission=0.3))
+    light("SUN", 4, (1.0, 0.95, 0.85), (50, 0, 30))
+
+
+def set_desert(rnd):
+    world((0.15, 0.45, 0.95), (1.0, 0.7, 0.4), strength=1.2)
+    _ground((0.85, 0.62, 0.35), rough=0.95, noise=1.5)
+    light("SUN", 5, (1.0, 0.9, 0.75), (60, 0, 40))
+
+
+def set_kitchen(rnd):
+    world((0.9, 0.88, 0.85), (0.6, 0.58, 0.55), strength=0.8)
+    _ground((0.85, 0.85, 0.82), rough=0.3)
+    _box((0, 6, 5), (14, 0.2, 5), mat("tiles", (0.75, 0.88, 0.9), rough=0.2))
+    _box((0, 4.6, 0.95), (8, 1.2, 0.95), mat("counter", (0.9, 0.9, 0.92), rough=0.15))
+    _box((0, 4.6, 1.95), (8.1, 1.25, 0.06), mat("top", (0.25, 0.2, 0.18), rough=0.2))
+    light("AREA", 800, (1.0, 0.95, 0.9), (0, 0, 0), loc=(0, 0, 7), size=8)
+
+
+def set_studio(rnd, color=(0.10, 0.12, 0.30)):
+    """An endless curved backdrop with coloured rim lights: works for ANY line (the premium default)."""
+    world((0.02, 0.02, 0.04), (0.02, 0.02, 0.04), strength=0.3)
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 6, 0))
+    bd = bpy.context.active_object
+    bd.data.materials.append(mat("cyc", color, rough=0.7))
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    _ground(color, rough=0.6)
+    _box((0, 14, 15), (40, 0.2, 15), mat("cycwall", color, rough=0.7))
+    light("AREA", 900, (1.0, 0.6, 0.3), (60, 0, 140), loc=(5, 4, 5), size=4)
+    light("AREA", 900, (0.3, 0.6, 1.0), (60, 0, -140), loc=(-5, 4, 5), size=4)
+
+
+def set_forest(rnd):
+    world((0.45, 0.7, 0.95), (0.9, 0.95, 1.0), strength=1.0)
+    _ground((0.18, 0.4, 0.12), rough=0.9, noise=0.6)
+    leaf, bark = mat("leaf", (0.12, 0.45, 0.15), rough=0.8), mat("bark", (0.3, 0.18, 0.08))
+    for i in range(30):
+        x, y = rnd.uniform(-18, 18), rnd.uniform(4, 35)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.25, depth=2, location=(x, y, 1))
+        bpy.context.active_object.data.materials.append(bark)
+        h = rnd.uniform(3, 6)
+        bpy.ops.mesh.primitive_cone_add(radius1=rnd.uniform(1.2, 2), depth=h, location=(x, y, 2 + h / 2))
+        bpy.context.active_object.data.materials.append(leaf)
+    light("SUN", 4, (1.0, 0.95, 0.85), (50, 0, 40))
+
+
+def set_sky(rnd):
+    world((0.25, 0.55, 0.95), (0.85, 0.92, 1.0), strength=1.1)
+    cloud_puffs(18, (1.0, 1.0, 1.0), 0.8, 96, speed=0.05, seed=rnd.randint(0, 99), spread=14)
+    light("SUN", 4, (1.0, 0.96, 0.9), (50, 0, 30))
+
+
+def set_body(rnd):
+    """Inside the human body: a glowing pink-red tunnel."""
+    world((0.3, 0.02, 0.05), (0.1, 0.0, 0.02), strength=0.5)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=4, depth=80, location=(0, 20, 2), rotation=(math.radians(90), 0, 0))
+    t = bpy.context.active_object
+    sub = t.modifiers.new("sub", "SUBSURF")
+    sub.levels = sub.render_levels = 2
+    tex = bpy.data.textures.new("flesh", "CLOUDS")
+    tex.noise_scale = 1.5
+    d = t.modifiers.new("disp", "DISPLACE")
+    d.texture, d.strength = tex, 0.6
+    t.data.materials.append(mat("flesh", (0.75, 0.15, 0.2), rough=0.35, emit=0.15))
+    for i in range(14):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.35, minor_radius=0.14,
+                                         location=(rnd.uniform(-2.5, 2.5), rnd.uniform(2, 30), rnd.uniform(0, 4)))
+        bpy.context.active_object.data.materials.append(mat(f"cell{i}", (0.85, 0.1, 0.12), rough=0.3))
+    light("POINT", 800, (1.0, 0.6, 0.6), (0, 0, 0), loc=(0, -2, 3))
+
+
+SETS = {"space": set_space, "city": set_city, "lab": set_lab, "ocean": set_ocean, "desert": set_desert,
+        "kitchen": set_kitchen, "studio": set_studio, "forest": set_forest, "sky": set_sky, "body": set_body}
+# portrait frame: things are arranged in DEPTH (front / middle / back), not spread sideways
+PLACES = {"left": (-0.75, 0.9), "right": (0.75, 0.7), "center": (0.05, 1.6), "behind": (0.25, 4.5), "above": (0.3, 1.4)}
+
+
+def cutout(path, height, loc, cam):
+    """A drawn object as a standing paper cut-out in 3D (alpha image, lit, always turned to the camera)."""
+    img = bpy.data.images.load(path)
+    w, h = img.size
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.scale = (height * w / max(1, h), height, 1)
+    o.rotation_euler = (math.radians(90), 0, 0)
+    m = bpy.data.materials.new(os.path.basename(path))
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tx = nt.nodes.new("ShaderNodeTexImage")
+    tx.image = img
+    nt.links.new(tx.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(tx.outputs["Alpha"], b.inputs["Alpha"])
+    nt.links.new(tx.outputs["Color"], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 0.35
+    b.inputs["Roughness"].default_value = 0.6
+    o.data.materials.append(m)
+    c = o.constraints.new("TRACK_TO")      # billboard: faces the camera
+    c.target, c.track_axis, c.up_axis = cam, "TRACK_Z", "UP_Y"
+    return o
+
+
+def t_scene(n, p):
+    """Generic shot: a 3D set + Synaptic acting + up to 3 drawn objects doing what the line says."""
+    rnd = random.Random(hash(json.dumps(p, sort_keys=True)) % 9999)
+    SETS.get(p.get("set"), set_studio)(rnd)
+    host = p.get("host", True)
+    hx = -0.55 if p.get("objects") else 0.0
+    if host:
+        rig = S.build(helmet=p.get("set") == "space", location=(hx, 0, 0))
+        S.act(rig, [x for x in (p.get("poses") or ["stand", "present"]) if x in S.POSES], n, wobble=4)
+    shot = p.get("camera", "wide")
+    cams = {"wide": ((0.7, -6.8, 1.9), (0.1, 1.2, 1.2), 28), "close": ((0.4, -3.2, 1.5), (hx, 0, 1.25), 38),
+            "low": ((0.6, -5.2, 0.35), (0.1, 1.0, 1.6), 24), "top": ((0.3, -4.2, 6.0), (0.1, 1.0, 0.5), 28),
+            "orbit": ((3.8, -5.8, 2.2), (0.1, 1.0, 1.1), 28)}
+    loc, tgt, lens = cams.get(shot, cams["wide"])
+    cam, t = camera(loc, tgt, lens=lens)
+    cam.keyframe_insert("location", frame=0)            # every shot moves: a slow push-in (orbit: a half circle)
+    if shot == "orbit":
+        cam.location = (-4.5, -5.5, 2.4)
+    else:
+        cam.location = (loc[0] * 0.85, loc[1] * 0.86, loc[2])
+    cam.keyframe_insert("location", frame=n)
+    light("AREA", 400, (1.0, 0.95, 0.9), (55, 0, 25), loc=(3, -4, 5), size=4)   # key light on the host
+    light("AREA", 300, (0.5, 0.7, 1.0), (-60, 0, -150), loc=(-3, 3, 3), size=3)  # rim light
+    cut_dir, models = p.get("_cutouts", ""), p.get("_models") or {}
+    for k, ob in enumerate((p.get("objects") or [])[:3]):
+        name = ob.get("name")
+        px, py = PLACES.get(ob.get("place", "right"), PLACES["right"])
+        size = max(0.3, min(6.0, float(ob.get("size", 1.2))))
+        if name in models:   # a real 3D model from the 3D object library
+            o = M.build(models[name], name)
+            k3 = size / M.bounds(models[name])
+            o.scale = (k3, k3, k3)
+            base = (px + k * 0.3, py + k * 0.4, 1.6 if ob.get("place") == "above" else 0)
+            o.location = base
+            o.rotation_euler = (0, 0, math.radians(-20))
+            M.animate(o, n)
+            bpy.context.preferences.edit.keyframe_new_interpolation_type = "BEZIER"
+            o.keyframe_insert("rotation_euler", frame=0)       # a slow turn so its 3D shape reads
+            o.rotation_euler = (0, 0, math.radians(15 if ob.get("action") != "spin" else 340))
+            o.keyframe_insert("rotation_euler", frame=n)
+            _act3d(o, ob.get("action", "appear"), base, n)
+            bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+            continue
+        path = os.path.join(cut_dir, f"{name}.png")
+        if not os.path.exists(path):
+            continue
+        base = (px + k * 0.3, py + k * 0.4, size / 2 + (1.6 if ob.get("place") == "above" else 0))
+        o = cutout(path, size, base, cam)
+        act = ob.get("action", "appear")
+        bpy.context.preferences.edit.keyframe_new_interpolation_type = "BEZIER"
+        if act in ("appear", "grow"):
+            o.scale = (o.scale[0] * (0.01 if act == "appear" else 0.3), o.scale[1] * (0.01 if act == "appear" else 0.3), 1)
+            o.keyframe_insert("scale", frame=0)
+            o.scale = (size * o.scale[0] / max(1e-6, o.scale[1]), size, 1)
+            o.keyframe_insert("scale", frame=min(n, 14 if act == "appear" else n))
+        elif act == "shrink":
+            o.keyframe_insert("scale", frame=0)
+            o.scale = (o.scale[0] * 0.25, o.scale[1] * 0.25, 1)
+            o.keyframe_insert("scale", frame=n)
+        elif act == "fall":
+            o.location.z = base[2] + 6
+            o.keyframe_insert("location", frame=0)
+            o.location.z = base[2]
+            o.keyframe_insert("location", frame=min(n, 18))
+        elif act in ("float", "spin"):
+            for f in range(0, n + 1, 12):
+                o.location.z = base[2] + 0.15 * math.sin(f * 0.2)
+                o.keyframe_insert("location", index=2, frame=f)
+        elif act == "approach":
+            o.location.y = base[1] + 8
+            o.keyframe_insert("location", frame=0)
+            o.location.y = base[1]
+            o.keyframe_insert("location", frame=n)
+        bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+
+
+def _act3d(o, act, base, n):
+    """What a 3D object does during the line: appear (pops in), grow, shrink, fall, float, approach, spin."""
+    s0 = tuple(o.scale)
+    if act in ("appear", "grow"):
+        o.scale = tuple(x * (0.01 if act == "appear" else 0.35) for x in s0)
+        o.keyframe_insert("scale", frame=0)
+        o.scale = s0
+        o.keyframe_insert("scale", frame=min(n, 12) if act == "appear" else n)
+    elif act == "shrink":
+        o.keyframe_insert("scale", frame=0)
+        o.scale = tuple(x * 0.25 for x in s0)
+        o.keyframe_insert("scale", frame=n)
+    elif act == "fall":
+        o.location.z = base[2] + 6
+        o.keyframe_insert("location", frame=0)
+        o.location.z = base[2]
+        o.keyframe_insert("location", frame=min(n, 16))
+    elif act == "float":
+        for f in range(0, n + 1, 12):
+            o.location.z = base[2] + 0.5 + 0.2 * math.sin(f * 0.2)
+            o.keyframe_insert("location", index=2, frame=f)
+    elif act == "approach":
+        o.location.y = base[1] + 9
+        o.keyframe_insert("location", frame=0)
+        o.location.y = base[1]
+        o.keyframe_insert("location", frame=n)
+
+
+TEMPLATES["scene"] = t_scene
 
 
 if __name__ == "__main__":
