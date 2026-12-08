@@ -680,5 +680,14 @@
       "script writing failed: Gemini failed after 0s: gemini-omni-1.2-flash: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check ",
       "script writing failed: Gemini failed after 0s: Google stayed busy"
     ]
+  },
+  {
+    "date": "20261208-152317",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "the AI check was unavailable (free quota used up)"
+    ]
   }
 ]

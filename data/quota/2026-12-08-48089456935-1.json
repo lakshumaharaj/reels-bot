@@ -1,0 +1,14 @@
+{
+ "used": {
+  "backup": 14
+ },
+ "busy": {
+  "backup": 3
+ },
+ "exhausted": {
+  "backup": {
+   "gemini-3.6-flash": "2026-12-08T15:25:20.536917+00:00",
+   "gemini-3-flash-preview": "2026-12-08T15:25:42.228074+00:00"
+  }
+ }
+}
