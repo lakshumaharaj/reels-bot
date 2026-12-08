@@ -103,16 +103,16 @@ print("caption + word-cut ok")
 from datetime import datetime, timezone  # noqa: E402
 from reelbot.main import slot_start, slot_has_video  # noqa: E402
 st = slot_start(datetime(2026, 12, 1, 12, 5, tzinfo=timezone.utc))
-assert (st.hour, st.minute) == (7, 22), st  # 08:37 post time - 75 min lead (3 slots/day)
+assert (st.hour, st.minute) == (6, 37), st  # 08:37 post time - 2 h lead (3 slots/day)
 assert slot_has_video([{"date": "20261201-110500", "media_id": "1"}], st)
 assert not slot_has_video([{"date": "20261201-060000", "media_id": "1"}, {"date": "20261201-110500"}], st)
-assert slot_start(datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc)).day == 30
-# GitHub started the 07:22 run at 07:16: it belongs to the 07:22 slot, and its posted reel counts for it
-assert slot_start(datetime(2026, 12, 2, 7, 16, tzinfo=timezone.utc)).hour == 7
+assert slot_start(datetime(2026, 12, 1, 0, 10, tzinfo=timezone.utc)).day == 30
+# GitHub started the 06:37 run at 06:31: it belongs to the 06:37 slot, and its posted reel counts for it
+assert slot_start(datetime(2026, 12, 2, 6, 31, tzinfo=timezone.utc)).hour == 6
 _st2 = slot_start(datetime(2026, 12, 2, 10, 40, tzinfo=timezone.utc))
 assert slot_has_video([{"date": "20261202-091737", "media_id": "1"}], _st2)                       # old entries
 assert slot_has_video([{"date": "20261202-091737", "posted_at": "20261202-103835", "media_id": "1"}], _st2)
-assert not slot_has_video([{"date": "20261202-051000", "posted_at": "20261202-063700", "media_id": "1"}], _st2)
+assert not slot_has_video([{"date": "20261202-051000", "posted_at": "20261202-063000", "media_id": "1"}], _st2)
 print("slot guard ok")
 
 # saving data: two runs finishing together never erase each other's entries (2 Dec: a posted reel's entry was lost)

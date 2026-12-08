@@ -71,7 +71,7 @@ POST_GAP_MINUTES = float(env("POST_GAP_MINUTES", "150"))
 SLOTS_UTC = [s for s in env("SLOTS_UTC", "02:37,08:37,14:37").split(",") if s]
 # Making a reel takes a while (writing, checks, rendering), so each slot's run starts this many minutes BEFORE the
 # post time; a finished reel then waits and is posted right at the slot time.
-LEAD_MINUTES = float(env("LEAD_MINUTES", "75"))
+LEAD_MINUTES = float(env("LEAD_MINUTES", "120"))  # 2 h: GitHub often starts scheduled runs 40-90 min late
 # The serious sister channel (YouTube Shorts bot): its topics are never repeated here.
 # the Shorts bot's finished drawing library (same SVG format): reused here, so those objects are never redrawn
 SISTER_LIBRARY_URL = env("SISTER_LIBRARY_URL",
