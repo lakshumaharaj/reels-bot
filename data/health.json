@@ -1,15 +1,11 @@
 {
  "spare_requested": "20261208-113814",
- "updated": "20261208-124550",
+ "updated": "20261208-144505",
  "last_24h": {
   "planned": 3,
   "posted": 0,
   "titles": [],
   "skipped": [
-   {
-    "date": "20261207-143940",
-    "why": "script writing failed: Gemini failed after 9s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is "
-   },
    {
     "date": "20261207-155135",
     "why": "script writing failed: Gemini failed after 9s: gemini-3-flash-preview: HTTP 503"
@@ -47,8 +43,8 @@
    "left": 32
   },
   "test": {
-   "used": 55,
-   "left": 35
+   "used": 66,
+   "left": 24
   }
  },
  "needs_owner": [],
