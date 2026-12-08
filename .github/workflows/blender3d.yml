@@ -25,6 +25,10 @@ jobs:
       chunks: ${{ steps.p.outputs.chunks }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Use the daily bot's current ideas and history (as a real slot would)
+        run: git fetch -q origin main && git checkout origin/main -- data/plan.json data/history.json data/marketing.json 2>/dev/null || true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
