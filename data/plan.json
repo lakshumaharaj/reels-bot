@@ -35,7 +35,9 @@
       "star": "Caveman",
       "angle": "Neanderthal brains were larger than ours, so they would likely master a UI faster than your grandma.",
       "title": "Could a Neanderthal Master an iPhone?",
-      "fails": 1
+      "fails": 2,
+      "used": "20261208-080639",
+      "dropped": "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge."
     },
     {
       "topic": "Fruit Sun Ranking",
@@ -45,7 +47,9 @@
       "hook_card": "FRUIT SUN RANKING",
       "star": "Fruit Sun",
       "angle": "A blueberry sun would collapse into a black hole instantly due to its massive density.",
-      "title": "Ranking the Sun If It Was Made of Fruit"
+      "title": "Ranking the Sun If It Was Made of Fruit",
+      "used": "20261208-080758",
+      "dropped": "fact-check rejected 'Ranking the Sun if it was Made of Fruit': its core premise was false or misleading"
     },
     {
       "topic": "Infinite phone battery",
@@ -55,7 +59,8 @@
       "hook_card": "INFINITE PHONE BATTERY",
       "star": "Glowing Phone",
       "angle": "To hold that much energy, your phone would basically become a radioactive brick that melts your hands.",
-      "title": "What If Your Phone Battery Lasted Forever?"
+      "title": "What If Your Phone Battery Lasted Forever?",
+      "fails": 1
     },
     {
       "topic": "The floor is lava",

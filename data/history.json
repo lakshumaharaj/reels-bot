@@ -638,5 +638,17 @@
       "script writing failed: Gemini failed after 0s: Google stayed busy",
       "script writing failed: Gemini failed after 0s: Google stayed busy"
     ]
+  },
+  {
+    "date": "20261208-080222",
+    "title": "(skipped)",
+    "media_id": null,
+    "qa": "fail",
+    "problems": [
+      "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge.",
+      "fact-check rejected 'Ranking the Sun if it was Made of Fruit': its core premise was false or misleading",
+      "script writing failed: Gemini failed after 4s: gemini-3-flash-preview: HTTP 503 (Google busy)",
+      "visual: The frame does not show the literal subject (scrolling on a phone) and SYNAPTIC is just standing neutrally without acting out the scene, breaking rule 1 and rule 12."
+    ]
   }
 ]

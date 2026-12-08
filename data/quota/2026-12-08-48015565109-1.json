@@ -1,0 +1,18 @@
+{
+ "used": {
+  "main": 17,
+  "backup": 23
+ },
+ "busy": {
+  "main": 4,
+  "backup": 7
+ },
+ "exhausted": {
+  "main": {
+   "gemini-omni-1.2-flash": "2026-12-08T08:04:28.177811+00:00"
+  },
+  "backup": {
+   "gemini-omni-1.2-flash": "2026-12-08T08:08:02.111255+00:00"
+  }
+ }
+}
