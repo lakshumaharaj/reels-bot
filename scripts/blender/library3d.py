@@ -91,7 +91,7 @@ def photo(specs: dict, path: str) -> None:
     x = 0.0
     for name, sp in specs.items():
         r = M.build(sp, name)
-        k = 1.6 / M.bounds(sp)
+        k = 1.8 / M.extent(sp)   # every object fits a 1.8 m box, whatever its shape
         r.scale = (k, k, k)
         r.location = (x, 0, 0)
         r.rotation_euler = (0, 0, math.radians(-25))
@@ -107,10 +107,10 @@ def photo(specs: dict, path: str) -> None:
         lt = bpy.context.active_object
         lt.data.energy, lt.data.size, lt.data.color = e, 5, col
         lt.rotation_euler = tuple(math.radians(a) for a in rot)
-    bpy.ops.object.camera_add(location=(x / 2 - 1.4, -7.0, 2.6))
+    bpy.ops.object.camera_add(location=(x / 2 - 1.4, -(4.0 + 1.9 * len(specs)), 2.6 + 0.3 * len(specs)))
     cam = bpy.context.active_object
     sc.camera = cam
-    cam.rotation_euler = (math.radians(74), 0, 0)
+    cam.rotation_euler = (math.radians(76), 0, 0)
     cam.data.lens = 32
     sc.render.resolution_x, sc.render.resolution_y = int(520 * max(1, len(specs))), 620
     sc.render.filepath = path

@@ -183,3 +183,15 @@ def bounds(spec: dict) -> float:
             at = _vec(p.get("at"), (0, 0, s[2] / 2))
             h = max(h, at[2] + abs(s[2]) / 2)
     return h or 1.0
+
+
+def extent(spec: dict) -> float:
+    """The object's largest dimension in metres (width, depth or height), for fitting it into a frame."""
+    lo, hi = [9e9] * 3, [-9e9] * 3
+    for p in spec.get("parts") or []:
+        if isinstance(p, dict):
+            s = _vec(p.get("size"), (0.3, 0.3, 0.3))
+            at = _vec(p.get("at"), (0, 0, s[2] / 2))
+            for i in range(3):
+                lo[i], hi[i] = min(lo[i], at[i] - abs(s[i]) / 2), max(hi[i], at[i] + abs(s[i]) / 2)
+    return max((hi[i] - lo[i]) for i in range(3)) if hi[0] > lo[0] else 1.0
