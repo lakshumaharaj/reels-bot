@@ -160,9 +160,48 @@
     }
   }
 
+  // 3D backgrounds (Blender loops, renderer/bg3d/<name>/f_NNNN.jpg): one frame per video frame, looping
+  const BG3D_FPS = 30;
+  let bg3dHref = "", bg3dReady = null;
+  function bg3dFrame(t) {
+    const s = spec.scenes[curScene];
+    const n = s && (spec.bg3d || {})[s.background];
+    const img = document.getElementById("bg3dimg");
+    if (!n || !img) return null;
+    const href = `bg3d/${s.background}/f_${String(Math.floor(t * BG3D_FPS) % n).padStart(4, "0")}.jpg`;
+    if (href !== bg3dHref) {
+      bg3dHref = href;
+      bg3dReady = new Promise((res) => { img.onload = res; img.onerror = res; });
+      img.setAttribute("href", href);
+    }
+    return bg3dReady;
+  }
+
   function enterScene(i) {
     const s = spec.scenes[i];
     if (curScene >= 0 && runStart[i] === runStart[curScene]) { curScene = i; return; }
+    if ((spec.bg3d || {})[s.background]) {
+      // oversized so the camera's zooms and pans never show an edge; a soft dark fade at the bottom keeps the
+      // host and the captions readable
+      bg3dHref = "";
+      $("bg").innerHTML = `<image id="bg3dimg" x="-180" y="-320" width="1440" height="2560" preserveAspectRatio="xMidYMid slice"/>` +
+        `<defs><linearGradient id="bg3dfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#000" stop-opacity="0"/>` +
+        `<stop offset="1" stop-color="#000" stop-opacity="0.55"/></linearGradient></defs>` +
+        `<rect x="-180" y="-320" width="1440" height="2560" fill="url(#bg3dfade)"/>` +
+        // on a 3D background the flat host and props get a cool rim light and a soft shadow, so they sit in the scene
+        `<defs><filter id="rim3d" x="-30%" y="-30%" width="160%" height="160%">` +
+        `<feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/>` +
+        `<feGaussianBlur in="d" stdDeviation="5" result="b"/>` +
+        `<feFlood flood-color="#8FC8FF" flood-opacity="0.75"/><feComposite in2="b" operator="in" result="rim"/>` +
+        `<feGaussianBlur in="SourceAlpha" stdDeviation="14" result="s"/><feOffset in="s" dy="18" result="so"/>` +
+        `<feFlood flood-color="#000" flood-opacity="0.55"/><feComposite in2="so" operator="in" result="shadow"/>` +
+        `<feMerge><feMergeNode in="shadow"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+        `</filter></defs>`;
+      ["char", "propsBack", "propsFront"].forEach((id) => $(id).setAttribute("filter", "url(#rim3d)"));
+    } else {
+      ["char", "propsBack", "propsFront"].forEach((id) => $(id).removeAttribute("filter"));
+    }
+    if (!(spec.bg3d || {})[s.background])
     $("bg").innerHTML = CINE_ON ? CINE.background(s.background, hash(s.background + i) + 3)
                                 : drawBackground(s.background, s.mood, hash(s.background + i) + 3);
     buildCard(s);
@@ -821,4 +860,7 @@
     }
     return [...new Set(issues)];
   };
+  // a 3D background frame loads asynchronously: renderAt returns a promise the renderer waits for
+  const _renderAt = window.renderAt;
+  window.renderAt = function (t) { _renderAt(t); return bg3dFrame(t); };
 })();

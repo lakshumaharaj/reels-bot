@@ -38,6 +38,10 @@ on:
         description: "Also copy the result to the 'demos' branch (for previewing)"
         type: boolean
         default: false
+      demo:
+        description: "Test runs only: JSON {\"idea\": {...}, \"bg3d\": \"planet_3d\"}"
+        type: string
+        default: ""
 
 permissions:
   actions: write    # grab_run: read another run's video; start a reserve refill after a spare reel is used
@@ -121,6 +125,7 @@ jobs:
           VOICE_ENGINE: ${{ vars.VOICE_ENGINE || 'gemini' }}
           GEMINI_VOICE: ${{ vars.GEMINI_VOICE || 'Charon' }}
           EVENT: ${{ github.event_name }}
+          DEMO: ${{ github.ref_name != 'main' && inputs.demo || '' }}
           # slot/reserve runs do nothing before this time (UTC); 3 Dec: wait for the AI limits to refill at 13:30 IST
           PAUSE_UNTIL: ${{ vars.PAUSE_UNTIL || '2026-12-03T08:05Z' }}
           DO_UPLOAD: ${{ inputs.upload }}

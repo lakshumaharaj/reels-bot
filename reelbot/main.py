@@ -358,7 +358,9 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
             script = normalize_script(json.loads(json.dumps(SAMPLE_SCRIPT)))
         else:
             try:
-                idea = carried_idea or ideation.next_idea(previous, style["performance"],
+                demo = json.loads(os.environ.get("DEMO") or "{}")   # test runs only: a fixed idea / 3D background
+                idea = carried_idea or (demo.get("idea") and {"format": "classic", **demo["idea"]}) or \
+                    ideation.next_idea(previous, style["performance"],
                                                           avoid_formats=[h.get("format") for h in history[-2:]],
                                                           from_end=os.environ.get("RESERVE_FILL") == "true")
                 print(f"[ideas] this slot: {idea.get('title') or idea['topic']} ({idea.get('format')})")
@@ -367,6 +369,9 @@ def make_checked_reel(stamp: str, history: list[dict], offline: bool) -> tuple[P
                                         config.FORMATS[fmt].format(best=style.get("best") or "our best video"),
                                         style["performance"])
                 script["format"], script["look"] = fmt, style["look"]
+                if demo.get("bg3d"):
+                    for sc in script["scenes"]:
+                        sc["background"] = demo["bg3d"]
                 script, problems = audit.audit(script)
             except Exception as e:  # noqa: BLE001 - e.g. Gemini down / out of quota, unusable draft
                 print(f"[main] script writing failed: {e}")

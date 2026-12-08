@@ -24,7 +24,17 @@ def _array(file: str, var: str) -> list[str]:
 
 
 CINE_BACKGROUNDS = _keys("cine.js", r"^    (\w+)\(r\) \{")
-BACKGROUNDS = CINE_BACKGROUNDS + _keys("backgrounds.js", r"^    (\w+)\(r\) \{")
+
+
+def _bg3d() -> dict:
+    """3D backgrounds rendered ahead of time in Blender (renderer/bg3d/<name>/f_0000.jpg ...): {name: frame count}."""
+    d = R / "bg3d"
+    return {p.name: len(list(p.glob("f_*.jpg"))) for p in sorted(d.iterdir()) if p.is_dir() and any(p.glob("f_*.jpg"))} \
+        if d.exists() else {}
+
+
+BG3D = _bg3d()
+BACKGROUNDS = list(BG3D) + CINE_BACKGROUNDS + _keys("backgrounds.js", r"^    (\w+)\(r\) \{")
 PROPS = _keys("props.js", r"^    (\w+): \(\) =>")
 POSES = _keys("character.js", r"^    (\w+):\s*\{ L:")
 EXPRESSIONS = _array("character.js", "SYNAPTIC_EXPRESSIONS")
@@ -642,6 +652,12 @@ def plan_shots(scenes: list[dict], star: str | None = None) -> list[dict]:
 
 
 def build_render_spec(script: dict, words: list[dict], durations: list[float], audio: str) -> dict:
+    import json as _json
+    import os as _os
+    _demo_bg = (_json.loads(_os.environ.get("DEMO") or "{}") or {}).get("bg3d")   # test runs only
+    if _demo_bg in BG3D:
+        for sc in script["scenes"]:
+            sc["background"] = _demo_bg
     t, scenes = 0.0, []
     for sc, d in zip(script["scenes"], durations):
         scenes.append({**sc, "start": round(t, 3), "end": round(t + d, 3)})
@@ -698,11 +714,14 @@ def build_render_spec(script: dict, words: list[dict], durations: list[float], a
             "style": config.STYLE, "captions": config.CAPTIONS, "cast": script.get("cast", {}),
             "objects": script.get("drawn", {}), "brand": config.BRAND_NAME,
             "music": script.get("music"), "look": script.get("look", "classic"),
-            "scenes": scenes, "words": words, "audio": audio}
+            "scenes": scenes, "words": words, "audio": audio,
+            "bg3d": {sc["background"]: BG3D[sc["background"]] for sc in scenes if sc.get("background") in BG3D}}
 
 
 def prompt_catalog() -> str:
-    return (f"backgrounds: {', '.join(BACKGROUNDS)}\n"
+    return ((f"3D CINEMATIC BACKGROUNDS (moving, real depth; use one whenever it fits the line): {', '.join(BG3D)}\n"
+             if BG3D else "") +
+            f"backgrounds: {', '.join(BACKGROUNDS)}\n"
             f"props (library): {', '.join(PROPS)} (anything else: add it to \"objects\" and it will be drawn; never emoji)\n"
             f"prop slots: {', '.join(SLOTS)}\n"
             f"prop anims: {', '.join(ANIMS)}\n"
