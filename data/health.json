@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261207-190131",
- "updated": "20261208-063655",
+ "updated": "20261208-080354",
  "last_24h": {
   "planned": 3,
   "posted": 1,
@@ -8,10 +8,6 @@
    "Could You Fill a Swimming Pool With Tears?"
   ],
   "skipped": [
-   {
-    "date": "20261207-064016",
-    "why": "quality (Could One Billion Ants Steal Your Car?): {'hook': 9.0, 'interest': 8.0, 'humor': 6.0, 'clarity': 7.0} - The math error is the biggest issue; once fixed"
-   },
    {
     "date": "20261207-143940",
     "why": "script writing failed: Gemini failed after 9s: gemini-2.5-flash: HTTP 404 {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is "
@@ -37,16 +33,16 @@
  "spares": 0,
  "keys": {
   "main": {
-   "used": 57,
-   "left": 3
+   "used": 0,
+   "left": 60
   },
   "backup": {
-   "used": 76,
-   "left": 8
+   "used": 0,
+   "left": 84
   },
   "test": {
-   "used": 74,
-   "left": 16
+   "used": 0,
+   "left": 90
   }
  },
  "needs_owner": [],
