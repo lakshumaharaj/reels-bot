@@ -2,6 +2,39 @@
   "created": "20261207-094009",
   "ideas": [
     {
+      "topic": "Aerodynamics",
+      "title": "Can an F1 car drive on the ceiling?",
+      "theme": "Riding the McLaren F1 trend and physics interest",
+      "format": "classic",
+      "hook": "Could a racing car literally drive on the ceiling?",
+      "hook_card": "ON THE CEILING",
+      "star": "Upside-down F1 car",
+      "angle": "Riding the McLaren F1 trend and physics interest",
+      "source": "marketing"
+    },
+    {
+      "topic": "Probability",
+      "title": "What if you won the lottery every day?",
+      "theme": "SC Lottery search trend and money scale",
+      "format": "classic",
+      "hook": "What if you hit the jackpot every single day?",
+      "hook_card": "LOTTERY EVERY DAY",
+      "star": "Golden lottery ticket",
+      "angle": "SC Lottery search trend and money scale",
+      "source": "marketing"
+    },
+    {
+      "topic": "Scale and Mass",
+      "title": "What if your money was 100 feet tall?",
+      "theme": "Rides the 'Size and Scale' winning format",
+      "format": "classic",
+      "hook": "What if a dollar bill was taller than a house?",
+      "hook_card": "100 FEET TALL",
+      "star": "100-foot tall dollar bill",
+      "angle": "Rides the 'Size and Scale' winning format",
+      "source": "marketing"
+    },
+    {
       "topic": "Pool of tears",
       "theme": "Absurd body questions",
       "format": "classic",
@@ -124,7 +157,8 @@
       "hook_card": "FRUIT PLANETS",
       "star": "Blueberry",
       "angle": "A blueberry the size of Earth would collapse into a hot, pressurized sphere of boiling jam and methane.",
-      "title": "Ranking the 3 Worst Fruits to Turn Into Planets"
+      "title": "Ranking the 3 Worst Fruits to Turn Into Planets",
+      "fails": 1
     },
     {
       "topic": "Spacesuit Sneeze",
