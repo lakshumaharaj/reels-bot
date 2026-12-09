@@ -4,7 +4,7 @@
 
 One quick low-resolution frame of every shot -> the AI picture editor scores each against its line (same rules as the
 final gate). Shots below 7/10 are re-planned by the director with the editor's notes, their new objects are built
-(library3d.ensure), and they are previewed again: up to 2 repair rounds. If a shot still fails, the 3D video stops
+(library3d.ensure), and they are previewed again: up to 3 repair rounds. If a shot still fails, the 3D video stops
 here (the 2D video is made instead) - no render time is wasted on a video that would be thrown away.
 """
 import json
@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 import gate3d  # noqa: E402
 from director3d import REPLAN, SHOTS  # noqa: E402
 
-ROUNDS = 2
+ROUNDS = 3
 
 
 def render_preview(plan_path: Path, i: int, out: Path) -> Path | None:

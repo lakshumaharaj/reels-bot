@@ -679,9 +679,9 @@ MOVES = {
     "flyover":    ((-70, 40, 1.15, 24), (60, 34, 1.05, 24)),
     "low_hero":   ((-35, -2, 0.95, 22), (-15, 6, 0.75, 22)),
     "side_dolly": ((-95, 10, 1.05, 32), (-55, 12, 1.0, 32)),
-    "close_up":   ((-18, 6, 0.48, 45), (-8, 4, 0.38, 50)),
+    "close_up":   ((-18, 6, 0.62, 45), (-8, 4, 0.52, 50)),
     "top_down":   ((0, 85, 1.5, 26), (40, 82, 1.2, 26)),
-    "reveal":     ((15, 2, 0.4, 35), (-25, 20, 1.6, 26)),
+    "reveal":     ((15, 2, 0.55, 35), (-25, 20, 1.4, 26)),
 }
 MOVE_ORDER = ["push_in", "orbit", "drone_rise", "low_hero", "pull_out", "side_dolly", "flyover", "close_up", "reveal"]
 
@@ -692,7 +692,7 @@ def _fit(dims, lens: float) -> float:
     w, h, depth = max(dims[0], dims[1]), dims[2], min(dims[0], dims[1])
     tan_v = 12.0 / lens                      # sensor 24 mm high
     tan_h = tan_v * 9 / 16
-    return 0.85 * max(h / (2 * 0.70 * tan_v), w / (2 * 0.88 * tan_h)) + depth / 2
+    return 0.9 * max(h / (2 * 0.66 * tan_v), w / (2 * 0.80 * tan_h)) + depth / 2   # room round the edges
 
 
 def camera_move(move: str, n: int, centre: Vector, dims, follow=None, floor: float = 0.0, tunnel=None):
