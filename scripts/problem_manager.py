@@ -232,7 +232,7 @@ def main() -> int:
     # 4. a slot nobody handled (GitHub dropped/delayed its run), 50+ min after its start
     from reelbot.main import _slot_already_tried, slot_has_video, slot_start
     start = slot_start()
-    if NOW - start >= timedelta(minutes=50) and not active and not slot_has_video(history, start) \
+    if not _only_3d() and NOW - start >= timedelta(minutes=50) and not active and not slot_has_video(history, start) \
             and not _slot_already_tried(history, start) and NOW - start < timedelta(minutes=config.LEAD_MINUTES + 90):
         code = _dispatch({"upload": True, "mode": "reel", "slot": True})
         actions.append(f"the {start:%H:%M} UTC slot had no run: started it (HTTP {code})")
