@@ -3,16 +3,16 @@ name: Make & post reel
 on:
   schedule:
     # Times are UTC. GitHub may start scheduled runs late (sometimes over an hour).
-    # 3 reels/day, all after Google's 1:30 PM IST reset (owner, 9 Dec 2026): posted at 12:07, 14:37, 17:07 UTC
-    # (= 5:37 PM, 8:07 PM, 10:37 PM IST). The 3D run (blender3d.yml) starts 3 h before and makes the reel; this 2D
+    # 3 reels/day, all after Google's 1:30 PM IST reset (owner, 9 Dec 2026): posted at 12:37, 15:37, 18:37 UTC
+    # (= 6:07 PM, 9:07 PM, 12:07 AM IST). The 3D run (blender3d.yml) starts 3 h before and makes the reel; this 2D
     # run starts 2 h before as the fallback: it waits while the 3D run works and only makes a reel if 3D didn't.
-    - cron: "7 10 * * *"
-    - cron: "37 12 * * *"
-    - cron: "7 15 * * *"
-    # backup in case GitHub drops/delays the first one (the per-slot guard stops it if the slot already posted)
-    - cron: "37 11 * * *"
-    - cron: "7 14 * * *"
+    - cron: "37 10 * * *"
+    - cron: "37 13 * * *"
     - cron: "37 16 * * *"
+    # backup in case GitHub drops/delays the first one (the per-slot guard stops it if the slot already posted)
+    - cron: "7 12 * * *"
+    - cron: "7 15 * * *"
+    - cron: "7 18 * * *"
     # reserve: once a day right after Google's daily AI limits reset (00:00 Pacific), on the TEST key, make one
     # fully checked reel and keep it in reserve for any slot that can't make its own (never posted directly)
     - cron: "17 8 * * *"

@@ -2,14 +2,14 @@ name: Slot watchdog
 
 on:
   schedule:
-    # 75 min after each slot run should start (10:07, 12:37, 15:07 UTC): if no run handled the slot, start it
-    - cron: "22 11 * * *"
-    - cron: "52 13 * * *"
-    - cron: "22 16 * * *"
+    # 75 min after each slot run should start (10:37, 13:37, 16:37 UTC): if no run handled the slot, start it
+    - cron: "52 11 * * *"
+    - cron: "52 14 * * *"
+    - cron: "52 17 * * *"
     # 2.5 h after: a slot whose run failed gets a spare posted (if one is ready)
-    - cron: "37 12 * * *"
-    - cron: "7 15 * * *"
-    - cron: "37 17 * * *"
+    - cron: "7 13 * * *"
+    - cron: "7 16 * * *"
+    - cron: "7 19 * * *"
   workflow_dispatch:
 
 permissions:
