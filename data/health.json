@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261209-084341",
- "updated": "20261209-084341",
+ "updated": "20261209-112707",
  "last_24h": {
   "planned": 3,
   "posted": 1,
@@ -8,10 +8,6 @@
    "Can an F1 Car Drive on the Ceiling?"
   ],
   "skipped": [
-   {
-    "date": "20261208-091043",
-    "why": "visual: The visual fails to show the literal subject of the narration (melting fingers into soup) as required by Rule 1 and Rule 7; it only shows a face."
-   },
    {
     "date": "20261208-135512",
     "why": "script writing failed: Gemini failed after 9s: gemini-3-flash-preview: HTTP 503 (Google busy)"
@@ -33,8 +29,8 @@
    "left": 84
   },
   "test": {
-   "used": 0,
-   "left": 90
+   "used": 48,
+   "left": 42
   }
  },
  "needs_owner": [],
