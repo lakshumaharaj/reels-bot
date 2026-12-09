@@ -42,6 +42,8 @@ Do this:
    tragedies, deaths, crime, celebrities' private lives, anything that could offend).
 3. Write {n} reel ideas: each a question people would type into a search bar, riding a current trend or a proven
    winner of ours. Different subjects; instantly visual; one clear star object.
+   3D ONLY: every idea must be fully SHOWABLE with concrete things (objects, animals, people, vehicles, food, money,
+   buildings, planets, places); skip abstract or invisible topics (atoms, frequencies, laws, statistics, feelings).
 
 Return ONLY JSON: {{"working": ["..."], "not_working": ["..."], "trend_picks": [{{"trend": "...", "angle": "..."}}],
 "ideas": [{{"title": "the question, 30-65 chars", "topic": "...", "hook": "first spoken line, max 10 words",

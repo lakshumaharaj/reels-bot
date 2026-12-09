@@ -30,6 +30,10 @@ Rules:
 {previous}
 - Themes to spread across: {themes}
 - Formats (vary them): {formats}
+- 3D ONLY (owner, 9 Dec 2026): every line becomes a 3D scene built from REAL, CONCRETE things. Pick topics whose
+  whole story can be SHOWN with objects, animals, people, vehicles, food, money, buildings, planets and places
+  (size comparisons, what-ifs with things, how a machine/animal/body part works). Skip topics that are mostly
+  abstract or invisible ideas (atoms, electrons, frequencies, laws, statistics, feelings, history with no objects).
 - "hook": the spoken first line, max 10 words, starts with the twist or the absurd question.
 - "hook_card": the same idea in 1-4 BIG words for the screen (readable in 1 second).
 - "star": the ONE thing the video is about, which will be on screen and change every line (cat, sun, toaster...).
