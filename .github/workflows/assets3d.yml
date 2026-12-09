@@ -1,0 +1,43 @@
+name: 3D real-world assets index
+
+# Refreshes data/assets3d/index.json: the list of free real-world 3D models, photo textures and
+# 360-degree lighting (Poly Haven CC0 + NASA 3D Resources). Files are downloaded later, only when a
+# video needs them. No Gemini key used.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * 0"        # weekly, Sunday
+  push:
+    paths: ["scripts/blender/assets3d.py", ".github/workflows/assets3d.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assets3d-${{ github.ref_name }}
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Build the index
+        env:
+          ASSET_CACHE: /tmp/assets3d
+        run: |
+          python scripts/blender/assets3d.py index
+          python scripts/blender/assets3d.py find sandwich bread
+          python scripts/blender/assets3d.py find eiffel tower
+          python scripts/blender/assets3d.py fetch textures "$(python -c "import sys;sys.path.insert(0,'scripts/blender');import assets3d as a;print(a.find('bread','textures',1)[0][2])")"
+      - name: Save it
+        run: |
+          git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
+          git add data/assets3d/index.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "3D assets: refresh real-world asset index [skip ci]"
+          for i in 1 2 3 4; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 7; done
