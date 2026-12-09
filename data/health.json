@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261208-113814",
- "updated": "20261209-040012",
+ "updated": "20261209-061856",
  "last_24h": {
   "planned": 3,
   "posted": 1,
@@ -8,10 +8,6 @@
    "Can an F1 Car Drive on the Ceiling?"
   ],
   "skipped": [
-   {
-    "date": "20261208-041708",
-    "why": "script writing failed: Gemini failed after 1s: gemini-3.7-flash: HTTP 503 (Google busy)"
-   },
    {
     "date": "20261208-080222",
     "why": "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge."
