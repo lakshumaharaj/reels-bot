@@ -1,29 +1,29 @@
 [
- {
-  "kind": "busy",
-  "detail": "Google stayed busy",
-  "meaning": "Google's servers were overloaded",
-  "first": "20261207-190131",
-  "count": 3,
-  "status": "info",
-  "last": "20261209-084341"
- },
- {
-  "kind": "busy",
-  "detail": "HTTP 503",
-  "meaning": "Google's servers were overloaded",
-  "first": "20261207-190131",
-  "count": 4,
-  "status": "info",
-  "last": "20261209-112707"
- },
- {
-  "kind": "quota",
-  "detail": "every model's DAILY limit is used up on the main key (no request sent)",
-  "meaning": "Google's daily free limit ran out",
-  "first": "20261208-183028",
-  "count": 1,
-  "status": "info",
-  "last": "20261209-112707"
- }
+  {
+    "kind": "busy",
+    "detail": "Google stayed busy",
+    "meaning": "Google's servers were overloaded",
+    "first": "20261207-190131",
+    "count": 3,
+    "status": "info",
+    "last": "20261209-084341"
+  },
+  {
+    "kind": "busy",
+    "detail": "HTTP 503",
+    "meaning": "Google's servers were overloaded",
+    "first": "20261207-190131",
+    "count": 4,
+    "status": "info",
+    "last": "20261209-112707"
+  },
+  {
+    "kind": "quota",
+    "detail": "every model's DAILY limit is used up on the main key (no request sent)",
+    "meaning": "Google's daily free limit ran out",
+    "first": "20261208-183028",
+    "count": 1,
+    "status": "info",
+    "last": "20261209-112707"
+  }
 ]

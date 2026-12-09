@@ -1,0 +1,14 @@
+{
+ "used": {
+  "test": 22
+ },
+ "busy": {
+  "test": 12
+ },
+ "exhausted": {
+  "test": {
+   "gemini-3-flash-preview": "2026-12-09T10:40:05.002253+00:00",
+   "gemini-omni-1.2-flash": "2026-12-09T12:01:44.538670+00:00"
+  }
+ }
+}
