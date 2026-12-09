@@ -1,0 +1,31 @@
+name: Conductor (starts 3D runs on time)
+
+# GitHub's own timer often starts scheduled runs 1-2 h late (9 Dec 2026: up to 1 h 50 min), which made 3D videos
+# miss their slots. This one long job waits and starts each 3D run (blender3d.yml) itself at the times in
+# data/conductor.json; GitHub runs those starts at once. The second timer queues behind the first and covers the
+# rest of the day. Uses no Gemini key.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: conductor
+  cancel-in-progress: false
+
+jobs:
+  conduct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start each 3D run on time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/conductor.py

@@ -530,7 +530,9 @@ def build_world(n: int, p: dict) -> None:
     models = p.get("_models") or {}
     movers = []
     for k, a in enumerate((p.get("actors") or [])[:3]):
-        o = make_actor(a.get("name", "thing"), float(a.get("size", 3.0)), models)
+        # giant real sizes (a planet, a 330 m ship) are shown at a filmable scale; the place and camera do the rest
+        a["size"] = max(0.2, min(12.0, float(a.get("size", 3.0) or 3.0)))
+        o = make_actor(a.get("name", "thing"), a["size"], models)
         o.rotation_euler = (0, 0, math.radians(float(a.get("turn", 180))))   # library cars face -Y
         holder = bpy.data.objects.new(f"actor{k}", None)
         bpy.context.scene.collection.objects.link(holder)

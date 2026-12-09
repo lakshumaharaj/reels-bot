@@ -8,12 +8,6 @@ name: 3D video (Blender)
 #    now, TEST key)   3) render: shots cut into 1-second chunks rendered in parallel in Blender (Cycles, CPU)
 #    4) compose: shots + audio + captions + number cards -> mp4 -> posted in its slot (daily) or 'demos' (test)
 on:
-  schedule:
-    # 3 h before each post (5:37 PM, 8:07 PM, 10:37 PM IST); spaced with the Shorts bot's 3D runs (08:07, 10:37,
-    # 13:07, 15:37 UTC) so two 3D videos never render at the same time
-    - cron: "7 9 * * *"
-    - cron: "37 11 * * *"
-    - cron: "7 14 * * *"
   workflow_dispatch:
     inputs:
       slot:
@@ -28,14 +22,14 @@ permissions:
   contents: write
   actions: read
 
-concurrency:
-  group: blender3d-${{ github.ref_name }}
-  cancel-in-progress: true
+concurrency:   # daily runs never cancel each other (9 Dec: one 3D run cancelled the one before it)
+  group: blender3d-${{ github.ref_name == 'main' && github.run_id || github.ref_name }}
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 jobs:
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 110
     outputs:
       chunks: ${{ steps.p.outputs.chunks }}
       go: ${{ steps.p.outputs.go }}
@@ -91,7 +85,12 @@ jobs:
           else
             REQ="$(python -c "import json;print(json.dumps(json.load(open('demo3d/request.json'))['idea']))")"
           fi
-          python scripts/blender/plan3d.py out3d "$REQ" | tee plan.log
+          set -o pipefail
+          for try in 1 2 3; do      # Google busy: wait 8 min and try again (the slot is still hours away)
+            python scripts/blender/plan3d.py out3d "$REQ" 2>&1 | tee plan.log && break
+            [ $try -lt 3 ] && { echo "plan try $try failed; trying again in 8 min"; sleep 480; }
+          done
+          test -f out3d/skip || test -f out3d/plan.json
           if [ -f out3d/skip ]; then echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "go=true" >> "$GITHUB_OUTPUT"
           python - <<'EOF' >> "$GITHUB_OUTPUT"
