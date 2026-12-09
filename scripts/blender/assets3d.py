@@ -11,7 +11,7 @@ downloaded on demand into ASSET_CACHE (kept between runs by actions/cache), so t
 
 CLI:  assets3d.py index            refresh the index (GitHub runner; needs internet)
       assets3d.py find WORDS...    show the best matches
-      assets3d.py fetch KIND ID    download one asset into the cache
+      assets3d.py fetch SOURCE KIND ID   download one asset into the cache (SOURCE polyhaven|nasa)
 """
 from __future__ import annotations
 
@@ -160,7 +160,7 @@ def fetch(source: str, kind: str, aid: str) -> dict:
                 paths["hdri"] = str(out / f"{aid}.hdr")
         elif kind == "textures":
             for key, names in (("diffuse", ["Diffuse", "diff_png"]), ("normal", ["nor_gl"]),
-                               ("rough", ["Rough", "rough_ao"]), ("disp", ["Displacement"])):
+                               ("rough", ["Rough", "rough_ao"]), ("arm", ["arm"]), ("disp", ["Displacement"])):
                 for n in names:
                     f = files.get(n, {}).get(RES, {})
                     f = f.get("jpg") or f.get("png")
@@ -324,6 +324,6 @@ if __name__ == "__main__":
         for kind in ("models", "textures", "hdris"):
             print(kind, find(" ".join(sys.argv[2:]), kind))
     elif cmd == "fetch":
-        print(fetch("nasa" if sys.argv[2] == "nasa" else "polyhaven", sys.argv[2] if sys.argv[2] != "nasa" else "models", sys.argv[3]))
+        print(fetch(sys.argv[2], sys.argv[3], sys.argv[4]))
     else:
         print(__doc__)

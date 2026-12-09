@@ -1,0 +1,13 @@
+polyhaven hdris concrete_tunnel
+polyhaven hdris short_tunnel
+polyhaven hdris rural_asphalt_road
+polyhaven hdris kiara_interior
+polyhaven hdris little_paris_eiffel_tower
+polyhaven textures asphalt_track
+polyhaven textures rusty_metal_04
+polyhaven textures kitchen_wood
+polyhaven models food_apple_01
+polyhaven models hamburger_buns
+polyhaven models covered_car
+polyhaven models concrete_road_barrier
+nasa models Saturn V

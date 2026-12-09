@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: "41 3 * * 0"        # weekly, Sunday
   push:
-    paths: ["scripts/blender/assets3d.py", ".github/workflows/assets3d.yml"]
+    paths: ["scripts/blender/assets3d.py", ".github/workflows/assets3d.yml", "demo3d/assets.txt"]
 
 permissions:
   contents: write
@@ -33,8 +33,10 @@ jobs:
           python scripts/blender/assets3d.py index
           python scripts/blender/assets3d.py find sandwich bread
           python scripts/blender/assets3d.py find eiffel tower
-          for a in bread_crust rusty_metal_04 food_apple_01 rural_asphalt_road; do echo "== $a"; python scripts/blender/assets3d.py probe $a | grep -E "1k|include" | head -14; done
-          python scripts/blender/assets3d.py fetch textures "$(python -c "import sys;sys.path.insert(0,'scripts/blender');import assets3d as a;print(a.find('bread','textures',1)[0][2])")"
+          if [ -f demo3d/assets.txt ]; then      # test branches: bundle these assets for local work
+            mkdir -p /tmp/bundle && while read -r src kind id; do [ -n "$id" ] && ASSET_CACHE=/tmp/bundle python scripts/blender/assets3d.py fetch "$src" "$kind" "$id"; done < demo3d/assets.txt
+            du -sh /tmp/bundle
+          fi
       - name: Save it
         run: |
           git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
@@ -42,3 +44,9 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -qm "3D assets: refresh real-world asset index [skip ci]"
           for i in 1 2 3 4; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 7; done
+      - name: Push the bundle (test branches only)
+        if: github.ref_name != 'main' && hashFiles('demo3d/assets.txt') != ''
+        run: |
+          cd /tmp/bundle && git init -q && git checkout -q -b assets-cache && git add -A
+          git -c user.name=reel-bot -c user.email=reel-bot@users.noreply.github.com commit -qm "asset bundle"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" assets-cache
