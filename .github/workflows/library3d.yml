@@ -2,7 +2,8 @@ name: 3D object library (daily)
 
 # Every evening, after the day's videos: builds ahead the 3D objects the NEXT videos will need (from the idea plan
 # and the marketing manager's picks), takes the sister bot's checked objects, picture-checks every new one and keeps
-# the good ones (score 8+) for all future videos. TEST key only.
+# the good ones (score 8+) for all future videos; also turns the 2D drawing library into 3D, a batch a day.
+# TEST key only.
 on:
   schedule:
     - cron: "41 19 * * *"
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +33,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
           GEMINI_KEY_NAME: test
           SISTER_REPO: lakshumaharaj/Shorts-bot
-        run: python scripts/blender/library3d.py prepare 25
+        run: python scripts/blender/library3d.py prepare 40
       - name: Keep them
         run: |
           git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com

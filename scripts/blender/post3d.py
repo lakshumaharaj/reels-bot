@@ -19,8 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 def main() -> int:
     from reelbot.agents import ideation, publish
-    from reelbot.main import (_latest_remote_history, load_history, save_history, slot_has_video, slot_start,
-                              wait_for_post_time)
+    from reelbot.main import _latest_remote_history, load_history, save_history, slot_has_video, slot_start
     from reelbot.qa import technical_checks
     video, plan_dir = Path(sys.argv[1]), Path(sys.argv[2])
     plan = json.loads((plan_dir / "plan.json").read_text())
@@ -33,7 +32,14 @@ def main() -> int:
     if bad:
         print(f"[post3d] the 3D reel failed the technical checks: {bad}; the 2D fallback makes this slot's reel")
         return 1
-    wait_for_post_time(start)
+    import time
+    from datetime import timedelta
+    from reelbot import config
+    post_at = start + timedelta(minutes=config.LEAD_MINUTES)       # a 3D reel is ready hours early: wait for it
+    wait = (post_at - datetime.now(timezone.utc)).total_seconds()
+    if 0 < wait <= 5 * 3600:
+        print(f"[post3d] reel ready early; waiting {wait / 60:.0f} min to post at {post_at:%H:%M} UTC")
+        time.sleep(wait)
     if slot_has_video(_latest_remote_history(), start):
         print("[post3d] another run posted this slot's reel while we waited; not posting a duplicate")
         return 0

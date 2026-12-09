@@ -14,6 +14,10 @@ on:
         description: "Make (and post) this slot's reel in 3D"
         type: boolean
         default: true
+      retry:
+        description: "Second try after a failed 3D run (set by the bot itself)"
+        type: boolean
+        default: false
   push:
     branches-ignore: [main]
     paths: ["demo3d/request.json"]
@@ -81,7 +85,7 @@ jobs:
             if ! python -c "import json,sys;sys.exit(0 if json.load(open('data/mode3d.json')).get('reels') else 1)" 2>/dev/null; then
               echo "3D reels are switched off (data/mode3d.json); the normal 2D slot run makes this reel"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
             fi
-            REQ='{"next_idea": true, "slot": true}'
+            REQ='{"next_idea": true, "slot": true, "retry": ${{ inputs.retry == true && 'true' || 'false' }}}'
           else
             REQ="$(python -c "import json;print(json.dumps(json.load(open('demo3d/request.json'))['idea']))")"
           fi
@@ -188,7 +192,7 @@ jobs:
     needs: [plan, models, render]
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 300     # a finished reel waits here for its post time (3D runs start 3 h early)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -261,3 +265,18 @@ jobs:
           cd /tmp/demo && git init -q -b demos && git add -A
           git -c user.name=reel-bot -c user.email=reel-bot@users.noreply.github.com commit -qm "3D demo $GITHUB_RUN_ID"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" demos
+
+  retry:
+    # 3D only (owner, 9 Dec 2026: no 2D videos): a daily 3D run that failed gets ONE second try with the next idea;
+    # it starts 3 h before its slot, so there is time for it
+    needs: [plan, models, render, compose]
+    if: failure() && github.ref_name == 'main' && inputs.retry != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the second try
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run blender3d.yml -R "$GITHUB_REPOSITORY" --ref main -f slot=true -f retry=true

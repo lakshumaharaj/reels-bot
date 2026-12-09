@@ -74,7 +74,18 @@ def _gh(path: str, **params):
     return r.json()
 
 
+def _only_3d() -> bool:
+    """Owner, 9 Dec 2026: only 3D videos - no 2D slot runs and no 2D spares are ever started."""
+    try:
+        return bool(json.loads((config.DATA_DIR / "mode3d.json").read_text()).get("only_3d"))
+    except (OSError, ValueError):
+        return False
+
+
 def _dispatch(inputs: dict) -> int:
+    if _only_3d():
+        print(f"[problems] 3D-only mode: not starting a 2D run {inputs}")
+        return 0
     if DRY:
         print(f"[problems] (dry run) would start: {inputs}")
         return 0

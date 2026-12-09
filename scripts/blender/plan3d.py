@@ -62,7 +62,12 @@ def main() -> int:
         hist = json.loads(config.HISTORY_FILE.read_text())
         prev = [h["title"] for h in hist if h.get("title")]
         kept = out / "idea.json"      # a retry (Google busy) makes the SAME idea, not the next one
-        idea = json.loads(kept.read_text()) if kept.exists() else ideation.next_idea(prev)
+        if kept.exists():
+            idea = json.loads(kept.read_text())
+        else:
+            idea = ideation.next_idea(prev)
+            if req.get("retry"):    # second try after a failed 3D run: the next idea instead
+                idea = ideation.next_idea(prev + [idea.get("title") or idea.get("topic")])
         kept.write_text(json.dumps(idea, ensure_ascii=False))
         print(f"[plan3d] the bot's next idea: {idea.get('title') or idea['topic']}")
     else:

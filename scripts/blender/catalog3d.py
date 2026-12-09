@@ -56,3 +56,15 @@ CATALOG = {
     "battery": "a battery",
     "sun_disc": "the Sun as a blazing glowing ball (for outdoor/sky scenes)",
 }
+
+
+# names the catalogue already shows (kinds, species, kinds of food...): no AI design needed for these
+COVERED = set(CATALOG) | {
+    "dog", "puppy", "cat", "kitten", "lion", "tiger", "elephant", "horse", "cow", "bear", "pig", "sheep", "giraffe",
+    "zebra", "wolf", "fox", "rabbit", "mouse", "goldfish", "shark", "whale", "dolphin", "clownfish", "eagle",
+    "parrot", "penguin", "pigeon", "owl", "chicken", "spider", "ant", "bee", "ladybug", "sandwich", "burger", "pizza",
+    "donut", "cake", "apple", "banana", "ice_cream", "egg", "cookie", "soda_can", "coffee_cup", "water_bottle",
+    "glass_of_water", "gold_bar", "atom_model", "magnet", "robot", "skeleton", "lightbulb", "satellite", "rocket",
+    "bus", "truck", "car", "plane", "ship", "boat", "house", "tree", "oak_tree", "mountain", "volcano", "planet",
+    "earth", "moon", "sun", "skyscraper", "city", "coin", "money_bag", "cash_stack", "phone", "laptop", "clock",
+    "book", "bomb", "dna", "virus", "trophy", "crown", "wall", "antenna", "speaker", "battery"}

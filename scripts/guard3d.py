@@ -55,7 +55,7 @@ def check(key: str, repo: str | None = None) -> str:
     done = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") != "cancelled"
             and r.get("conclusion") != "skipped" and (not since or r["created_at"] > since)]
     last = [r.get("conclusion") for r in done[:3]]
-    if len(last) == 3 and all(c == "failure" for c in last):
+    if len(last) == 3 and all(c == "failure" for c in last) and not mode.get("only_3d"):   # 3D-only: no 2D to fall back on
         mode[key] = False
         mode["auto_off_at"] = now.isoformat()
         mode["auto_off_reason"] = "the last 3 daily 3D runs failed; the normal 2D videos carry on"
