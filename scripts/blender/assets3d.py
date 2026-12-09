@@ -311,6 +311,15 @@ if __name__ == "__main__":
         INDEX.parent.mkdir(parents=True, exist_ok=True)
         INDEX.write_text(json.dumps(idx, separators=(",", ":")))
         print(f"[assets3d] index saved: {INDEX.stat().st_size // 1024} KB")
+    elif cmd == "probe":                     # show Poly Haven's file layout for one asset
+        r = _get(f"{PH}/files/{sys.argv[2]}")
+        def walk(d, pre="", depth=0):
+            for k, v in (d.items() if isinstance(d, dict) else []):
+                if isinstance(v, dict) and depth < 4 and "url" not in v:
+                    walk(v, pre + k + "/", depth + 1)
+                else:
+                    print(pre + k, (v.get("url", "") if isinstance(v, dict) else "")[-60:])
+        walk(r.json() if r else {})
     elif cmd == "find":
         for kind in ("models", "textures", "hdris"):
             print(kind, find(" ".join(sys.argv[2:]), kind))

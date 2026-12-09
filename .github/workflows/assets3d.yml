@@ -33,6 +33,7 @@ jobs:
           python scripts/blender/assets3d.py index
           python scripts/blender/assets3d.py find sandwich bread
           python scripts/blender/assets3d.py find eiffel tower
+          for a in bread_crust rusty_metal_04 food_apple_01 rural_asphalt_road; do echo "== $a"; python scripts/blender/assets3d.py probe $a | grep -E "1k|include" | head -14; done
           python scripts/blender/assets3d.py fetch textures "$(python -c "import sys;sys.path.insert(0,'scripts/blender');import assets3d as a;print(a.find('bread','textures',1)[0][2])")"
       - name: Save it
         run: |
