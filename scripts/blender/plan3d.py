@@ -17,84 +17,9 @@ from reelbot.agents import assets, audit, ideation  # noqa: E402
 from reelbot.script_gen import _gemini  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from catalog3d import CATALOG  # noqa: E402
 
 FPS = 24
-SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that SHOWS what the line says):
-- ship_slip: Synaptic stands on a spaceship above Saturn, slips and falls off
-- planet_view: Saturn seen from space, Synaptic a tiny speck falling towards it [wind 0-1]
-- freefall: falling through Saturn's sky; clouds and gas specks rush past [density 0-1: 0 = thin air, a few lone
-  specks; 1 = thick air, a crowded swarm], [heat 0-1: 0 = pale gold, 1 = glowing orange], [wind 0-1: streaks,
-  flapping], [pose flail|skydive|scared|arms_up]
-- diamond_rain: falling while sparkling diamonds rain all around him [heat 0-1]
-- metal_sea: he splashes into a shining silver sea of liquid metal
-- core_glow: sinking towards a blinding white-orange core, glowing sparks everywhere
-- float_tub: Saturn floating in a giant bathtub of water while Synaptic sinks
-- world: the REALISTIC 3D maker. USE IT FOR EVERY LINE. Real-photo places + reliable 3D objects + a moving camera.
-  params: {"place": "studio|city|city_night|beach|forest|desert|snow|mountain|park|farm|lake|sky|stadium|factory|
-                     room|office|hospital|bathroom|garage|museum|school|paris|kitchen|road|track|tunnel|space|underwater",
-           "actors": [1-3 of {"kind": one of the CATALOG below, "name": "snake_case", "params": {...},
-                              "scale": 0.5-2.5 (1 = normal), "action": ACTION}],
-           "host": {"where": "side|ride|none", "poses": [1-2 poses]},   (Synaptic, our presenter; "none" when the
-                    subject should fill the frame)
-           "effects": [{"kind": "forces", "actor": 0, "forces": [{"label": "GRAVITY", "dir": "down|up|back|forward",
-                        "size": 0.5-2, "color": "red|cyan|yellow|green|orange|purple"}]}, {"kind": "speed_lines"}],
-           "camera": CAMERA}
-  CATALOG (reliable builders; use these first: "kind" + "params"):
-{catalog}
-  LIBRARY (real objects already built and picture-checked; use one with NO kind, just its "name"):
-{library}
-  NEW: a thing in neither list -> NO kind, a new snake_case "name" and "desc" (what the REAL thing looks like:
-  shape, parts, colours). It is built and picture-checked before rendering and kept for every future video.
-  Use NEW only when nothing above fits (a sandwich is food/sandwich; a boat is ship/boat; a black man is person/dark).
-  ACTION: still|spin|grow|shrink|appear|appear_late (pops in half way: the 'after' of a before/after)|vanish (shrinks
-          away half way: the 'before')|drop_in|fall|float|sink|drive|race|climb_ceiling|ceiling_fall|crash|fly|walk|
-          orbit|explode
-  CAMERA (every shot MOVES; never repeat the previous shot's camera): push_in|pull_out|orbit|drone_rise|flyover|
-          low_hero|side_dolly|close_up|reveal|top_down
-  Rules: a person the line names (e.g. Jeff Bezos) -> kind "person" with a matching look and "label": their name.
-  Money -> cash_stack / coin_pile / money_bag / gold_bar. A before/after (dollars turned into pennies) -> the
-  'before' actor with "vanish" and the 'after' with "appear_late", both "x": 0. Numbers go on the card, not in sizes.
-  The FIRST line must show the main subject big and clear (no dark space shot to open).
-- scene: ANY other line, on any topic. A 3D set + Synaptic acting + up to 3 REAL 3D objects doing what the line says.
-  params: {"set": "space|city|lab|ocean|desert|kitchen|studio|forest|sky|body",
-           "poses": [1-3 of stand, point, present, think, shrug, scared, cheer, facepalm, arms_up, wave, hold, eat],
-           "camera": "wide|close|low|top|orbit",
-           "objects": [{"name": "snake_case noun", "desc": "what it looks like, colours", "size": metres (its real
-                        size; giant things up to 6), "place": "left|right|center|behind|above",
-                        "action": "appear|grow|shrink|fall|float|approach|spin|hold|eat|stack|none"}]}
-  hold = in Synaptic's hand; eat = he eats it (bites); stack = layers drop onto a pile (bread, lettuce, cheese...)
-  Every concrete thing the line names gets an object (a line about a drum -> a 3D drum; a volcano -> a volcano;
-  a car on the ceiling -> a car placed "above"). Numbers and abstract words do not need objects."""
-SHOTS = SHOTS.replace("{catalog}", "\n".join(f"    - {k}: {v}" for k, v in CATALOG.items()))
-
-
-def _library_list() -> str:
-    try:
-        lib = json.loads((config.ROOT / "data" / "library3d" / "models.json").read_text())
-    except (OSError, ValueError):
-        return "    (none yet)"
-    ok = [f"{k} ({str(v.get('desc', ''))[:50]})" for k, v in lib.items() if v.get("score", 0) >= 8 and v.get("spec")]
-    return "    " + (", ".join(ok[:120]) or "(none yet)")
-
-
-SHOTS = SHOTS.replace("{library}", _library_list())
-
-DIRECTOR = """You are the director of a 3D animated explainer. For EVERY line below pick the 3D shot that literally
-shows what the line says, and set its parameters so the picture changes WITH the words (thin air -> density 0.1,
-air getting thicker -> 0.6-1.0, hotter -> heat up, windy -> wind up). Consecutive lines should not repeat the
-exact same shot and parameters.
-
-{shots}
-
-Lines:
-{lines}
-
-The Saturn-fall shots only fit lines about falling into a gas planet. Use "world" for every line (the older "scene"
-template is only a last resort). Keep the same object name for the same thing across lines.
-Use the same object name every time the same thing comes back, so it looks the same across lines.
-
-Return ONLY JSON: {{"shots": [{{"line": 0, "template": "...", "params": {{...}}}}]}} (one per line, in order)."""
+from director3d import DIRECTOR, SHOTS  # noqa: E402,F401  (the director's brief)
 
 
 def _fallback(line: str) -> dict:
@@ -136,7 +61,9 @@ def main() -> int:
     if req.get("next_idea"):   # exactly what a daily slot would make: the bot's own next planned idea
         hist = json.loads(config.HISTORY_FILE.read_text())
         prev = [h["title"] for h in hist if h.get("title")]
-        idea = ideation.next_idea(prev)
+        kept = out / "idea.json"      # a retry (Google busy) makes the SAME idea, not the next one
+        idea = json.loads(kept.read_text()) if kept.exists() else ideation.next_idea(prev)
+        kept.write_text(json.dumps(idea, ensure_ascii=False))
         print(f"[plan3d] the bot's next idea: {idea.get('title') or idea['topic']}")
     else:
         idea = {"format": "classic", **req}

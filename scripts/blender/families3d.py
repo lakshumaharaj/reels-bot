@@ -436,6 +436,24 @@ def _vehicle(name, color, length=4.6, height=1.45, kind="car"):
     return r
 
 
+def bus(p, name):
+    r = _root(name)
+    paint = _mat(f"bus_{p.get('color', 'blue')}", _hex(p.get("color", "blue"), (0.1, 0.3, 0.75)), rough=0.3, metal=0.2)
+    glass = _mat("windows", (0.05, 0.07, 0.1), rough=0.05, metal=0.2)
+    L = 12.0
+    _add("cube", r, (0, 0, 1.75), (1.25, L / 2, 1.35), mat=paint, bevel=0.15)
+    _add("cube", r, (0, 0, 2.15), (1.26, L / 2 - 0.4, 0.5), mat=glass)
+    _add("cube", r, (0, -L / 2 - 0.005, 2.0), (1.1, 0.01, 0.75), mat=glass)
+    _add("cube", r, (0, -L / 2 - 0.01, 3.0), (0.9, 0.01, 0.15), mat=_mat("bus_sign", (1.0, 0.6, 0.1), emit=4))
+    tyre, rim = _mat("tyre", (0.02, 0.02, 0.02), rough=0.7), _mat("rim", (0.7, 0.7, 0.72), rough=0.2, metal=1)
+    for x in (-1.2, 1.2):
+        for y in (-L * 0.32, L * 0.3):
+            t = _add("cyl", r, (x, y, 0.5), (0.5, 0.5, 0.16), rot=(0, 90, 0), mat=tyre, radius=1, depth=2)
+            t["anim"] = "spin"
+            _add("cyl", r, (x * 1.01, y, 0.5), (0.28, 0.28, 0.165), rot=(0, 90, 0), mat=rim, radius=1, depth=2)
+    return r
+
+
 def truck(p, name):
     return _vehicle(name, p.get("color", "red"), 7.0, kind="truck")
 
@@ -594,7 +612,7 @@ def heart(p, name):
 
 BUILDERS = {"person": person, "coin": coin, "coin_pile": coin_pile, "cash_stack": cash_stack, "money_bag": money_bag,
             "gold_bar": gold_bar, "planet": planet, "skyscraper": skyscraper, "city": city, "mountain": mountain,
-            "volcano": volcano, "ship": ship, "truck": truck, "car": car, "plane": plane, "rocket": rocket,
+            "volcano": volcano, "ship": ship, "truck": truck, "bus": bus, "car": car, "plane": plane, "rocket": rocket,
             "house": house, "tree": tree, "scale": scale_balance, "pipe": pipe, "road": road, "mine": mine,
             "box": box, "phone": phone, "brain": brain, "heart": heart}
 
@@ -1004,6 +1022,117 @@ def crown(p, name):
 BUILDERS.update({"animal": animal, "fish": fish, "bird": bird, "insect": insect, "food": food, "drink": drink,
                  "laptop": laptop, "robot": robot, "clock": clock, "book": book, "bomb": bomb, "skeleton": skeleton,
                  "lightbulb": lightbulb, "atom": atom, "dna": dna, "virus": virus, "trophy": trophy, "crown": crown})
+
+
+# ------------------------------------------------------------------ physics & tech props
+def wall(p, name):
+    r = _root(name)
+    matk = p.get("material", "brick")
+    w = max(1.0, min(6.0, float(p.get("width", 3) or 3)))
+    if matk == "brick":
+        mortar = _mat("mortar", (0.75, 0.72, 0.68), 0.9)
+        _add("cube", r, (0, 0, 1.2), (w / 2, 0.1, 1.2), mat=mortar)
+        rnd = random.Random(3)
+        for row in range(16):
+            off = 0.13 if row % 2 else 0
+            x = -w / 2 + off
+            while x < w / 2 - 0.05:
+                bw = min(0.25, w / 2 - x)
+                c = (0.55 + rnd.uniform(-0.06, 0.06), 0.22 + rnd.uniform(-0.04, 0.04), 0.14)
+                _add("cube", r, (x + bw / 2, -0.005, 0.08 + row * 0.15), (bw / 2 - 0.006, 0.11, 0.07),
+                     mat=_mat(f"brick{int(c[0] * 100)}", c, 0.9))
+                x += bw
+    else:
+        col = {"concrete": (0.55, 0.55, 0.55), "wood": (0.5, 0.32, 0.16), "glass": (0.7, 0.85, 0.95),
+               "metal": (0.6, 0.62, 0.65)}.get(matk, (0.55, 0.55, 0.55))
+        _add("cube", r, (0, 0, 1.2), (w / 2, 0.1, 1.2), mat=_mat(f"wall_{matk}", col, 0.1 if matk == "glass" else 0.8,
+                                                                  0.8 if matk == "metal" else 0, alpha=0.35 if matk == "glass" else 1))
+    return r
+
+
+def antenna(p, name):
+    r = _root(name)
+    steel = _mat("mast", (0.75, 0.2, 0.15), 0.5, 0.4)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        leg = _add("cyl", r, (math.cos(a) * 0.35, math.sin(a) * 0.35, 2.0), (0.03, 0.03, 2.05), rot=(0, 0, 0), mat=steel,
+                   radius=1, depth=2)
+        leg.rotation_euler = (math.radians(4.5) * math.sin(a), -math.radians(4.5) * math.cos(a), 0)
+    for z in range(1, 8):
+        _add("torus", r, (0, 0, z * 0.55), (1, 1, 1), mat=steel, major_radius=0.35 - z * 0.035, minor_radius=0.015)
+    for a in (0, 2.1, 4.2):
+        _add("cube", r, (math.cos(a) * 0.15, math.sin(a) * 0.15, 3.6), (0.05, 0.12, 0.35), rot=(0, 0, math.degrees(a)),
+             mat=_mat("panel", (0.9, 0.9, 0.9), 0.4))
+    s = _add("sphere", r, (0, 0, 4.15), (0.08,) * 3, mat=_mat("beacon", (1.0, 0.1, 0.05), emit=20), radius=1)
+    s["anim"] = "flicker"
+    return r
+
+
+def speaker(p, name):
+    r = _root(name)
+    _add("cube", r, (0, 0, 0.6), (0.35, 0.3, 0.6), mat=_mat("cabinet", (0.08, 0.08, 0.09), 0.5), bevel=0.03)
+    for z, rad in ((0.85, 0.25), (0.35, 0.13)):
+        c = _add("cyl", r, (0, -0.3, z), (rad, rad, 0.03), rot=(90, 0, 0), mat=_mat("cone", (0.15, 0.15, 0.16), 0.7),
+                 radius=1, depth=2)
+        c["anim"] = "pulse"
+    return r
+
+
+def satellite(p, name):
+    r = _root(name)
+    gold = _mat("foil", (0.95, 0.7, 0.25), 0.3, 1.0)
+    panel = _mat("solar", (0.05, 0.1, 0.35), 0.15, 0.6)
+    _add("cube", r, (0, 0, 1.0), (0.3, 0.3, 0.35), mat=gold, bevel=0.02)
+    for x in (-1.0, 1.0):
+        _add("cube", r, (x, 0, 1.0), (0.6, 0.25, 0.01), mat=panel)
+        _add("cyl", r, (x * 0.4, 0, 1.0), (0.015, 0.015, 0.1), rot=(0, 90, 0), mat=gold, radius=1, depth=2)
+    _add("cone", r, (0, -0.4, 1.0), (0.3, 0.3, 0.12), rot=(-90, 0, 0), mat=_mat("dish", (0.92, 0.92, 0.92), 0.3),
+         radius1=1, depth=1)
+    return r
+
+
+def magnet(p, name):
+    r = _root(name)
+    red, steel = _mat("magnet_red", (0.85, 0.08, 0.06), 0.4), _mat("magnet_tip", (0.8, 0.8, 0.82), 0.3, 1.0)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.4, minor_radius=0.12, location=(0, 0, 0.9), rotation=(math.radians(90), 0, 0))
+    t = bpy.context.active_object
+    t.data.materials.append(red)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for v in t.data.vertices:
+        v.select = v.co.y < -0.05            # open the ring at the bottom: a horseshoe
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.delete(type="VERT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    t.parent = r
+    for x in (-0.4, 0.4):
+        _add("cyl", r, (x, 0, 0.6), (0.12, 0.12, 0.3), mat=red, radius=1, depth=2)
+        _add("cyl", r, (x, 0, 0.22), (0.125, 0.125, 0.08), mat=steel, radius=1, depth=2)
+    return r
+
+
+def battery(p, name):
+    r = _root(name)
+    _add("cyl", r, (0, 0, 0.5), (0.22, 0.22, 0.5), mat=_mat("batt", (0.1, 0.1, 0.1), 0.3), radius=1, depth=2)
+    _add("cyl", r, (0, 0, 0.75), (0.225, 0.225, 0.25), mat=_mat("batt_top", (0.95, 0.6, 0.1), 0.3, 0.3), radius=1, depth=2)
+    _add("cyl", r, (0, 0, 1.03), (0.07, 0.07, 0.03), mat=_mat("terminal", (0.8, 0.8, 0.82), 0.2, 1.0), radius=1, depth=2)
+    return r
+
+
+def sun_disc(p, name):
+    r = _root(name)
+    # high in the sky behind the scene, not in front of it
+    _add("sphere", r, (0, 4.0, 6.5), (1.1, 1.1, 1.1), mat=_mat("sunball", (1.0, 0.75, 0.25), emit=25), radius=1)
+    _add("sphere", r, (0, 4.0, 6.5), (1.5, 1.5, 1.5), mat=_mat("corona", (1.0, 0.55, 0.15), emit=4, alpha=0.25), radius=1)
+    bpy.ops.object.light_add(type="POINT", location=(0, 2, 6))
+    lt = bpy.context.active_object
+    lt.data.energy, lt.data.color, lt.parent = 3000, (1.0, 0.85, 0.6), r
+    return r
+
+
+BUILDERS.update({"wall": wall, "antenna": antenna, "speaker": speaker, "satellite": satellite, "magnet": magnet,
+                 "battery": battery, "sun_disc": sun_disc})
 
 
 def build(kind: str, params: dict | None = None, name: str | None = None):

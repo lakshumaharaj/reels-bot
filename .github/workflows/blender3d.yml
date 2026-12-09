@@ -113,14 +113,14 @@ jobs:
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -q bpy==5.3.1 numpy requests
+      - run: pip install -q bpy==5.3.1 numpy requests pillow
       - uses: actions/download-artifact@v4
         with:
           name: plan3d
@@ -136,6 +136,8 @@ jobs:
         run: |
           python scripts/blender/library3d.py ensure out3d/plan.json
           python scripts/blender/assets3d.py prefetch out3d/plan.json
+          # preview check before the long render: weak shots are re-planned and previewed again (2 rounds), else stop
+          python scripts/blender/preview3d.py out3d
       - name: Keep the new 3D objects in the library
         run: |
           git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
