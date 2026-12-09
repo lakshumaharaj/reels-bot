@@ -298,6 +298,11 @@ def main() -> int:
                           for i in incidents if i.get("status") == "open"],
         "actions": (health.get("actions", []) + [f"{NOW:%d %b %H:%M} UTC: {a}" for a in actions])[-30:],
     })
+    try:
+        import guard3d
+        health["3d"] = dict(guard3d.LAST_REPORT)
+    except Exception:  # noqa: BLE001
+        pass
     _save(HEALTH, health)
     print(f"[problems] last 24 h: {len(posted)}/{len(config.SLOTS_UTC)} posted, {spares} spare(s); "
           f"{len(seen_now)} problem kind(s) seen; actions: {actions or 'none needed'}")

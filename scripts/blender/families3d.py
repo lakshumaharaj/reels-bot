@@ -599,6 +599,413 @@ BUILDERS = {"person": person, "coin": coin, "coin_pile": coin_pile, "cash_stack"
             "box": box, "phone": phone, "brain": brain, "heart": heart}
 
 
+# ------------------------------------------------------------------ animals
+ANIMALS = {  # body length, leg height, body colour, belly/spot colour, features
+    "dog": (1.0, 0.45, (0.55, 0.35, 0.18), (0.85, 0.75, 0.6), {"ears": "flop", "tail": 0.35}),
+    "cat": (0.7, 0.3, (0.85, 0.5, 0.2), (0.95, 0.9, 0.85), {"ears": "point", "tail": 0.5}),
+    "lion": (1.9, 0.75, (0.8, 0.6, 0.3), (0.9, 0.75, 0.5), {"ears": "round", "mane": (0.55, 0.3, 0.1), "tail": 0.8}),
+    "tiger": (1.9, 0.7, (0.95, 0.5, 0.1), (0.95, 0.95, 0.9), {"ears": "round", "stripes": (0.05, 0.03, 0.02), "tail": 0.9}),
+    "elephant": (3.2, 1.6, (0.45, 0.45, 0.47), (0.4, 0.4, 0.42), {"ears": "big", "trunk": True, "tail": 0.6}),
+    "horse": (2.0, 1.1, (0.4, 0.22, 0.1), (0.3, 0.17, 0.08), {"ears": "point", "neck": 0.9, "tail": 0.7}),
+    "cow": (2.0, 0.9, (0.95, 0.95, 0.95), (0.05, 0.05, 0.05), {"ears": "side", "spots": True, "tail": 0.7}),
+    "bear": (1.8, 0.7, (0.3, 0.18, 0.08), (0.35, 0.22, 0.1), {"ears": "round", "tail": 0.1}),
+    "pig": (1.1, 0.4, (0.95, 0.65, 0.65), (0.9, 0.6, 0.6), {"ears": "point", "snout": True, "tail": 0.15}),
+    "sheep": (1.1, 0.5, (0.95, 0.95, 0.9), (0.1, 0.1, 0.1), {"ears": "side", "wool": True, "tail": 0.1}),
+    "giraffe": (2.0, 1.8, (0.9, 0.65, 0.3), (0.5, 0.28, 0.1), {"ears": "point", "neck": 2.0, "spots": True, "tail": 0.6}),
+    "zebra": (1.9, 1.0, (0.95, 0.95, 0.95), (0.03, 0.03, 0.03), {"ears": "point", "stripes": (0.03, 0.03, 0.03), "neck": 0.8, "tail": 0.6}),
+    "wolf": (1.3, 0.6, (0.5, 0.5, 0.52), (0.85, 0.85, 0.85), {"ears": "point", "tail": 0.5}),
+    "fox": (0.9, 0.4, (0.9, 0.4, 0.1), (0.95, 0.95, 0.95), {"ears": "point", "tail": 0.6}),
+    "rabbit": (0.4, 0.15, (0.75, 0.7, 0.65), (0.95, 0.95, 0.95), {"ears": "long", "tail": 0.08}),
+    "mouse": (0.25, 0.08, (0.6, 0.6, 0.62), (0.9, 0.8, 0.8), {"ears": "big_round", "tail": 0.3}),
+}
+
+
+def animal(p, name):
+    """A four-legged animal at its real size (scaled up if tiny so it reads on screen)."""
+    sp = p.get("species", "dog") if p.get("species") in ANIMALS else "dog"
+    L, legh, col, col2, fx = ANIMALS[sp]
+    k = max(1.0, 0.8 / L)                         # a mouse is shown bigger than life
+    L, legh = L * k, legh * k
+    r = _root(name)
+    body, belly = _mat(f"{sp}_body", col, 0.85), _mat(f"{sp}_belly", col2, 0.85)
+    dark = _mat("eye", (0.02, 0.02, 0.02), rough=0.15)
+    bw, bh = L * 0.28, L * 0.3
+    z = legh + bh * 0.5
+    _add("sphere", r, (0, 0, z), (bw, L / 2, bh / 2 * 1.1), mat=body, radius=1)
+    if fx.get("wool"):
+        for i in range(10):
+            a = i * 0.63
+            _add("ico", r, (math.cos(a) * bw * 0.7, math.sin(a) * L * 0.35, z + bh * 0.25), (bw * 0.45,) * 3, mat=body,
+                 subdivisions=2)
+    for x in (-bw * 0.55, bw * 0.55):            # legs
+        for y in (-L * 0.32, L * 0.32):
+            _add("cyl", r, (x, y, legh / 2), (L * 0.06, L * 0.06, legh / 2 + 0.02), mat=body, radius=1, depth=2)
+            _add("cyl", r, (x, y, 0.02), (L * 0.065, L * 0.065, 0.02), mat=dark if sp in ("horse", "zebra", "cow", "giraffe", "pig", "sheep") else body,
+                 radius=1, depth=2)
+    neck = fx.get("neck", 0.25) * k
+    base = Vector((0, -L * 0.4, z + bh * 0.25))
+    headp = base + Vector((0, -L * 0.12 - neck * 0.3, neck * 0.9 + L * 0.05))
+    hx, hy, hz = headp
+    if neck > 0.4:                       # a long neck joins the body to the head (giraffe, horse, zebra)
+        d = headp - base
+        nk = _add("cyl", r, tuple((base + headp) / 2), (L * 0.07, L * 0.07, d.length / 2), mat=body, radius=1, depth=2)
+        nk.rotation_euler = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler()
+    hs = L * (0.17 if sp not in ("elephant", "horse", "giraffe") else 0.14)
+    head = _add("sphere", r, (hx, hy, hz), (hs, hs * 1.25, hs), mat=body, radius=1)
+    del head
+    _add("sphere", r, (hx, hy - hs * 0.95, hz - hs * 0.25), (hs * 0.55, hs * 0.6, hs * 0.45),
+         mat=belly if sp not in ("pig",) else body, radius=1)                                   # muzzle
+    _add("sphere", r, (hx, hy - hs * 1.45, hz - hs * 0.15), (hs * 0.15, hs * 0.1, hs * 0.12), mat=dark, radius=1)  # nose
+    for x in (-hs * 0.45, hs * 0.45):
+        _add("sphere", r, (x, hy - hs * 0.85, hz + hs * 0.3), (hs * 0.14, hs * 0.1, hs * 0.14), mat=dark, radius=1)
+        ears = fx.get("ears", "point")
+        if ears == "long":
+            _add("sphere", r, (x * 0.8, hy, hz + hs * 1.6), (hs * 0.18, hs * 0.1, hs * 0.75), mat=body, radius=1)
+        elif ears == "big":
+            _add("sphere", r, (x * 2.2, hy + hs * 0.2, hz), (hs * 0.1, hs * 0.75, hs * 0.85), mat=body, radius=1)
+        elif ears in ("round", "big_round"):
+            _add("sphere", r, (x * 1.1, hy, hz + hs * 0.85), ((hs * 0.3 if ears == "round" else hs * 0.5),) * 3, mat=body, radius=1)
+        elif ears == "flop":
+            _add("sphere", r, (x * 1.5, hy, hz + hs * 0.2), (hs * 0.15, hs * 0.3, hs * 0.55), mat=_mat(f"{sp}_ear", tuple(c * 0.6 for c in col)), radius=1)
+        else:
+            _add("cone", r, (x * 1.0, hy, hz + hs * 0.95), (hs * 0.28, hs * 0.18, hs * 0.5), mat=body, radius1=1, depth=1)
+    if fx.get("mane"):
+        _add("sphere", r, (hx, hy + hs * 0.3, hz), (hs * 1.6, hs * 1.0, hs * 1.6), mat=_mat("mane", fx["mane"], 0.95), radius=1)
+    if fx.get("trunk"):
+        _add("cone", r, (hx, hy - hs * 1.3, hz - hs * 0.9), (hs * 0.3, hs * 0.3, hs * 1.6), rot=(-15, 0, 0), mat=body,
+             radius1=1, radius2=0.5, depth=1)
+        for x in (-hs * 0.4, hs * 0.4):
+            _add("cone", r, (x, hy - hs * 1.1, hz - hs * 0.5), (0.06 * k, 0.06 * k, hs * 0.8), rot=(-70, 0, 0),
+                 mat=_mat("tusk", (0.95, 0.92, 0.85), 0.3), radius1=1, depth=1)
+    if fx.get("snout"):
+        _add("cyl", r, (hx, hy - hs * 1.2, hz - hs * 0.1), (hs * 0.35, hs * 0.35, hs * 0.2), rot=(90, 0, 0),
+             mat=_mat("snout", (0.95, 0.55, 0.6), 0.6), radius=1, depth=2)
+    if fx.get("stripes"):
+        sm = _mat(f"{sp}_stripe", fx["stripes"], 0.85)
+        for i in range(9):
+            _add("torus", r, (0, -L * 0.36 + i * L * 0.09, z), (bw * 1.02, bh * 0.55, 1), rot=(90, 0, 0), mat=sm,
+                 major_radius=1, minor_radius=0.03)
+    if fx.get("spots"):
+        rnd = random.Random(sp)
+        sm = _mat(f"{sp}_spot", col2, 0.85)
+        for i in range(14):
+            a = rnd.uniform(0, 6.28)
+            _add("sphere", r, (math.cos(a) * bw * 0.95, rnd.uniform(-L * 0.4, L * 0.4), z + math.sin(a) * bh * 0.5),
+                 (bw * 0.25, bw * 0.3, bw * 0.08), rot=(0, math.degrees(a) - 90, 0), mat=sm, radius=1)
+    tl = fx.get("tail", 0.3) * k
+    tail = _add("cyl", r, (0, L * 0.5 + tl * 0.4, z + bh * 0.2), (L * 0.025, L * 0.025, tl / 2), rot=(-55, 0, 0),
+                mat=body, radius=1, depth=2)
+    tail["anim"] = "sway"
+    return r
+
+
+def fish(p, name):
+    sp = p.get("species", "goldfish")
+    r = _root(name)
+    spec = {"goldfish": ((1.0, 0.45, 0.05), 0.6), "shark": ((0.45, 0.5, 0.58), 3.5), "whale": ((0.2, 0.25, 0.35), 8.0),
+            "dolphin": ((0.5, 0.58, 0.68), 2.5), "clownfish": ((1.0, 0.45, 0.05), 0.5)}.get(sp, ((1.0, 0.45, 0.05), 0.6))
+    col, L = spec
+    L = max(L, 0.6)
+    body = _mat(f"{sp}_skin", col, 0.35)
+    _add("sphere", r, (0, 0, L * 0.4), (L * 0.17, L / 2, L * 0.2), mat=body, radius=1)
+    _add("cone", r, (0, L * 0.55, L * 0.4), (L * 0.02, L * 0.25, L * 0.25), rot=(0, 90, 0), mat=body, radius1=1, depth=0.4)
+    _add("cone", r, (0, 0, L * 0.6), (L * 0.03, L * 0.12, L * 0.15), mat=body, radius1=1, depth=1)
+    for x in (-L * 0.1, L * 0.1):
+        _add("sphere", r, (x, -L * 0.36, L * 0.45), (L * 0.035,) * 3, mat=_mat("eye", (0.02, 0.02, 0.02), 0.1), radius=1)
+    if sp == "clownfish":
+        for y in (-0.15, 0.1):
+            _add("torus", r, (0, y * L, L * 0.4), (L * 0.17, L * 0.2, 1), rot=(90, 0, 0), mat=_mat("white", (0.95, 0.95, 0.95)),
+                 major_radius=1, minor_radius=0.12)
+    if sp == "shark":
+        _add("sphere", r, (0, -L * 0.3, L * 0.33), (L * 0.1, L * 0.06, L * 0.04), mat=_mat("belly", (0.9, 0.9, 0.92)), radius=1)
+    r.children[0]["anim"] = "wobble"
+    return r
+
+
+def bird(p, name):
+    sp = p.get("species", "parrot")
+    cols = {"eagle": ((0.3, 0.18, 0.08), (0.95, 0.95, 0.95)), "parrot": ((0.1, 0.6, 0.15), (0.9, 0.1, 0.1)),
+            "penguin": ((0.05, 0.05, 0.07), (0.95, 0.95, 0.95)), "pigeon": ((0.5, 0.52, 0.58), (0.45, 0.5, 0.55)),
+            "owl": ((0.45, 0.3, 0.15), (0.85, 0.75, 0.55)), "chicken": ((0.95, 0.93, 0.9), (0.85, 0.1, 0.1))}
+    c1, c2 = cols.get(sp, cols["parrot"])
+    r = _root(name)
+    body, head_c = _mat(f"{sp}_body", c1, 0.8), _mat(f"{sp}_head", c2 if sp in ("eagle", "parrot") else c1, 0.8)
+    _add("sphere", r, (0, 0, 0.45), (0.25, 0.32, 0.35), mat=body, radius=1)
+    if sp in ("penguin", "owl"):
+        _add("sphere", r, (0, -0.12, 0.42), (0.18, 0.2, 0.28), mat=_mat(f"{sp}_belly", c2, 0.8), radius=1)
+    _add("sphere", r, (0, -0.15, 0.85), (0.17, 0.17, 0.17), mat=head_c, radius=1)
+    _add("cone", r, (0, -0.33, 0.82), (0.05, 0.05, 0.12), rot=(90, 0, 0), mat=_mat("beak", (0.95, 0.7, 0.1), 0.4), radius1=1, depth=1)
+    for x in (-0.07, 0.07):
+        _add("sphere", r, (x, -0.29, 0.9), (0.03,) * 3, mat=_mat("eye", (0.02, 0.02, 0.02), 0.1), radius=1)
+        w = _add("sphere", r, (x * 4, 0.05, 0.5), (0.05, 0.28, 0.2), mat=body, radius=1)
+        w["anim"] = "flap"
+        _add("cyl", r, (x * 1.3, 0, 0.08), (0.015, 0.015, 0.08), mat=_mat("legs", (0.95, 0.6, 0.1)), radius=1, depth=2)
+    if sp == "chicken":
+        _add("sphere", r, (0, -0.12, 1.02), (0.04, 0.08, 0.06), mat=_mat("comb", (0.9, 0.1, 0.1)), radius=1)
+    return r
+
+
+def insect(p, name):
+    sp = p.get("species", "spider")
+    r = _root(name)
+    col = {"spider": (0.08, 0.06, 0.05), "ant": (0.15, 0.05, 0.03), "bee": (0.95, 0.75, 0.1), "ladybug": (0.85, 0.05, 0.05)}.get(sp, (0.1, 0.1, 0.1))
+    body = _mat(f"{sp}_body", col, 0.4)
+    dark = _mat("insect_dark", (0.03, 0.03, 0.03), 0.4)
+    _add("sphere", r, (0, 0.25, 0.3), (0.28, 0.35, 0.25), mat=body, radius=1)
+    _add("sphere", r, (0, -0.2, 0.28), (0.18, 0.18, 0.16), mat=dark if sp != "ladybug" else dark, radius=1)
+    legs = 8 if sp == "spider" else 6
+    for i in range(legs):
+        side = -1 if i % 2 else 1
+        y = -0.15 + (i // 2) * 0.12
+        leg = _add("cyl", r, (side * 0.35, y, 0.2), (0.02, 0.02, 0.22), rot=(0, side * 55, 0), mat=dark, radius=1, depth=2)
+        leg["anim"] = "wobble"
+    if sp == "bee":
+        for y in (0.15, 0.35):
+            _add("torus", r, (0, y, 0.3), (0.28, 0.25, 1), rot=(90, 0, 0), mat=dark, major_radius=1, minor_radius=0.08)
+    if sp == "ladybug":
+        for i in range(6):
+            _add("sphere", r, ((i % 2 - 0.5) * 0.25, 0.1 + (i // 2) * 0.12, 0.5), (0.05, 0.05, 0.02), mat=dark, radius=1)
+    for x in (-0.07, 0.07):
+        _add("sphere", r, (x, -0.35, 0.34), (0.04,) * 3, mat=_mat("bug_eye", (0.9, 0.9, 0.9), 0.1), radius=1)
+    return r
+
+
+# ------------------------------------------------------------------ food, drinks, things
+def food(p, name):
+    kind = p.get("kind", "sandwich")
+    r = _root(name)
+    M_ = _mat
+    if kind in ("sandwich", "burger"):
+        bread = M_("bread", (0.85, 0.6, 0.3), 0.8)
+        layers = [("lettuce", (0.3, 0.7, 0.15), 0.03), ("tomato", (0.85, 0.12, 0.08), 0.03), ("cheese", (1.0, 0.8, 0.2), 0.02)]
+        layers.insert(0, ("meat", (0.45, 0.22, 0.12) if kind == "burger" else (0.9, 0.55, 0.55), 0.05))
+        z = 0.0
+        if kind == "burger":
+            _add("cyl", r, (0, 0, 0.04), (0.25, 0.25, 0.04), mat=bread, radius=1, depth=2)
+        else:
+            _add("cube", r, (0, 0, 0.03), (0.22, 0.22, 0.03), mat=bread, bevel=0.02)
+        z = 0.07
+        for nm, col, th in layers:
+            if kind == "burger":
+                _add("cyl", r, (0, 0, z + th / 2), (0.27, 0.27, th / 2), mat=M_(nm, col, 0.6), radius=1, depth=2)
+            else:
+                _add("cube", r, (0, 0, z + th / 2), (0.235, 0.235, th / 2), mat=M_(nm, col, 0.6), bevel=0.01)
+            z += th
+        if kind == "burger":
+            _add("sphere", r, (0, 0, z + 0.02), (0.25, 0.25, 0.14), mat=bread, radius=1)
+        else:
+            _add("cube", r, (0, 0, z + 0.03), (0.22, 0.22, 0.03), mat=bread, bevel=0.02)
+        r.scale = (2, 2, 2)
+    elif kind == "pizza":
+        _add("cyl", r, (0, 0, 0.02), (0.6, 0.6, 0.02), mat=M_("crust", (0.85, 0.6, 0.3), 0.8), radius=1, depth=2)
+        _add("cyl", r, (0, 0, 0.045), (0.55, 0.55, 0.008), mat=M_("cheese", (1.0, 0.8, 0.3), 0.6), radius=1, depth=2)
+        rnd = random.Random(1)
+        for i in range(12):
+            a, d = rnd.uniform(0, 6.28), rnd.uniform(0, 0.45)
+            _add("cyl", r, (math.cos(a) * d, math.sin(a) * d, 0.055), (0.06, 0.06, 0.006), mat=M_("pepperoni", (0.7, 0.1, 0.05)),
+                 radius=1, depth=2)
+    elif kind == "donut":
+        _add("torus", r, (0, 0, 0.12), (1, 1, 1), mat=M_("dough", (0.85, 0.55, 0.25), 0.7), major_radius=0.25, minor_radius=0.12)
+        _add("torus", r, (0, 0, 0.15), (1, 1, 0.8), mat=M_("icing", (0.95, 0.45, 0.65), 0.3), major_radius=0.25, minor_radius=0.11)
+        r.scale = (2, 2, 2)
+    elif kind == "cake":
+        for k, (rad, col) in enumerate(((0.5, (0.95, 0.85, 0.75)), (0.38, (0.95, 0.6, 0.7)), (0.26, (0.95, 0.85, 0.75)))):
+            _add("cyl", r, (0, 0, 0.15 + k * 0.28), (rad, rad, 0.14), mat=M_(f"cake{k}", col, 0.6), radius=1, depth=2)
+        _add("cyl", r, (0, 0, 1.0), (0.02, 0.02, 0.1), mat=M_("candle", (0.3, 0.5, 1.0)), radius=1, depth=2)
+        _add("sphere", r, (0, 0, 1.13), (0.03, 0.03, 0.05), mat=M_("flame", (1.0, 0.7, 0.2), emit=20), radius=1)
+    elif kind == "banana":
+        for i in range(8):
+            a = math.radians(-50 + i * 14)
+            _add("sphere", r, (0, math.sin(a) * 0.5, 0.2 + (1 - math.cos(a)) * 0.5), (0.09, 0.1, 0.09),
+                 mat=M_("banana", (1.0, 0.85, 0.2), 0.6), radius=1)
+    elif kind == "ice_cream":
+        _add("cone", r, (0, 0, 0.3), (0.15, 0.15, 0.6), rot=(180, 0, 0), mat=M_("wafer", (0.85, 0.6, 0.3)), radius1=1, depth=1)
+        _add("sphere", r, (0, 0, 0.65), (0.17, 0.17, 0.17), mat=M_("scoop", (0.95, 0.6, 0.7), 0.5), radius=1)
+        r.scale = (2, 2, 2)
+    elif kind == "egg":
+        _add("sphere", r, (0, 0, 0.3), (0.22, 0.22, 0.3), mat=M_("egg", (0.95, 0.9, 0.8), 0.5), radius=1)
+    elif kind == "cookie":
+        _add("cyl", r, (0, 0, 0.04), (0.35, 0.35, 0.04), mat=M_("cookie", (0.8, 0.55, 0.3), 0.8), radius=1, depth=2)
+        rnd = random.Random(2)
+        for i in range(9):
+            a, d = rnd.uniform(0, 6.28), rnd.uniform(0, 0.28)
+            _add("sphere", r, (math.cos(a) * d, math.sin(a) * d, 0.08), (0.035,) * 3, mat=M_("choc", (0.2, 0.1, 0.05)), radius=1)
+    else:   # apple
+        _add("sphere", r, (0, 0, 0.3), (0.3, 0.3, 0.28), mat=M_("apple", (0.8, 0.05, 0.05), 0.35), radius=1)
+        _add("cyl", r, (0, 0, 0.6), (0.015, 0.015, 0.06), mat=M_("stem", (0.3, 0.18, 0.08)), radius=1, depth=2)
+        _add("sphere", r, (0.06, 0, 0.64), (0.07, 0.03, 0.015), mat=M_("leafy", (0.2, 0.6, 0.15)), radius=1)
+    return r
+
+
+def drink(p, name):
+    kind = p.get("kind", "soda_can")
+    r = _root(name)
+    if kind == "coffee_cup":
+        _add("cyl", r, (0, 0, 0.25), (0.2, 0.2, 0.25), mat=_mat("cup", (0.95, 0.95, 0.95), 0.3), radius=1, depth=2)
+        _add("torus", r, (0.22, 0, 0.27), (1, 1, 1), rot=(90, 0, 0), mat=_mat("cup", (0.95, 0.95, 0.95), 0.3), major_radius=0.08, minor_radius=0.02)
+        _add("cyl", r, (0, 0, 0.47), (0.18, 0.18, 0.01), mat=_mat("coffee", (0.25, 0.12, 0.05), 0.1), radius=1, depth=2)
+    elif kind == "water_bottle":
+        _add("cyl", r, (0, 0, 0.45), (0.12, 0.12, 0.45), mat=_mat("bottle", (0.7, 0.85, 1.0), 0.05, alpha=0.4), radius=1, depth=2)
+        _add("cyl", r, (0, 0, 0.95), (0.05, 0.05, 0.05), mat=_mat("cap", (0.1, 0.3, 0.9)), radius=1, depth=2)
+    elif kind == "glass_of_milk":
+        _add("cyl", r, (0, 0, 0.3), (0.15, 0.15, 0.3), mat=_mat("milk", (0.97, 0.97, 0.95), 0.3), radius=1, depth=2)
+    else:
+        _add("cyl", r, (0, 0, 0.3), (0.12, 0.12, 0.3), mat=_mat("can", (0.85, 0.05, 0.05), 0.2, 0.6), radius=1, depth=2)
+        _add("cyl", r, (0, 0, 0.61), (0.11, 0.11, 0.01), mat=_mat("lid", (0.8, 0.8, 0.82), 0.2, 1.0), radius=1, depth=2)
+    r.scale = (2, 2, 2)
+    return r
+
+
+def laptop(p, name):
+    r = _root(name)
+    alu = _mat("aluminium", (0.75, 0.76, 0.78), 0.25, 0.8)
+    _add("cube", r, (0, 0, 0.02), (0.35, 0.24, 0.02), mat=alu, bevel=0.01)
+    _add("cube", r, (0, 0.24, 0.24), (0.35, 0.01, 0.22), rot=(-15, 0, 0), mat=alu, bevel=0.01)
+    _add("cube", r, (0, 0.225, 0.24), (0.32, 0.002, 0.19), rot=(-15, 0, 0), mat=_mat("lscreen", (0.2, 0.5, 1.0), emit=2))
+    _add("cube", r, (0, -0.02, 0.041), (0.3, 0.14, 0.002), mat=_mat("keys", (0.1, 0.1, 0.1)))
+    r.scale = (2.5, 2.5, 2.5)
+    return r
+
+
+def robot(p, name):
+    r = _root(name)
+    metal = _mat("robot", (0.75, 0.78, 0.82), 0.3, 0.8)
+    _add("cube", r, (0, 0, 0.9), (0.3, 0.2, 0.35), mat=metal, bevel=0.06)
+    _add("cube", r, (0, 0, 1.45), (0.22, 0.2, 0.18), mat=metal, bevel=0.05)
+    for x in (-0.09, 0.09):
+        _add("sphere", r, (x, -0.2, 1.48), (0.05,) * 3, mat=_mat("robot_eye", (0.2, 0.8, 1.0), emit=8), radius=1)
+        _add("cyl", r, (x * 1.3, 0, 0.3), (0.07, 0.07, 0.3), mat=metal, radius=1, depth=2)
+    for x in (-0.38, 0.38):
+        _add("cyl", r, (x, 0, 0.9), (0.06, 0.06, 0.3), mat=metal, radius=1, depth=2)
+    _add("cyl", r, (0, 0, 1.7), (0.01, 0.01, 0.08), mat=metal, radius=1, depth=2)
+    _add("sphere", r, (0, 0, 1.8), (0.04,) * 3, mat=_mat("antenna", (1.0, 0.2, 0.2), emit=6), radius=1)
+    return r
+
+
+def clock(p, name):
+    r = _root(name)
+    _add("cyl", r, (0, 0, 0.8), (0.75, 0.75, 0.06), rot=(90, 0, 0), mat=_mat("clockface", (0.97, 0.97, 0.95), 0.4), radius=1, depth=2)
+    _add("torus", r, (0, -0.06, 0.8), (1, 1, 1), rot=(90, 0, 0), mat=_mat("clockrim", (0.2, 0.2, 0.22), 0.3, 0.6), major_radius=0.75, minor_radius=0.05)
+    try:
+        hh, mm = (int(x) for x in str(p.get("time", "10:10")).split(":"))
+    except ValueError:
+        hh, mm = 10, 10
+    dark = _mat("hands", (0.05, 0.05, 0.05))
+    for ang, ln in ((-(hh % 12 + mm / 60) * 30, 0.4), (-mm * 6, 0.6)):
+        h = _add("cube", r, (0, -0.08, 0.8), (0.025, 0.01, ln / 2), mat=dark)
+        h.rotation_euler = (0, math.radians(ang), 0)
+        h.location = (math.sin(math.radians(-ang)) * ln / 2, -0.08, 0.8 + math.cos(math.radians(-ang)) * ln / 2)
+    return r
+
+
+def book(p, name):
+    r = _root(name)
+    _add("cube", r, (0, 0, 0.1), (0.3, 0.42, 0.1), mat=_mat("cover", _hex(p.get("color", "red"), (0.6, 0.1, 0.1)), 0.6), bevel=0.01)
+    _add("cube", r, (0.01, 0, 0.1), (0.295, 0.41, 0.09), mat=_mat("pages", (0.95, 0.93, 0.85), 0.9))
+    r.scale = (2, 2, 2)
+    return r
+
+
+def bomb(p, name):
+    r = _root(name)
+    _add("sphere", r, (0, 0, 0.5), (0.5, 0.5, 0.5), mat=_mat("bomb", (0.05, 0.05, 0.06), 0.3, 0.3), radius=1)
+    _add("cyl", r, (0, 0, 1.02), (0.12, 0.12, 0.06), mat=_mat("bombcap", (0.3, 0.3, 0.32), 0.3, 0.8), radius=1, depth=2)
+    _add("cyl", r, (0.05, 0, 1.18), (0.015, 0.015, 0.12), rot=(0, 20, 0), mat=_mat("fuse", (0.7, 0.6, 0.4)), radius=1, depth=2)
+    s = _add("sphere", r, (0.1, 0, 1.32), (0.05,) * 3, mat=_mat("spark", (1.0, 0.7, 0.2), emit=25), radius=1)
+    s["anim"] = "flicker"
+    return r
+
+
+def skeleton(p, name):
+    r = _root(name)
+    bone = _mat("bone", (0.93, 0.9, 0.82), 0.5)
+    _add("sphere", r, (0, 0, 1.68), (0.1, 0.12, 0.13), mat=bone, radius=1)
+    for x in (-0.04, 0.04):
+        _add("sphere", r, (x, -0.1, 1.7), (0.025,) * 3, mat=_mat("socket", (0.02, 0.02, 0.02)), radius=1)
+    _add("cyl", r, (0, 0, 1.2), (0.025, 0.025, 0.35), mat=bone, radius=1, depth=2)
+    for k in range(6):
+        _add("torus", r, (0, 0, 1.4 - k * 0.07), (1, 0.7, 1), mat=bone, major_radius=0.16 - k * 0.008, minor_radius=0.012)
+    _add("torus", r, (0, 0, 0.88), (1, 0.6, 1), mat=bone, major_radius=0.14, minor_radius=0.03)
+    for x in (-0.1, 0.1):
+        _add("cyl", r, (x, 0, 0.45), (0.02, 0.02, 0.42), mat=bone, radius=1, depth=2)
+    for x in (-0.22, 0.22):
+        _add("cyl", r, (x, 0, 1.12), (0.018, 0.018, 0.3), mat=bone, radius=1, depth=2)
+    return r
+
+
+def lightbulb(p, name):
+    r = _root(name)
+    _add("sphere", r, (0, 0, 0.75), (0.35, 0.35, 0.4), mat=_mat("bulb", (1.0, 0.9, 0.5), 0.1, emit=6, alpha=0.7), radius=1)
+    _add("cyl", r, (0, 0, 0.3), (0.15, 0.15, 0.15), mat=_mat("base", (0.7, 0.7, 0.72), 0.3, 1.0), radius=1, depth=2)
+    return r
+
+
+def atom(p, name):
+    r = _root(name)
+    _add("sphere", r, (0, 0, 1.0), (0.25, 0.25, 0.25), mat=_mat("nucleus", (1.0, 0.3, 0.2), 0.3, emit=2), radius=1)
+    for k, rot in enumerate(((60, 0, 0), (-60, 0, 0), (0, 90, 0))):
+        _add("torus", r, (0, 0, 1.0), (1, 1, 1), rot=rot, mat=_mat("orbit", (0.4, 0.7, 1.0), emit=3), major_radius=0.9, minor_radius=0.012)
+        e = _add("sphere", r, (0.9 * math.cos(k * 2), 0.9 * math.sin(k * 2) * 0.5, 1.0 + 0.4 * (k - 1)), (0.07,) * 3,
+                 mat=_mat("electron", (0.3, 0.8, 1.0), emit=8), radius=1)
+        e["anim"] = "bob"
+    return r
+
+
+def dna(p, name):
+    r = _root(name)
+    a_m, b_m = _mat("dna_a", (0.2, 0.5, 1.0), 0.3, emit=1), _mat("dna_b", (1.0, 0.3, 0.5), 0.3, emit=1)
+    for i in range(24):
+        a = i * 0.45
+        z = 0.15 + i * 0.12
+        p1 = (math.cos(a) * 0.45, math.sin(a) * 0.45, z)
+        p2 = (-p1[0], -p1[1], z)
+        _add("sphere", r, p1, (0.07,) * 3, mat=a_m, radius=1)
+        _add("sphere", r, p2, (0.07,) * 3, mat=b_m, radius=1)
+        _add("cyl", r, (0, 0, z), (0.018, 0.018, 0.45), rot=(90, 0, math.degrees(a) + 90), mat=_mat("rung", (0.9, 0.9, 0.9)),
+             radius=1, depth=2)
+    return r
+
+
+def virus(p, name):
+    r = _root(name)
+    _add("sphere", r, (0, 0, 0.8), (0.6, 0.6, 0.6), mat=_mat("virus", (0.6, 0.2, 0.25), 0.5), radius=1)
+    for i in range(26):
+        th, ph = math.acos(1 - 2 * (i + 0.5) / 26), math.pi * (1 + 5 ** 0.5) * i
+        d = Vector((math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)))
+        s = _add("cone", r, tuple(Vector((0, 0, 0.8)) + d * 0.72), (0.08, 0.08, 0.25), mat=_mat("spike", (0.9, 0.3, 0.2), 0.4),
+                 radius1=1, depth=1)
+        s.rotation_euler = Vector((0, 0, 1)).rotation_difference(d).to_euler()
+    return r
+
+
+def trophy(p, name):
+    r = _root(name)
+    gold = _mat("gold", (1.0, 0.7, 0.2), 0.2, 1.0)
+    _add("cube", r, (0, 0, 0.1), (0.25, 0.25, 0.1), mat=_mat("plinth", (0.15, 0.1, 0.08), 0.4))
+    _add("cyl", r, (0, 0, 0.4), (0.05, 0.05, 0.2), mat=gold, radius=1, depth=2)
+    _add("cone", r, (0, 0, 0.85), (0.35, 0.35, 0.45), rot=(180, 0, 0), mat=gold, radius1=1, depth=1)
+    for x in (-0.38, 0.38):
+        _add("torus", r, (x, 0, 0.85), (1, 1, 1), rot=(90, 0, 0), mat=gold, major_radius=0.12, minor_radius=0.025)
+    return r
+
+
+def crown(p, name):
+    r = _root(name)
+    gold = _mat("gold", (1.0, 0.7, 0.2), 0.2, 1.0)
+    _add("cyl", r, (0, 0, 0.2), (0.5, 0.5, 0.2), mat=gold, radius=1, depth=2)
+    for i in range(8):
+        a = i * math.pi / 4
+        _add("cone", r, (math.cos(a) * 0.45, math.sin(a) * 0.45, 0.55), (0.12, 0.12, 0.3), mat=gold, radius1=1, depth=1)
+        _add("sphere", r, (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.25), (0.05,) * 3,
+             mat=_mat(f"gem{i % 3}", [(0.9, 0.05, 0.1), (0.1, 0.3, 0.95), (0.1, 0.8, 0.3)][i % 3], 0.1), radius=1)
+    return r
+
+
+BUILDERS.update({"animal": animal, "fish": fish, "bird": bird, "insect": insect, "food": food, "drink": drink,
+                 "laptop": laptop, "robot": robot, "clock": clock, "book": book, "bomb": bomb, "skeleton": skeleton,
+                 "lightbulb": lightbulb, "atom": atom, "dna": dna, "virus": virus, "trophy": trophy, "crown": crown})
+
+
 def build(kind: str, params: dict | None = None, name: str | None = None):
     """The object, or None when this catalogue has no such thing."""
     fn = BUILDERS.get(kind)
