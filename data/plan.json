@@ -149,7 +149,8 @@
       "hook_card": "CAVEMAN PILOT",
       "star": "Caveman",
       "angle": "Biologically, their brains were identical to ours; with training, a Cro-Magnon could totally be a captain.",
-      "title": "Could a Caveman Actually Fly a Commercial Jet?"
+      "title": "Could a Caveman Actually Fly a Commercial Jet?",
+      "fails": 1
     },
     {
       "topic": "Fruit Planets",
@@ -160,7 +161,9 @@
       "star": "Blueberry",
       "angle": "A blueberry the size of Earth would collapse into a hot, pressurized sphere of boiling jam and methane.",
       "title": "Ranking the 3 Worst Fruits to Turn Into Planets",
-      "fails": 1
+      "fails": 2,
+      "used": "20261209-090631",
+      "dropped": "visual: Rendering glitch: solid black rectangle covers the left half of the frame"
     },
     {
       "topic": "Spacesuit Sneeze",
