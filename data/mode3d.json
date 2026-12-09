@@ -1,6 +1,7 @@
 {
-  "reels": true,
+  "reels": false,
   "note": "3D reels: true = every Reels slot is made in Blender 3D first (the 2D run is the fallback)",
   "since": "2026-12-09 (owner)",
-  "since_at": "2026-12-09T06:29:52Z"
+  "since_at": "2026-12-09T06:29:52Z",
+  "off_reason": "owner, 9 Dec 2026: 3D videos stopped until the visuals are fixed (black opening, half-empty frames, static cameras)"
 }
