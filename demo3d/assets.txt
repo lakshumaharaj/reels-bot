@@ -15,3 +15,9 @@ polyhaven textures concrete_wall_008
 polyhaven textures t_concrete_wall_002
 polyhaven textures metal_plate
 polyhaven textures concrete
+polyhaven hdris wide_street_02
+polyhaven hdris secluded_beach
+polyhaven hdris hospital_room
+polyhaven textures sand_02
+polyhaven textures cobblestone_floor_04
+polyhaven textures floor_tiles_09

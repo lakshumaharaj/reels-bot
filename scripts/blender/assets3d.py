@@ -43,8 +43,23 @@ TEXTURES = {
     "fabric": ["denim_fabric", "fabric_pattern_07", "leather_red_03", "wool_boucle", "terry_cloth"],
     "other": ["plastered_wall", "marble_01", "terrazzo_tiles", "rubber_tiles", "macro_flour"],
 }
+# places shown with a REAL 360-degree photo as the background + a matching real ground surface:
+# name: (hdri, ground texture or "", ground tiling, light strength)
+PHOTO_PLACES = {
+    "city": ("wide_street_02", "asphalt_track", 0.3, 1.0), "city_night": ("cobblestone_street_night", "asphalt_track", 0.3, 1.2),
+    "beach": ("secluded_beach", "sand_02", 0.5, 1.0), "forest": ("schachen_forest", "forest_ground_04", 0.5, 1.0),
+    "desert": ("goegap", "sand_01", 0.4, 1.0), "snow": ("snow_field", "snow_03", 0.4, 1.0),
+    "mountain": ("table_mountain_1", "rock_2", 0.3, 1.0), "park": ("rooitou_park", "leafy_grass", 0.5, 1.0),
+    "farm": ("farm_field", "sparse_grass", 0.5, 1.0), "lake": ("lakes", "sparse_grass", 0.5, 1.0),
+    "sky": ("qwantani_sunset_puresky", "", 1, 1.0), "clouds": ("wasteland_clouds_puresky", "", 1, 1.0),
+    "stadium": ("stadium_01", "leafy_grass", 0.4, 1.2), "factory": ("factory_yard", "concrete", 0.4, 1.0),
+    "room": ("reading_room", "wood_floor", 0.6, 1.2), "office": ("unfinished_office", "floor_tiles_08", 0.6, 1.2),
+    "hospital": ("hospital_room", "floor_tiles_09", 0.6, 1.2), "bathroom": ("modern_bathroom", "floor_tiles_06", 0.8, 1.2),
+    "garage": ("garage", "concrete", 0.5, 1.2), "museum": ("museum_of_history", "floor_tiles_08", 0.5, 1.2),
+    "school": ("school_hall", "wood_floor", 0.6, 1.2), "paris": ("little_paris_eiffel_tower", "cobblestone_floor_04", 0.4, 1.0),
+}
 # real-photo lighting + surfaces each 3D place uses (maker3d.PLACES); prefetched once per video
-PLACE_ASSETS = {
+PLACE_ASSETS = {**{k: {"hdris": [h], "textures": [t] if t else []} for k, (h, t, _, _) in PHOTO_PLACES.items()},
     "tunnel": {"hdris": ["concrete_tunnel"], "textures": ["concrete_wall_008", "asphalt_track"]},
     "road": {"hdris": ["rural_asphalt_road"], "textures": ["asphalt_track"]},
     "track": {"hdris": ["rural_asphalt_road"], "textures": ["asphalt_track"]},

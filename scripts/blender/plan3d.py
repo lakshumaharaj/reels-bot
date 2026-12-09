@@ -27,11 +27,15 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
 - metal_sea: he splashes into a shining silver sea of liquid metal
 - core_glow: sinking towards a blinding white-orange core, glowing sparks everywhere
 - float_tub: Saturn floating in a giant bathtub of water while Synaptic sinks
-- world: the REALISTIC 3D maker, for anything that MOVES, races, climbs, or where forces/physics matter. Real-photo
+- world: the REALISTIC 3D maker (PREFERRED for most lines): anything that moves, races, flies, crashes, explodes, or
+  where forces/physics matter, and any real place (a city, beach, forest, hospital, Paris...). Real-photo
   places + real-looking objects + glowing force arrows + a camera that follows the action.
-  params: {"place": "tunnel|road|track|kitchen|studio",
+  params: {"place": "tunnel|road|track|kitchen|studio|space|underwater|city|city_night|beach|forest|desert|snow|
+                     mountain|park|farm|lake|sky|clouds|stadium|factory|room|office|hospital|bathroom|garage|museum|
+                     school|paris" (most are REAL 360-degree photos of real places),
            "actors": [{"name": "snake_case noun", "desc": "what the real thing looks like", "size": its real length
-                       in metres (an F1 car 5.6), "action": "drive|race|climb_ceiling|appear|spin|fall|still"}],
+                       in metres (an F1 car 5.6), "action": "drive|race|climb_ceiling|ceiling_fall|crash|fly|walk|orbit|
+                       float|sink|grow|shrink|explode|appear|spin|fall|still"}],
            "host": {"where": "ride|side|none", "poses": [1-2 poses]},      (ride = Synaptic sits in/on actor 0)
            "effects": [{"kind": "forces", "actor": 0, "forces": [{"label": "GRAVITY", "dir": "down|up|back|forward|
                          left|right", "size": 0.5-2 (stronger = bigger), "color": "red|cyan|yellow|green|orange|purple"}]},

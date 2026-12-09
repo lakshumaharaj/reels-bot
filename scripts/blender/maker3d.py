@@ -148,8 +148,62 @@ def place_studio(rnd):
     return {"floor": 0.0}
 
 
+def place_photo(name):
+    """A real place: its 360-degree photo is the background and the light; a matching real ground surface."""
+    hdri, tex, tile, strength = A.PHOTO_PLACES[name]
+
+    def build(rnd):
+        if not _hdri(hdri, strength, visible=True):
+            _dark_world((0.35, 0.45, 0.6), 0.8)
+        if tex:
+            bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0))
+            g = bpy.context.active_object
+            g.scale = (300, 300, 1)
+            g.data.materials.append(_surface(tex, (0.4, 0.4, 0.38), scale=tile))
+        _light("SUN", 2.5, (1.0, 0.95, 0.88), (0, 0, 0), rot=(50, 0, 35))
+        return {"floor": 0.0 if tex else -50.0}
+    return build
+
+
+def place_space(rnd):
+    w = bpy.data.worlds.new("w")
+    bpy.context.scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    bg = nt.nodes["Background"]
+    vor, ramp = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeValToRGB")
+    vor.inputs["Scale"].default_value = 300
+    ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.04, (0.002, 0.002, 0.006, 1)
+    nt.links.new(vor.outputs["Distance"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+    _light("SUN", 4, (1.0, 0.95, 0.9), (0, 0, 0), rot=(40, 0, -60))
+    return {"floor": 0.0, "space": True}
+
+
+def place_underwater(rnd):
+    _dark_world((0.0, 0.12, 0.2), 1.0)
+    bpy.ops.mesh.primitive_plane_add(size=300, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(_surface("sand_02", (0.6, 0.55, 0.4), scale=0.5, tint=(0.6, 0.85, 0.9)))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 15))          # blue water haze
+    vol = bpy.context.active_object
+    vol.scale = (200, 200, 30)
+    mat = bpy.data.materials.new("water_haze")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    v = nt.nodes.new("ShaderNodeVolumePrincipled")
+    v.inputs["Color"].default_value = (0.1, 0.45, 0.6, 1)
+    v.inputs["Density"].default_value = 0.03
+    nt.links.new(v.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+    vol.data.materials.append(mat)
+    _light("SUN", 5, (0.7, 0.95, 1.0), (0, 0, 0), rot=(20, 0, 10))
+    return {"floor": 0.0}
+
+
 PLACES = {"tunnel": place_tunnel, "road": place_road, "track": place_road, "kitchen": place_kitchen,
-          "studio": place_studio}
+          "studio": place_studio, "space": place_space, "underwater": place_underwater,
+          **{k: place_photo(k) for k in A.PHOTO_PLACES}}
 
 
 # ------------------------------------------------------------------ ACTORS (objects)
@@ -250,7 +304,96 @@ def act_fall(o, n, info, **_):
     return o
 
 
-ACTIONS = {"drive": act_drive, "race": lambda o, n, i, **k: act_drive(o, n, i, speed=40),
+def act_fly(o, n, info, **_):
+    """Flies past high up, banking a little."""
+    _key(o, "location", 0, Vector((-3, -2, 6)))
+    _key(o, "location", n, Vector((3, 40, 9)))
+    _key(o, "rotation_euler", 0, (0, math.radians(-10), 0))
+    _key(o, "rotation_euler", n, (0, math.radians(10), 0))
+    return o
+
+
+def act_walk(o, n, info, speed=1.4, **_):
+    """Walks/moves slowly forward with a little bob (animals, people, robots)."""
+    for f in range(0, n + 1, 6):
+        o.location = (0, speed * f / 24, info.get("floor", 0) + 0.04 * abs(math.sin(f * 0.52)))
+        o.keyframe_insert("location", frame=f)
+    return o
+
+
+def act_crash(o, n, info, **_):
+    """Drives in fast and slams to a stop, tipping forward."""
+    hit = int(n * 0.45)
+    _key(o, "location", 0, Vector((0, -20, info.get("floor", 0))))
+    _key(o, "location", hit, Vector((0, 0, info.get("floor", 0))))
+    _key(o, "rotation_euler", hit, (0, 0, 0))
+    _key(o, "rotation_euler", min(n, hit + 6), (math.radians(-14), 0, math.radians(8)))
+    _key(o, "rotation_euler", min(n, hit + 14), (0, 0, math.radians(12)))
+    return o
+
+
+def act_explode(o, n, info, **_):
+    """Swells, then bursts: it vanishes in a flash and its pieces fly apart."""
+    s = tuple(o.scale)
+    boom = int(n * 0.4)
+    _key(o, "scale", 0, s)
+    _key(o, "scale", boom, tuple(x * 1.25 for x in s))
+    _key(o, "scale", boom + 2, tuple(x * 0.001 for x in s))
+    rnd = random.Random(5)
+    hot = _mat("blast", (1.0, 0.55, 0.15), emit=25)
+    for i in range(26):
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=rnd.uniform(0.08, 0.3), location=o.location + Vector((0, 0, 1)))
+        b = bpy.context.active_object
+        b.data.materials.append(hot)
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0, 1.2))).normalized() * rnd.uniform(4, 9)
+        _key(b, "scale", boom, (0.001, 0.001, 0.001))
+        _key(b, "scale", boom + 2, (1, 1, 1))
+        _key(b, "location", boom + 2, b.location.copy())
+        _key(b, "location", min(n, boom + 30), b.location + d)
+        _key(b, "scale", min(n, boom + 30), (0.2, 0.2, 0.2))
+    return o
+
+
+def act_grow(o, n, info, **_):
+    s = tuple(o.scale)
+    _key(o, "scale", 0, tuple(x * 0.3 for x in s))
+    _key(o, "scale", n, s)
+    return o
+
+
+def act_shrink(o, n, info, **_):
+    s = tuple(o.scale)
+    _key(o, "scale", 0, s)
+    _key(o, "scale", n, tuple(x * 0.25 for x in s))
+    return o
+
+
+def act_float(o, n, info, **_):
+    for f in range(0, n + 1, 8):
+        o.location = (o.location.x, o.location.y, info.get("floor", 0) + 0.8 + 0.25 * math.sin(f * 0.18))
+        o.keyframe_insert("location", frame=f)
+    return o
+
+
+def act_sink(o, n, info, **_):
+    z = info.get("floor", 0)
+    _key(o, "location", 0, Vector((0, 0, z + 3)))
+    _key(o, "location", n, Vector((0, 0, z - 2)))
+    return o
+
+
+def act_orbit(o, n, info, radius=6.0, **_):
+    """Circles round the centre (moons, satellites, electrons)."""
+    for f in range(0, n + 1, 4):
+        a = 2 * math.pi * f / max(48, n)
+        o.location = (math.cos(a) * radius, 4 + math.sin(a) * radius, info.get("floor", 0) + 2)
+        o.keyframe_insert("location", frame=f)
+    return o
+
+
+ACTIONS = {"fly": act_fly, "walk": act_walk, "crash": act_crash, "explode": act_explode, "grow": act_grow,
+           "shrink": act_shrink, "float": act_float, "sink": act_sink, "orbit": act_orbit,
+           "drive": act_drive, "race": lambda o, n, i, **k: act_drive(o, n, i, speed=40),
            "climb_ceiling": act_climb_ceiling, "ceiling_fall": act_ceiling_fall, "appear": act_appear, "spin": act_spin, "fall": act_fall,
            "still": lambda o, n, i, **k: o}
 
