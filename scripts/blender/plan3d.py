@@ -38,7 +38,15 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
            "host": {"where": "side|ride|none", "poses": [1-2 poses]},   (Synaptic, our presenter; "none" when the
                     subject should fill the frame)
            "effects": [{"kind": "forces", "actor": 0, "forces": [{"label": "GRAVITY", "dir": "down|up|back|forward",
-                        "size": 0.5-2, "color": "red|cyan|yellow|green|orange|purple"}]}, {"kind": "speed_lines"}],
+                        "size": 0.5-2, "color": "red|cyan|yellow|green|orange|purple"}]}, {"kind": "speed_lines"},
+                       {"kind": "waves", "from": 0, "wave": "radio|sound|light|heat|wifi|signal|magnetic"},
+                       {"kind": "beam", "from": 0, "to": 1, "wave": "...", "blocked_by": 2 (optional: it stops there),
+                        "style": "wave|ray"},
+                       {"kind": "glow", "actor": 0, "wave": "heat|radio|magnetic"}],
+           (actor indexes: 0 = first actor. INVISIBLE things - radio, wifi, sound, light, heat, magnetism, a
+            signal - MUST be shown with these effects; e.g. radio through a brick wall: actors [antenna, wall(brick),
+            phone], effect beam from 0 to 2 (it passes the wall); light stopped by the wall: beam from a sun_disc to
+            the phone with blocked_by the wall)
            "camera": CAMERA}
   CATALOG (reliable builders; use these first: "kind" + "params"):
 {catalog}

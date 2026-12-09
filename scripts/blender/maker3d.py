@@ -569,6 +569,104 @@ def speed_lines(n, center_y_speed=26.0, radius=3.6, count=70, seed=3):
 
 
 # ------------------------------------------------------------------ CAMERAS
+# ------------------------------------------------------------------ INVISIBLE THINGS MADE VISIBLE
+WAVE_COLORS = {"radio": (0.3, 0.85, 1.0), "sound": (1.0, 0.8, 0.2), "light": (1.0, 0.95, 0.7), "heat": (1.0, 0.35, 0.1),
+               "wifi": (0.4, 1.0, 0.5), "signal": (0.6, 0.5, 1.0), "magnetic": (1.0, 0.3, 0.8)}
+
+
+def _centre_of(obj):
+    lo, hi = bounds([obj])
+    return (lo + hi) / 2, max(0.3, (hi - lo).length / 2)
+
+
+def fx_waves(src, n, kind="radio", count=4, reach=2.2):
+    """Glowing wave rings spreading out from an object (radio, sound, wifi, heat...), one after another."""
+    c, rad = _centre_of(src)
+    col = WAVE_COLORS.get(kind, WAVE_COLORS["radio"])
+    m = _mat(f"wave_{kind}", col, rough=0.3, emit=5)
+    period = max(8, n // max(1, count))
+    for i in range(count + 2):
+        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.012, location=c,
+                                         rotation=(math.radians(90), 0, 0), major_segments=64, minor_segments=8)
+        ring = bpy.context.active_object
+        ring.data.materials.append(m)
+        f0 = i * period - period
+        r0, r1 = rad * 0.35, rad * 0.6 + reach
+        for f, sc in ((max(0, f0), r0 if f0 >= 0 else r0 + (r1 - r0) * (-f0 / (period * 3))),
+                      (f0 + period * 3, r1)):
+            ring.scale = (sc, sc, sc)
+            ring.keyframe_insert("scale", frame=f)
+        ring.scale = (0.001,) * 3
+        ring.keyframe_insert("scale", frame=f0 + period * 3 + 1)
+
+
+def fx_beam(a, b, n, kind="radio", blocked_by=None, style="wave"):
+    """A travelling wave from one object to another (a signal through a wall, light hitting it...). With blocked_by,
+    it stops at that object with a flash (the wall absorbs it)."""
+    ca, ra = _centre_of(a)
+    cb, rb = _centre_of(b)
+    end = cb
+    if blocked_by is not None:
+        cw, _ = _centre_of(blocked_by)
+        end = cw
+    col = WAVE_COLORS.get(kind, WAVE_COLORS["radio"])
+    cu = bpy.data.curves.new(f"beam_{kind}", "CURVE")
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.035, 3
+    sp = cu.splines.new("POLY")
+    d = end - ca
+    length = d.length
+    side = d.cross(Vector((0, 0, 1)))
+    side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
+    steps = 160
+    sp.points.add(steps - 1)
+    waves = max(3, int(length / 0.6)) if style == "wave" else 0
+    for i in range(steps):
+        t = i / (steps - 1)
+        off = side * 0.18 * math.sin(t * waves * 2 * math.pi) if waves else Vector()
+        q = ca + d * t + off + Vector((0, 0, 0.12 * math.sin(t * waves * 2 * math.pi))) * 0
+        sp.points[i].co = (q.x, q.y, q.z, 1)
+    ob = bpy.data.objects.new(f"beam_{kind}", cu)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(_mat(f"beam_{kind}", col, rough=0.3, emit=10))
+    start = int(n * 0.15)
+    cu.bevel_factor_end = 0.0
+    cu.keyframe_insert("bevel_factor_end", frame=start)
+    cu.bevel_factor_end = 1.0
+    cu.keyframe_insert("bevel_factor_end", frame=min(n, start + int(n * 0.45)))
+    if blocked_by is not None:      # a flash where it is stopped
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.35, location=end)
+        fl = bpy.context.active_object
+        fl.data.materials.append(_mat("absorb_flash", (1.0, 0.5, 0.2), emit=20))
+        hit = min(n, start + int(n * 0.45))
+        _key(fl, "scale", 0, (0.001,) * 3)
+        _key(fl, "scale", hit, (0.001,) * 3)
+        _key(fl, "scale", min(n, hit + 5), (1.2,) * 3)
+        _key(fl, "scale", min(n, hit + 14), (0.001,) * 3)
+    return ob
+
+
+def fx_glow(obj, n, kind="heat"):
+    """The object glows and pulses (hot, charged, radioactive, magic)."""
+    c, rad = _centre_of(obj)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=rad * 1.15, location=c)
+    g = bpy.context.active_object
+    m = bpy.data.materials.new(f"glow_{kind}")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    em, tr, mix = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    em.inputs["Color"].default_value = (*WAVE_COLORS.get(kind, (1.0, 0.4, 0.1)), 1)
+    em.inputs["Strength"].default_value = 3
+    mix.inputs["Fac"].default_value = 0.25
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+    g.data.materials.append(m)
+    for f in range(0, n + 1, 12):
+        s = 1.0 + 0.08 * math.sin(f * 0.5)
+        _key(g, "scale", f, (s, s, s))
+
+
 # ------------------------------------------------------------------ CINEMATIC CAMERAS
 # Every shot MOVES (owner, 9 Dec 2026: "the static camera looks very worst"). Distances are fitted to the real size
 # of what is in the shot, so the subject always fills the frame and the camera is never inside an object.
@@ -739,3 +837,13 @@ def build_world(n: int, p: dict) -> None:
                                                                          for w in ("GRAVITY", "WEIGHT")) else "push") == "push")
         elif e.get("kind") == "speed_lines":
             speed_lines(n, radius=info.get("radius", 3.6))
+        elif e.get("kind") == "waves" and built:
+            fx_waves(built[min(int(e.get("from", 0)), len(built) - 1)], n, e.get("wave", "radio"),
+                     int(e.get("count", 5) or 5))
+        elif e.get("kind") == "beam" and len(built) >= 2:
+            k = lambda key, d: min(int(e.get(key, d)), len(built) - 1)   # noqa: E731
+            blk = e.get("blocked_by")
+            fx_beam(built[k("from", 0)], built[k("to", 1)], n, e.get("wave", "radio"),
+                    built[min(int(blk), len(built) - 1)] if blk is not None else None, e.get("style", "wave"))
+        elif e.get("kind") == "glow" and built:
+            fx_glow(built[min(int(e.get("actor", 0)), len(built) - 1)], n, e.get("wave", "heat"))

@@ -47,4 +47,11 @@ CATALOG = {
     "virus": "a virus particle",
     "trophy": "a gold trophy",
     "crown": "a gold crown",
+    "wall": "a wall; params: material (brick|concrete|wood|glass|metal), width (1-6)",
+    "antenna": "a radio tower / phone mast with blinking light",
+    "speaker": "a loudspeaker",
+    "satellite": "a satellite with solar panels",
+    "magnet": "a red horseshoe magnet",
+    "battery": "a battery",
+    "sun_disc": "the Sun as a blazing glowing ball (for outdoor/sky scenes)",
 }

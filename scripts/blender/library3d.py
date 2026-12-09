@@ -87,6 +87,7 @@ def design(items: list[tuple[str, str, str]]) -> dict:
 def photo(specs: dict, path: str) -> None:
     """Photographs the objects side by side (a 3/4 view, studio light) for the picture check."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    M._MATS.clear()      # materials cached from the last photo were wiped with the scene
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CPU", 16, True
