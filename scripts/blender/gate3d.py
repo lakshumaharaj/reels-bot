@@ -62,34 +62,41 @@ def technical(video: Path, plan: dict) -> list[str]:
     return bad
 
 
-def ai_check(video: Path, plan: dict) -> tuple[list[str], list]:
+def score(tiles: list, texts: list[str]) -> list[tuple[float, str]]:
+    """The AI picture editor: one image per shot + its line -> [(score 1-10, problem)] in the same order."""
     from PIL import Image
     from reelbot.script_gen import call_gemini
-    shots = plan["shots"]
-    tiles = [Image.open(io.BytesIO(frames(video, s["start"] + (s["end"] - s["start"]) * 0.55))).convert("RGB")
-             for s in shots]
     cols = 4
     w, h = tiles[0].size
     sheet = Image.new("RGB", (w * cols, h * ((len(tiles) + cols - 1) // cols)), (255, 255, 255))
     for k, t in enumerate(tiles):
-        sheet.paste(t, ((k % cols) * w, (k // cols) * h))
+        sheet.paste(t.resize((w, h)), ((k % cols) * w, (k // cols) * h))
     buf = io.BytesIO()
     sheet.save(buf, "JPEG", quality=88)
-    lines = "\n".join(f"{k + 1}. \"{s['text']}\"" for k, s in enumerate(shots))
+    lines = "\n".join(f"{k + 1}. \"{t}\"" for k, t in enumerate(texts))
     res = call_gemini([{"text": PROMPT.format(lines=lines)},
                        {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}}],
                       0.1, tag="gate3d")
-    scores = res.get("shots") or []
-    bad = []
-    for k in range(len(shots)):
-        sc = next((x for x in scores if isinstance(x, dict) and int(x.get("shot", 0) or 0) == k + 1), None)
+    got = res.get("shots") or []
+    out = []
+    for k in range(len(tiles)):
+        sc = next((x for x in got if isinstance(x, dict) and int(x.get("shot", 0) or 0) == k + 1), None) or {}
         try:
-            v = float((sc or {}).get("score", 0))
+            v = float(sc.get("score", 0))
         except (TypeError, ValueError):
             v = 0.0
-        if v < PASS:
-            bad.append(f"shot {k + 1} scored {v:g}/10: {(sc or {}).get('problem') or 'no score'}")
-    return bad, scores
+        out.append((v, str(sc.get("problem") or ("no score" if not sc else ""))))
+    return out
+
+
+def ai_check(video: Path, plan: dict) -> tuple[list[str], list]:
+    from PIL import Image
+    shots = plan["shots"]
+    tiles = [Image.open(io.BytesIO(frames(video, s["start"] + (s["end"] - s["start"]) * 0.55))).convert("RGB")
+             for s in shots]
+    res = score(tiles, [s["text"] for s in shots])
+    bad = [f"shot {k + 1} scored {v:g}/10: {note or 'no score'}" for k, (v, note) in enumerate(res) if v < PASS]
+    return bad, [{"shot": k + 1, "score": v, "problem": note} for k, (v, note) in enumerate(res)]
 
 
 def main() -> int:
