@@ -9,6 +9,7 @@ Runs with Python 3.13 + bpy (Blender as a module) + requests.
 import base64
 import json
 import math
+import os
 import sys
 import tempfile
 import time
@@ -233,6 +234,72 @@ def ensure(plan_path: str) -> int:
     return 0
 
 
+PREPARE = """Upcoming videos of an explainer channel (each will be shown in 3D, every line as a 3D scene):
+{ideas}
+
+These things can already be shown (do NOT list them): {have}
+
+List up to {n} OTHER concrete, physical things these videos will very likely need on screen (objects, vehicles,
+buildings, foods, animals, tools, landmarks...). No people, no abstract ideas, no numbers.
+Return ONLY JSON: {{"objects": [{{"name": "snake_case", "desc": "what the real thing looks like: shape, parts, colours, real size"}}]}}"""
+
+
+def prepare(minutes: float = 25, n: int = 9) -> int:
+    """Daily: builds ahead the 3D objects the bot's NEXT videos will need (from its idea plan and the marketing
+    manager's picks), so they are ready - picture-checked and kept for every future video (TEST key)."""
+    from reelbot.script_gen import _gemini
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from catalog3d import CATALOG
+    lib, t0 = load(), time.time()
+    sister = os.environ.get("SISTER_REPO", "")
+    if sister:    # both bots share what they built: take the sister bot's checked objects we don't have yet
+        try:
+            import requests
+            other = requests.get(f"https://raw.githubusercontent.com/{sister}/main/data/library3d/models.json", timeout=30).json()
+            got = [k for k, v in other.items() if v.get("score", 0) >= PASS and v.get("spec") and k not in good(lib)]
+            for k in got:
+                lib[k] = {**other[k], "from": sister}
+            print(f"[library3d] took {len(got)} checked object(s) from {sister}: {got[:10]}")
+            save(lib)
+        except Exception as e:  # noqa: BLE001
+            print(f"[library3d] couldn't read the sister bot's library: {str(e)[:120]}")
+    ideas = []
+    try:
+        plan = json.loads((ROOT / "data" / "plan.json").read_text())
+        ideas += [f"- {i.get('title') or i.get('topic')}: {i.get('hook', '')}" for i in plan.get("ideas", []) if not i.get("used")]
+    except (OSError, ValueError):
+        pass
+    try:
+        brief = json.loads((ROOT / "data" / "marketing.json").read_text()).get("brief") or {}
+        ideas += [f"- {t.get('trend')}: {t.get('angle', '')}" for t in brief.get("trend_picks", []) if isinstance(t, dict)]
+    except (OSError, ValueError, AttributeError):
+        pass
+    if not ideas:
+        print("[library3d] no upcoming ideas to prepare for")
+        return 0
+    have = ", ".join(list(CATALOG) + sorted(good(lib)))
+    res = _gemini(PREPARE.format(ideas="\n".join(ideas[:12]), have=have, n=n), 0.4, tag="model3d-prepare")
+    want = [(o["name"], o.get("desc") or o["name"]) for o in (res.get("objects") or [])
+            if isinstance(o, dict) and o.get("name") and o["name"] not in good(lib) and o["name"] not in CATALOG]
+    want = [(n_, d) for n_, d in want if int((lib.get(n_) or {}).get("tries", 0)) < MAX_TRIES][:n]
+    print(f"[library3d] objects the next videos will need: {[w for w, _ in want]}")
+    try:
+        want = try_real(lib, want)
+    except Exception as e:  # noqa: BLE001
+        print(f"[library3d] real-scan check skipped: {str(e)[:150]}")
+    while want and (time.time() - t0) / 60 < minutes:
+        try:
+            improve(lib, want[:BATCH])
+        except Exception as e:  # noqa: BLE001
+            print(f"[library3d] stopping for now: {str(e)[:150]}")
+            break
+        save(lib)
+        want = [(n_, d) for n_, d in want if n_ not in good(lib) and int((lib.get(n_) or {}).get("tries", 0)) < MAX_TRIES]
+    save(lib)
+    print(f"[library3d] library: {len(good(lib))} checked 3D objects ready (8+)")
+    return 0
+
+
 def build(minutes: float = 40) -> int:
     lib, t0 = load(), time.time()
     wanted = []
@@ -257,4 +324,6 @@ def build(minutes: float = 40) -> int:
 if __name__ == "__main__":
     if sys.argv[1] == "ensure":
         sys.exit(ensure(sys.argv[2]))
+    if sys.argv[1] == "prepare":
+        sys.exit(prepare(float(sys.argv[2]) if len(sys.argv) > 2 else 25))
     sys.exit(build(float(sys.argv[2]) if len(sys.argv) > 2 else 40))

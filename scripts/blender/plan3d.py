@@ -40,8 +40,13 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
            "effects": [{"kind": "forces", "actor": 0, "forces": [{"label": "GRAVITY", "dir": "down|up|back|forward",
                         "size": 0.5-2, "color": "red|cyan|yellow|green|orange|purple"}]}, {"kind": "speed_lines"}],
            "camera": CAMERA}
-  CATALOG (the ONLY things you may use as actors; pick the closest one and set its params):
+  CATALOG (reliable builders; use these first: "kind" + "params"):
 {catalog}
+  LIBRARY (real objects already built and picture-checked; use one with NO kind, just its "name"):
+{library}
+  NEW: a thing in neither list -> NO kind, a new snake_case "name" and "desc" (what the REAL thing looks like:
+  shape, parts, colours). It is built and picture-checked before rendering and kept for every future video.
+  Use NEW only when nothing above fits (a sandwich is food/sandwich; a boat is ship/boat; a black man is person/dark).
   ACTION: still|spin|grow|shrink|appear|appear_late (pops in half way: the 'after' of a before/after)|vanish (shrinks
           away half way: the 'before')|drop_in|fall|float|sink|drive|race|climb_ceiling|ceiling_fall|crash|fly|walk|
           orbit|explode
@@ -62,6 +67,18 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
   Every concrete thing the line names gets an object (a line about a drum -> a 3D drum; a volcano -> a volcano;
   a car on the ceiling -> a car placed "above"). Numbers and abstract words do not need objects."""
 SHOTS = SHOTS.replace("{catalog}", "\n".join(f"    - {k}: {v}" for k, v in CATALOG.items()))
+
+
+def _library_list() -> str:
+    try:
+        lib = json.loads((config.ROOT / "data" / "library3d" / "models.json").read_text())
+    except (OSError, ValueError):
+        return "    (none yet)"
+    ok = [f"{k} ({str(v.get('desc', ''))[:50]})" for k, v in lib.items() if v.get("score", 0) >= 8 and v.get("spec")]
+    return "    " + (", ".join(ok[:120]) or "(none yet)")
+
+
+SHOTS = SHOTS.replace("{library}", _library_list())
 
 DIRECTOR = """You are the director of a 3D animated explainer. For EVERY line below pick the 3D shot that literally
 shows what the line says, and set its parameters so the picture changes WITH the words (thin air -> density 0.1,

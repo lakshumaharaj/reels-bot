@@ -1,0 +1,42 @@
+name: 3D object library (daily)
+
+# Every evening, after the day's videos: builds ahead the 3D objects the NEXT videos will need (from the idea plan
+# and the marketing manager's picks), takes the sister bot's checked objects, picture-checks every new one and keeps
+# the good ones (score 8+) for all future videos. TEST key only.
+on:
+  schedule:
+    - cron: "41 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: library3d
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q bpy==5.3.1 numpy requests
+      - name: Build tomorrow's 3D objects (TEST key)
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: test
+          SISTER_REPO: lakshumaharaj/Shorts-bot
+        run: python scripts/blender/library3d.py prepare 25
+      - name: Keep them
+        run: |
+          git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
+          git add data/library3d/models.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "3D library: objects for the next videos [skip ci]"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 8)); done
