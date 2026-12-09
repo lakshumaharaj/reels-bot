@@ -509,11 +509,4 @@ _tb = _pm._traceback("2026-12-07T10:00:00.1Z Traceback (most recent call last):\
                      "2026-12-07T10:00:00.3Z KeyError: 'scenes'\n", "KeyError: 'scenes'")
 assert _tb.startswith("Traceback") and "KeyError" in _tb, _tb
 print("auto-fix safety ok")
-# the library keeps drawings Google was too busy to score, and scores them next time without redrawing
-import reelbot.library as _lib8  # noqa: E402
-_lib8.OUT = _P(_tf.mkdtemp()) / "d.json"
-_lib8.WANTED = config.ROOT / "data" / "library" / "wanted.txt"
-_w8 = _lib8.wanted()[0]
-_lib8.save({_w8["name"]: {"svg": "<g class=\"part-move\"/>", "score": 0, "tries": 3, "unchecked": True}})
-assert _w8["name"] in [w["name"] for w in _lib8.pending(_lib8.load())]
-print("library unchecked ok")
+# (9 Dec 2026: the 2D drawing library was removed - 3D only)

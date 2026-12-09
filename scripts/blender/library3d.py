@@ -284,29 +284,21 @@ def prepare(minutes: float = 40, n: int = 9, n_total: int = 15) -> int:
             if isinstance(o, dict) and o.get("name") and o["name"] not in good(lib) and o["name"] not in CATALOG]
     want = [(n_, d) for n_, d in want if int((lib.get(n_) or {}).get("tries", 0)) < MAX_TRIES][:n]
     print(f"[library3d] objects the next videos will need: {[w for w, _ in want]}")
-    # then the 2D drawing library, turned into 3D bit by bit (owner, 9 Dec 2026: every video is 3D now)
+    # then the things the old 2D drawing library had, built in 3D bit by bit (owner, 9 Dec 2026: 3D only, the 2D
+    # drawings themselves are gone; data/library3d/backlog.json keeps each one's name + what it looks like)
     from catalog3d import COVERED
-    drawings = {}
     try:
-        drawings = json.loads((ROOT / "data" / "library" / "drawings.json").read_text())
-        if len(drawings) < 50 and sister:
-            raise ValueError("small local library")
+        drawings = json.loads((ROOT / "data" / "library3d" / "backlog.json").read_text())
     except (OSError, ValueError):
-        if sister:
-            try:
-                import requests
-                drawings = requests.get(f"https://raw.githubusercontent.com/{sister}/main/data/library/drawings.json",
-                                        timeout=60).json()
-            except Exception as e:  # noqa: BLE001
-                print(f"[library3d] couldn't read the 2D drawing library: {str(e)[:120]}")
+        drawings = {}
     backlog = [(k, str(v.get("desc") or k.replace("_", " "))) for k, v in drawings.items()
-               if isinstance(v, dict) and float(v.get("score", 0) or 0) >= 8 and k not in COVERED
+               if isinstance(v, dict) and k not in COVERED
                and k not in good(lib) and int((lib.get(k) or {}).get("tries", 0)) < MAX_TRIES
                and k not in {w for w, _ in want}]
     if backlog:
         room = max(0, n_total - len(want))
         want += backlog[:room]
-        print(f"[library3d] 2D drawings still to turn into 3D: {len(backlog)}; this run takes {min(room, len(backlog))}")
+        print(f"[library3d] old 2D drawings still to build in 3D: {len(backlog)}; this run takes {min(room, len(backlog))}")
     try:
         want = try_real(lib, want)
     except Exception as e:  # noqa: BLE001

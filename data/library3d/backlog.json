@@ -1,0 +1,594 @@
+{
+ "leopard": {
+  "desc": "golden big cat covered in black rosette spots, long tail",
+  "from": "2D drawing library"
+ },
+ "polar_bear": {
+  "desc": "large white bear with black nose, thick fur",
+  "from": "2D drawing library"
+ },
+ "panda": {
+  "desc": "giant panda, white with black eye patches, ears, legs and shoulders",
+  "from": "2D drawing library"
+ },
+ "koala": {
+  "desc": "grey fluffy koala with big round ears and large black nose hugging a branch",
+  "from": "2D drawing library"
+ },
+ "kangaroo": {
+  "desc": "brown kangaroo standing on big hind legs with thick tail and pouch",
+  "from": "2D drawing library"
+ },
+ "rhino": {
+  "desc": "grey rhinoceros with two horns on the nose, thick armored skin",
+  "from": "2D drawing library"
+ },
+ "hippo": {
+  "desc": "big grey-pink hippopotamus with huge mouth, small ears",
+  "from": "2D drawing library"
+ },
+ "gorilla": {
+  "desc": "big black silverback gorilla on knuckles, silver back",
+  "from": "2D drawing library"
+ },
+ "monkey": {
+  "desc": "small brown monkey with long curly tail",
+  "from": "2D drawing library"
+ },
+ "sloth": {
+  "desc": "brown three-toed sloth hanging from a branch, smiling face markings",
+  "from": "2D drawing library"
+ },
+ "camel": {
+  "desc": "tan camel with two humps, long legs, long neck",
+  "from": "2D drawing library"
+ },
+ "goat": {
+  "desc": "white goat with beard and curved horns",
+  "from": "2D drawing library"
+ },
+ "deer": {
+  "desc": "brown deer with antlers and white tail",
+  "from": "2D drawing library"
+ },
+ "bison": {
+  "desc": "huge shaggy brown bison with hump and short horns",
+  "from": "2D drawing library"
+ },
+ "squirrel": {
+  "desc": "red-brown squirrel with big bushy tail holding a nut",
+  "from": "2D drawing library"
+ },
+ "rat": {
+  "desc": "brown rat with long scaly tail",
+  "from": "2D drawing library"
+ },
+ "hamster": {
+  "desc": "round golden hamster with puffy cheeks",
+  "from": "2D drawing library"
+ },
+ "hedgehog": {
+  "desc": "small brown hedgehog covered in spines, pointed snout",
+  "from": "2D drawing library"
+ },
+ "bat": {
+  "desc": "brown bat with wide leathery wings spread",
+  "from": "2D drawing library"
+ },
+ "raccoon": {
+  "desc": "grey raccoon with black eye mask and ringed tail",
+  "from": "2D drawing library"
+ },
+ "skunk": {
+  "desc": "black skunk with white stripe and big bushy tail",
+  "from": "2D drawing library"
+ },
+ "beaver": {
+  "desc": "brown beaver with flat paddle tail and big orange teeth",
+  "from": "2D drawing library"
+ },
+ "otter": {
+  "desc": "sleek brown sea otter floating on its back",
+  "from": "2D drawing library"
+ },
+ "platypus": {
+  "desc": "brown platypus with duck bill, beaver tail and webbed feet",
+  "from": "2D drawing library"
+ },
+ "armadillo": {
+  "desc": "grey armadillo with banded armor shell",
+  "from": "2D drawing library"
+ },
+ "humpback_whale": {
+  "desc": "dark humpback whale with very long white flippers",
+  "from": "2D drawing library"
+ },
+ "orca": {
+  "desc": "black and white killer whale with tall dorsal fin, white eye patch",
+  "from": "2D drawing library"
+ },
+ "hammerhead_shark": {
+  "desc": "grey shark with flat hammer-shaped head",
+  "from": "2D drawing library"
+ },
+ "octopus": {
+  "desc": "red-orange octopus with 8 curling tentacles with suckers, big head",
+  "from": "2D drawing library"
+ },
+ "squid": {
+  "desc": "long pink squid with 10 arms and two fins",
+  "from": "2D drawing library"
+ },
+ "jellyfish": {
+  "desc": "glowing translucent jellyfish with bell and long trailing tentacles",
+  "from": "2D drawing library"
+ },
+ "crab": {
+  "desc": "red crab with two big claws and eight legs",
+  "from": "2D drawing library"
+ },
+ "lobster": {
+  "desc": "dark red lobster with big claws and long antennae",
+  "from": "2D drawing library"
+ },
+ "shrimp": {
+  "desc": "pink curled shrimp with long antennae",
+  "from": "2D drawing library"
+ },
+ "mantis_shrimp": {
+  "desc": "rainbow-coloured mantis shrimp with big eyes and folded club arms",
+  "from": "2D drawing library"
+ },
+ "starfish": {
+  "desc": "orange five-armed starfish with bumpy texture",
+  "from": "2D drawing library"
+ },
+ "seahorse": {
+  "desc": "yellow seahorse with curled tail and long snout",
+  "from": "2D drawing library"
+ },
+ "sea_turtle": {
+  "desc": "green sea turtle with patterned shell and flippers",
+  "from": "2D drawing library"
+ },
+ "pufferfish": {
+  "desc": "round spiky pufferfish puffed up, yellow-brown",
+  "from": "2D drawing library"
+ },
+ "salmon": {
+  "desc": "silver-pink salmon jumping",
+  "from": "2D drawing library"
+ },
+ "piranha": {
+  "desc": "silver-red piranha with sharp triangular teeth",
+  "from": "2D drawing library"
+ },
+ "electric_eel": {
+  "desc": "long dark eel with glowing electric sparks",
+  "from": "2D drawing library"
+ },
+ "anglerfish": {
+  "desc": "dark deep-sea anglerfish with glowing lure and needle teeth",
+  "from": "2D drawing library"
+ },
+ "coral": {
+  "desc": "colorful coral reef cluster, pink and orange branches",
+  "from": "2D drawing library"
+ },
+ "hawk": {
+  "desc": "brown hawk with sharp talons and hooked beak",
+  "from": "2D drawing library"
+ },
+ "flamingo": {
+  "desc": "pink flamingo standing on one leg, curved beak",
+  "from": "2D drawing library"
+ },
+ "peacock": {
+  "desc": "blue peacock with huge fanned tail of eye feathers",
+  "from": "2D drawing library"
+ },
+ "hummingbird": {
+  "desc": "tiny green hummingbird hovering with blurred wings and long beak",
+  "from": "2D drawing library"
+ },
+ "crow": {
+  "desc": "glossy black crow with sharp beak",
+  "from": "2D drawing library"
+ },
+ "rooster": {
+  "desc": "colorful rooster with red comb and long arching tail feathers",
+  "from": "2D drawing library"
+ },
+ "duck": {
+  "desc": "mallard duck with green head and yellow bill",
+  "from": "2D drawing library"
+ },
+ "swan": {
+  "desc": "white swan with long curved neck and orange beak",
+  "from": "2D drawing library"
+ },
+ "ostrich": {
+  "desc": "tall ostrich with long bare neck and legs, black and white feathers",
+  "from": "2D drawing library"
+ },
+ "vulture": {
+  "desc": "bald-headed vulture with dark wings",
+  "from": "2D drawing library"
+ },
+ "woodpecker": {
+  "desc": "red-crested woodpecker on a tree trunk",
+  "from": "2D drawing library"
+ },
+ "crocodile": {
+  "desc": "long green crocodile with armored back and toothy jaws",
+  "from": "2D drawing library"
+ },
+ "alligator": {
+  "desc": "dark green alligator with wide rounded snout",
+  "from": "2D drawing library"
+ },
+ "snake": {
+  "desc": "green python coiled with patterned scales and forked tongue",
+  "from": "2D drawing library"
+ },
+ "cobra": {
+  "desc": "brown cobra rearing up with spread hood",
+  "from": "2D drawing library"
+ },
+ "chameleon": {
+  "desc": "green chameleon with curled tail and rotating eyes on a branch",
+  "from": "2D drawing library"
+ },
+ "lizard": {
+  "desc": "small green lizard with long tail",
+  "from": "2D drawing library"
+ },
+ "frog": {
+  "desc": "green tree frog with big red eyes and sticky toes",
+  "from": "2D drawing library"
+ },
+ "poison_dart_frog": {
+  "desc": "small bright blue poison dart frog with black spots",
+  "from": "2D drawing library"
+ },
+ "axolotl": {
+  "desc": "pink axolotl with feathery gills and smiling face",
+  "from": "2D drawing library"
+ },
+ "tardigrade": {
+  "desc": "chubby segmented water bear with 8 stubby clawed legs, microscopic look",
+  "from": "2D drawing library"
+ },
+ "butterfly": {
+  "desc": "monarch butterfly with orange and black wings",
+  "from": "2D drawing library"
+ },
+ "scorpion": {
+  "desc": "tan scorpion with pincers and curled stinger tail",
+  "from": "2D drawing library"
+ },
+ "mosquito": {
+  "desc": "thin mosquito with long legs and needle mouth",
+  "from": "2D drawing library"
+ },
+ "dragonfly": {
+  "desc": "blue dragonfly with four long clear wings",
+  "from": "2D drawing library"
+ },
+ "worm": {
+  "desc": "pink earthworm wriggling",
+  "from": "2D drawing library"
+ },
+ "cockroach": {
+  "desc": "brown cockroach with long antennae",
+  "from": "2D drawing library"
+ },
+ "firefly": {
+  "desc": "firefly with glowing yellow tail",
+  "from": "2D drawing library"
+ },
+ "dinosaur": {
+  "desc": "green T-rex with huge head, sharp teeth, tiny arms, strong legs",
+  "from": "2D drawing library"
+ },
+ "sabertooth": {
+  "desc": "saber-toothed cat with two long fangs",
+  "from": "2D drawing library"
+ },
+ "dodo": {
+  "desc": "plump grey dodo bird with big hooked beak",
+  "from": "2D drawing library"
+ },
+ "cowboy": {
+  "desc": "cowboy with hat, boots and lasso",
+  "from": "2D drawing library"
+ },
+ "surgeon": {
+  "desc": "surgeon in green scrubs with mask",
+  "from": "2D drawing library"
+ },
+ "firefighter": {
+  "desc": "firefighter in yellow-black gear with helmet",
+  "from": "2D drawing library"
+ },
+ "footballer": {
+  "desc": "football player kicking a ball",
+  "from": "2D drawing library"
+ },
+ "detective": {
+  "desc": "detective with trench coat and magnifying glass",
+  "from": "2D drawing library"
+ },
+ "alien": {
+  "desc": "small green alien with big black eyes",
+  "from": "2D drawing library"
+ },
+ "vampire": {
+  "desc": "vampire with black cape and red collar",
+  "from": "2D drawing library"
+ },
+ "machu_picchu": {
+  "desc": "Machu Picchu stone ruins on a mountain",
+  "from": "2D drawing library"
+ },
+ "christ_redeemer": {
+  "desc": "Christ the Redeemer statue with open arms on a mountain",
+  "from": "2D drawing library"
+ },
+ "burj_khalifa": {
+  "desc": "Burj Khalifa, extremely tall needle skyscraper",
+  "from": "2D drawing library"
+ },
+ "empire_state": {
+  "desc": "Empire State Building art deco skyscraper",
+  "from": "2D drawing library"
+ },
+ "palace": {
+  "desc": "grand royal palace with dome and columns",
+  "from": "2D drawing library"
+ },
+ "church": {
+  "desc": "church with steeple and stained glass window",
+  "from": "2D drawing library"
+ },
+ "farmhouse": {
+  "desc": "red barn farmhouse",
+  "from": "2D drawing library"
+ },
+ "power_plant": {
+  "desc": "power plant with cooling towers and steam",
+  "from": "2D drawing library"
+ },
+ "dam": {
+  "desc": "huge concrete dam with water flowing",
+  "from": "2D drawing library"
+ },
+ "prison": {
+  "desc": "prison with bars and walls",
+  "from": "2D drawing library"
+ },
+ "train_station": {
+  "desc": "train station with platform and clock",
+  "from": "2D drawing library"
+ },
+ "supermarket": {
+  "desc": "supermarket store front",
+  "from": "2D drawing library"
+ },
+ "lab": {
+  "desc": "science laboratory with beakers",
+  "from": "2D drawing library"
+ },
+ "rocket_launchpad": {
+  "desc": "rocket on launch pad with tower",
+  "from": "2D drawing library"
+ },
+ "oil_rig": {
+  "desc": "oil rig platform in the sea",
+  "from": "2D drawing library"
+ },
+ "motorcycle": {
+  "desc": "motorcycle with rider seat",
+  "from": "2D drawing library"
+ },
+ "steam_train": {
+  "desc": "old black steam locomotive with smoke",
+  "from": "2D drawing library"
+ },
+ "subway": {
+  "desc": "subway train in tunnel",
+  "from": "2D drawing library"
+ },
+ "titanic": {
+  "desc": "Titanic ocean liner with four funnels",
+  "from": "2D drawing library"
+ },
+ "bullet_train": {
+  "desc": "white bullet train with pointed nose",
+  "from": "2D drawing library"
+ },
+ "speedboat": {
+  "desc": "fast speedboat with wake",
+  "from": "2D drawing library"
+ },
+ "desert_dune": {
+  "desc": "sand dunes",
+  "from": "2D drawing library"
+ },
+ "rainforest": {
+  "desc": "dense green rainforest trees",
+  "from": "2D drawing library"
+ },
+ "rose": {
+  "desc": "red rose with thorns",
+  "from": "2D drawing library"
+ },
+ "ocean_wave": {
+  "desc": "big ocean wave",
+  "from": "2D drawing library"
+ },
+ "storm_cloud": {
+  "desc": "dark storm cloud with lightning",
+  "from": "2D drawing library"
+ },
+ "lungs": {
+  "desc": "pair of pink lungs",
+  "from": "2D drawing library"
+ },
+ "skin_layers": {
+  "desc": "cross-section of skin layers",
+  "from": "2D drawing library"
+ },
+ "telescope": {
+  "desc": "telescope on tripod",
+  "from": "2D drawing library"
+ },
+ "thermometer": {
+  "desc": "thermometer",
+  "from": "2D drawing library"
+ },
+ "bandage": {
+  "desc": "bandage plaster",
+  "from": "2D drawing library"
+ },
+ "headphones": {
+  "desc": "headphones",
+  "from": "2D drawing library"
+ },
+ "microphone": {
+  "desc": "microphone",
+  "from": "2D drawing library"
+ },
+ "wifi_router": {
+  "desc": "wifi router with antennas",
+  "from": "2D drawing library"
+ },
+ "remote_control": {
+  "desc": "TV remote",
+  "from": "2D drawing library"
+ },
+ "key": {
+  "desc": "old key",
+  "from": "2D drawing library"
+ },
+ "window": {
+  "desc": "window",
+  "from": "2D drawing library"
+ },
+ "microwave": {
+  "desc": "microwave oven",
+  "from": "2D drawing library"
+ },
+ "kettle": {
+  "desc": "kettle with steam",
+  "from": "2D drawing library"
+ },
+ "toaster": {
+  "desc": "toaster with toast",
+  "from": "2D drawing library"
+ },
+ "air_conditioner": {
+  "desc": "wall air conditioner",
+  "from": "2D drawing library"
+ },
+ "shower": {
+  "desc": "shower",
+  "from": "2D drawing library"
+ },
+ "mirror": {
+  "desc": "mirror",
+  "from": "2D drawing library"
+ },
+ "soap": {
+  "desc": "soap bar with bubbles",
+  "from": "2D drawing library"
+ },
+ "shopping_cart": {
+  "desc": "shopping cart",
+  "from": "2D drawing library"
+ },
+ "balloon": {
+  "desc": "red balloon",
+  "from": "2D drawing library"
+ },
+ "sword": {
+  "desc": "sword",
+  "from": "2D drawing library"
+ },
+ "bucket": {
+  "desc": "bucket of water",
+  "from": "2D drawing library"
+ },
+ "shield": {
+  "desc": "round shield",
+  "from": "2D drawing library"
+ },
+ "plate": {
+  "desc": "plate",
+  "from": "2D drawing library"
+ },
+ "fork_knife": {
+  "desc": "fork and knife",
+  "from": "2D drawing library"
+ },
+ "spoon": {
+  "desc": "spoon",
+  "from": "2D drawing library"
+ },
+ "lemon": {
+  "desc": "lemon",
+  "from": "2D drawing library"
+ },
+ "carrot": {
+  "desc": "carrot",
+  "from": "2D drawing library"
+ },
+ "potato": {
+  "desc": "potato",
+  "from": "2D drawing library"
+ },
+ "tomato": {
+  "desc": "tomato",
+  "from": "2D drawing library"
+ },
+ "cheese": {
+  "desc": "cheese wedge with holes",
+  "from": "2D drawing library"
+ },
+ "candy": {
+  "desc": "wrapped candy",
+  "from": "2D drawing library"
+ },
+ "fries": {
+  "desc": "french fries",
+  "from": "2D drawing library"
+ },
+ "seal": {
+  "desc": "grey harbor seal lying with flippers and whiskers",
+  "from": "2D drawing library"
+ },
+ "walrus": {
+  "desc": "brown walrus with long white tusks and whiskers",
+  "from": "2D drawing library"
+ },
+ "sea_lion": {
+  "desc": "brown sea lion balancing upright on flippers",
+  "from": "2D drawing library"
+ },
+ "fish_food": {
+  "desc": "cooked fish on plate",
+  "from": "2D drawing library"
+ },
+ "tuna": {
+  "desc": "big silver-blue tuna",
+  "from": "2D drawing library"
+ },
+ "blobfish": {
+  "desc": "pink droopy blobfish",
+  "from": "2D drawing library"
+ },
+ "red_panda": {
+  "desc": "red panda with ringed bushy tail",
+  "from": "2D drawing library"
+ }
+}
