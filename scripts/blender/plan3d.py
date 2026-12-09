@@ -104,7 +104,7 @@ def main() -> int:
     for i, (sc, d) in enumerate(zip(script["scenes"], durations)):
         s = fixed_shots.get(i) or picked.get(i) or {}
         if s.get("template") not in ("ship_slip", "planet_view", "freefall", "diamond_rain", "metal_sea",
-                                     "core_glow", "float_tub", "scene", "world"):
+                                     "core_glow", "float_tub", "world"):
             raise SystemExit(f"[plan3d] line {i}: unknown shot {s.get('template')!r}; no 3D video")
         if s["template"] == "world" and not (s.get("params") or {}).get("actors"):
             raise SystemExit(f"[plan3d] line {i}: a 3D shot with nothing in it; no 3D video")

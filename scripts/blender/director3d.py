@@ -57,17 +57,7 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
   - Invisible things (radio, wifi, sound, light, heat, signals, magnetism) ALWAYS get waves / beam / glow effects.
   - A comparison ("longer than a bus") shows BOTH things side by side.
   - 1-3 actors, each clearly visible; the host only when he adds something (not in every shot).
-  - Waves, beams, rays, glows, signals and forces are EFFECTS, never actors or NEW objects.
-- scene: ANY other line, on any topic. A 3D set + Synaptic acting + up to 3 REAL 3D objects doing what the line says.
-  params: {"set": "space|city|lab|ocean|desert|kitchen|studio|forest|sky|body",
-           "poses": [1-3 of stand, point, present, think, shrug, scared, cheer, facepalm, arms_up, wave, hold, eat],
-           "camera": "wide|close|low|top|orbit",
-           "objects": [{"name": "snake_case noun", "desc": "what it looks like, colours", "size": metres (its real
-                        size; giant things up to 6), "place": "left|right|center|behind|above",
-                        "action": "appear|grow|shrink|fall|float|approach|spin|hold|eat|stack|none"}]}
-  hold = in Synaptic's hand; eat = he eats it (bites); stack = layers drop onto a pile (bread, lettuce, cheese...)
-  Every concrete thing the line names gets an object (a line about a drum -> a 3D drum; a volcano -> a volcano;
-  a car on the ceiling -> a car placed "above"). Numbers and abstract words do not need objects."""
+  - Waves, beams, rays, glows, signals and forces are EFFECTS, never actors or NEW objects."""
 SHOTS = SHOTS.replace("{catalog}", "\n".join(f"    - {k}: {v}" for k, v in CATALOG.items()))
 
 
@@ -82,6 +72,23 @@ def _library_list() -> str:
 
 SHOTS = SHOTS.replace("{library}", _library_list())
 
+EXAMPLE = """  "This is Jeff Bezos, one of the richest people on the planet."
+    -> {"template":"world","params":{"place":"city","actors":[{"kind":"person","name":"jeff_bezos","params":{"skin":"light","hair":"bald","outfit":"suit","outfit_color":"navy","label":"Jeff Bezos"},"action":"still"}],"camera":"push_in","host":{"where":"none"},"effects":[]}}
+  "His fortune is roughly two hundred billion dollars."
+    -> {"template":"world","params":{"place":"studio","actors":[{"kind":"person","name":"jeff_bezos","params":{"skin":"light","hair":"bald","outfit":"suit","outfit_color":"navy","label":"Jeff Bezos"},"action":"still"},{"kind":"cash_stack","name":"cash","params":{"stacks":45,"form":"pyramid"},"scale":1.6,"action":"drop_in"}],"camera":"orbit","host":{"where":"none"},"effects":[]}}
+  "In hundred dollar bills, that is two billion banknotes."
+    -> {"template":"world","params":{"place":"studio","actors":[{"kind":"cash_stack","name":"cash_wall","params":{"stacks":60,"form":"pyramid"},"scale":1.8,"action":"drop_in"}],"camera":"drone_rise","host":{"where":"side","poses":["scared","arms_up"]},"effects":[]}}
+  "Now swap every single dollar for pennies."
+    -> {"template":"world","params":{"place":"studio","actors":[{"kind":"cash_stack","name":"cash_swap","params":{"stacks":45,"form":"pyramid"},"scale":1.6,"action":"vanish","x":0},{"kind":"coin_pile","name":"penny_heap","params":{"kind":"penny","form":"heap","count":1500},"scale":1.2,"action":"appear_late","x":0}],"camera":"reveal","host":{"where":"none"},"effects":[]}}
+  "That is twenty trillion pennies, weighing about fifty million tonnes."
+    -> {"template":"world","params":{"place":"desert","actors":[{"kind":"coin_pile","name":"penny_mountain","params":{"kind":"penny","form":"mountain","count":3000},"action":"grow"}],"camera":"low_hero","host":{"where":"side","poses":["arms_up"]},"effects":[]}}
+  "Heavier than five hundred aircraft carriers put together."
+    -> {"template":"world","params":{"place":"beach","actors":[{"kind":"ship","name":"carrier","params":{"kind":"aircraft_carrier"},"action":"float"},{"kind":"coin_pile","name":"penny_mountain2","params":{"kind":"penny","form":"mountain","count":3000},"scale":1.3,"action":"still"}],"camera":"side_dolly","host":{"where":"none"},"effects":[]}}
+  "Stacked in one tower, they would reach the Moon almost eighty times."
+    -> {"template":"world","params":{"place":"space","actors":[{"kind":"planet","name":"earth","params":{"kind":"earth"},"action":"spin"},{"kind":"coin_pile","name":"penny_tower","params":{"kind":"penny","form":"tower","count":220},"scale":1.0,"action":"grow"},{"kind":"planet","name":"moon","params":{"kind":"moon"},"scale":0.4,"action":"still"}],"camera":"pull_out","host":{"where":"none"},"effects":[]}}
+  "So if he ever asks you for change, maybe just say no."
+    -> {"template":"world","params":{"place":"city","actors":[{"kind":"person","name":"jeff_bezos","params":{"skin":"light","hair":"bald","outfit":"suit","outfit_color":"navy","label":"Jeff Bezos"},"action":"still"},{"kind":"money_bag","name":"bag","action":"drop_in"}],"camera":"orbit","host":{"where":"side","poses":["shrug","wave"]},"effects":[]}}"""
+
 DIRECTOR = """You are the director of a 3D animated explainer. For EVERY line below pick the 3D shot that literally
 shows what the line says, and set its parameters so the picture changes WITH the words (thin air -> density 0.1,
 air getting thicker -> 0.6-1.0, hotter -> heat up, windy -> wind up). Consecutive lines should not repeat the
@@ -92,11 +99,17 @@ exact same shot and parameters.
 Lines:
 {lines}
 
-The Saturn-fall shots only fit lines about falling into a gas planet. Use "world" for every line (the older "scene"
-template is only a last resort). Keep the same object name for the same thing across lines.
+The Saturn-fall shots only fit lines about falling into a gas planet. Every other line uses "world".
+Keep the same object name for the same thing across lines.
+
+THE OWNER'S PERFECT VIDEO (copy this style: one clear subject per line, real-looking people and things, a before/after
+for changes, comparisons side by side, a different moving camera on every line, Synaptic only where he adds a
+reaction):
+{example}
 Use the same object name every time the same thing comes back, so it looks the same across lines.
 
 Return ONLY JSON: {{"shots": [{{"line": 0, "template": "...", "params": {{...}}}}]}} (one per line, in order)."""
+DIRECTOR = DIRECTOR.replace("{example}", EXAMPLE.replace("{", "{{").replace("}", "}}"))
 
 
 
@@ -106,7 +119,11 @@ rejected them. Re-plan ONLY these shots so each one clearly SHOWS its line, foll
 
 {shots}
 
+The owner's perfect video, for the style:
+{example}
+
 Rejected shots (line number, the line, the editor's note, the old plan):
 {bad}
 
 Return ONLY JSON: {{"shots": [{{"line": 0, "template": "world", "params": {{...}}}}]}} (only the rejected lines)."""
+REPLAN = REPLAN.replace("{example}", EXAMPLE.replace("{", "{{").replace("}", "}}"))
