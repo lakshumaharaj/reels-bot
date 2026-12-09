@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261209-084341",
- "updated": "20261209-171010",
+ "updated": "20261209-184108",
  "last_24h": {
   "planned": 3,
   "posted": 2,
@@ -34,7 +34,7 @@
   "09 Dec 17:10 UTC: the 15:07 UTC slot had no run: started it (HTTP 422)"
  ],
  "3d": {
-  "on": false,
+  "on": true,
   "last_runs": [
    {
     "at": "2026-12-09T13:00:00Z",
