@@ -25,7 +25,7 @@ def main() -> int:
     video, plan_dir = Path(sys.argv[1]), Path(sys.argv[2])
     plan = json.loads((plan_dir / "plan.json").read_text())
     script = json.loads((plan_dir / "script.json").read_text())
-    start = slot_start()
+    start = datetime.fromisoformat(plan["slot"]) if plan.get("slot") else slot_start()
     if slot_has_video(_latest_remote_history(), start):
         print(f"[post3d] the {start:%H:%M} UTC slot already has a reel; not posting")
         return 0

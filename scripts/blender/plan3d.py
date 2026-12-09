@@ -101,7 +101,10 @@ def main() -> int:
     req = json.loads(sys.argv[2])
     if req.get("slot"):   # a daily slot: never make a reel for a slot that already has one
         from reelbot.main import _latest_remote_history, slot_has_video, slot_start
-        if slot_has_video(_latest_remote_history(), slot_start()):
+        from datetime import datetime, timedelta, timezone
+        target = slot_start(datetime.now(timezone.utc) + timedelta(minutes=70))   # 3D starts 1 h before the slot
+        req["_slot"] = target.isoformat()
+        if slot_has_video(_latest_remote_history(), target):
             print("[plan3d] this slot already has its reel; nothing to do")
             (out / "skip").write_text("slot already has its reel")
             return 0
@@ -156,7 +159,8 @@ def main() -> int:
                       "card": {"title": card.get("title", ""), "value": nums} if re.search(r"\d", nums) else None})
         t += d
     plan = {"fps": FPS, "title": script["title"], "shots": shots, "words": words, "duration": round(t + 0.6, 3),
-            "idea": {k: idea.get(k) for k in ("topic", "title", "format") if idea.get(k)}}
+            "idea": {k: idea.get(k) for k in ("topic", "title", "format") if idea.get(k)},
+            **({"slot": req["_slot"]} if req.get("_slot") else {})}
     (out / "plan.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False))
     (out / "script.json").write_text(json.dumps(script, indent=1, ensure_ascii=False, default=str))
     for s in shots:

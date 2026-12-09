@@ -183,7 +183,7 @@ def wait_for_3d(start: datetime) -> None:
         return
     H = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     t0, seen = time.time(), False
-    while time.time() - t0 < 100 * 60:   # the 2D fallback still has time to make and post a reel
+    while time.time() - t0 < (config.LEAD_MINUTES + 15) * 60:   # a finished 3D reel waits for its post time
         try:
             runs = requests.get(f"https://api.github.com/repos/{repo}/actions/workflows/blender3d.yml/runs",
                                 headers=H, params={"branch": "main", "per_page": 5}, timeout=30).json()
@@ -192,7 +192,7 @@ def wait_for_3d(start: datetime) -> None:
             return
         mine = [r for r in runs.get("workflow_runs", [])
                 if datetime.strptime(r["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-                >= start - timedelta(minutes=45)]
+                >= start - timedelta(minutes=75)]   # the 3D run starts 1 h before this one
         active = [r for r in mine if r.get("status") in ("queued", "in_progress", "waiting", "pending")]
         if active:
             seen = True

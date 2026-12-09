@@ -68,7 +68,9 @@ POST_GAP_MINUTES = float(env("POST_GAP_MINUTES", "150"))
 # The 3 daily slots in UTC (08:07, 14:07, 20:07 India time; owner, 7 Dec 2026: "3 in a day, daily at any cost").
 # Each slot posts at most one reel. 14:07 IST is just after Google's daily reset (13:30 IST), so the main key's
 # day (13:30 -> 13:30 IST) holds all 3 slots: 14:07, 20:07 and the next 08:07.
-SLOTS_UTC = [s for s in env("SLOTS_UTC", "02:37,08:37,14:37").split(",") if s]
+# owner, 9 Dec 2026: every video after Google's 1:30 PM IST reset; 3D renders spaced so they never overlap.
+# Posts at 12:07, 14:37, 17:07 UTC = 5:37 PM, 8:07 PM, 10:37 PM IST (3D runs start 3 h before, 2D fallback 2 h before)
+SLOTS_UTC = [s for s in env("SLOTS_UTC", "12:07,14:37,17:07").split(",") if s]
 # Making a reel takes a while (writing, checks, rendering), so each slot's run starts this many minutes BEFORE the
 # post time; a finished reel then waits and is posted right at the slot time.
 LEAD_MINUTES = float(env("LEAD_MINUTES", "120"))  # 2 h: GitHub often starts scheduled runs 40-90 min late

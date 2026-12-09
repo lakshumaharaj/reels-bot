@@ -103,16 +103,16 @@ print("caption + word-cut ok")
 from datetime import datetime, timezone  # noqa: E402
 from reelbot.main import slot_start, slot_has_video  # noqa: E402
 st = slot_start(datetime(2026, 12, 1, 12, 5, tzinfo=timezone.utc))
-assert (st.hour, st.minute) == (6, 37), st  # 08:37 post time - 2 h lead (3 slots/day)
+assert (st.hour, st.minute) == (10, 7), st  # 12:07 post time - 2 h lead (3 slots/day, all after 1:30 PM IST)
 assert slot_has_video([{"date": "20261201-110500", "media_id": "1"}], st)
 assert not slot_has_video([{"date": "20261201-060000", "media_id": "1"}, {"date": "20261201-110500"}], st)
 assert slot_start(datetime(2026, 12, 1, 0, 10, tzinfo=timezone.utc)).day == 30
-# GitHub started the 06:37 run at 06:31: it belongs to the 06:37 slot, and its posted reel counts for it
-assert slot_start(datetime(2026, 12, 2, 6, 31, tzinfo=timezone.utc)).hour == 6
-_st2 = slot_start(datetime(2026, 12, 2, 10, 40, tzinfo=timezone.utc))
-assert slot_has_video([{"date": "20261202-091737", "media_id": "1"}], _st2)                       # old entries
-assert slot_has_video([{"date": "20261202-091737", "posted_at": "20261202-103835", "media_id": "1"}], _st2)
-assert not slot_has_video([{"date": "20261202-051000", "posted_at": "20261202-063000", "media_id": "1"}], _st2)
+# GitHub started the 12:37 run at 12:31: it belongs to the 12:37 slot, and its posted reel counts for it
+assert (lambda t: (t.hour, t.minute))(slot_start(datetime(2026, 12, 2, 12, 31, tzinfo=timezone.utc))) == (12, 37)
+_st2 = slot_start(datetime(2026, 12, 2, 16, 40, tzinfo=timezone.utc))
+assert slot_has_video([{"date": "20261202-151737", "media_id": "1"}], _st2)                       # old entries
+assert slot_has_video([{"date": "20261202-151737", "posted_at": "20261202-163835", "media_id": "1"}], _st2)
+assert not slot_has_video([{"date": "20261202-111000", "posted_at": "20261202-123000", "media_id": "1"}], _st2)
 print("slot guard ok")
 
 # saving data: two runs finishing together never erase each other's entries (2 Dec: a posted reel's entry was lost)
@@ -332,9 +332,9 @@ print("quota day ok")
 
 # a slot that was already tried is recognised (the backup timer then spends nothing, or a spare goes first)
 from reelbot.main import _slot_already_tried  # noqa: E402
-_st3 = slot_start(datetime(2026, 12, 3, 10, 52, tzinfo=timezone.utc))
-assert _slot_already_tried([{"date": "20261203-092300", "title": "(skipped)", "media_id": None, "problems": ["x"]}], _st3)
-assert not _slot_already_tried([{"date": "20261203-052300", "title": "(skipped)", "media_id": None}], _st3)
+_st3 = slot_start(datetime(2026, 12, 3, 16, 52, tzinfo=timezone.utc))
+assert _slot_already_tried([{"date": "20261203-152300", "title": "(skipped)", "media_id": None, "problems": ["x"]}], _st3)
+assert not _slot_already_tried([{"date": "20261203-112300", "title": "(skipped)", "media_id": None}], _st3)
 print("repeat slot ok")
 
 # Instagram: a publish that timed out but went through is found, never posted twice
@@ -428,7 +428,7 @@ print("retired model + used up -> backup ok")
 
 # ---- 7 Dec 2026 fixes ----
 # 3 slots a day: 08:07, 14:07, 20:07 IST
-assert config.SLOTS_UTC == ["02:37", "08:37", "14:37"], config.SLOTS_UTC
+assert config.SLOTS_UTC == ["12:07", "14:37", "17:07"], config.SLOTS_UTC
 # an idea whose pictures fail twice is dropped (4-7 Dec: one idea failed ~10 slots in a row)
 from reelbot.agents import ideation as _idn  # noqa: E402
 _idn.PLAN_FILE = _P(_tf.mkdtemp()) / "plan.json"
