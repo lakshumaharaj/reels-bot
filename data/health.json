@@ -1,11 +1,12 @@
 {
  "spare_requested": "20261209-084341",
- "updated": "20261209-112707",
+ "updated": "20261209-130444",
  "last_24h": {
   "planned": 3,
-  "posted": 1,
+  "posted": 2,
   "titles": [
-   "Can an F1 Car Drive on the Ceiling?"
+   "Can an F1 Car Drive on the Ceiling?",
+   "What If Jeff Bezos' Wealth Was All in Pennies?"
   ],
   "skipped": [
    {
@@ -29,8 +30,8 @@
    "left": 84
   },
   "test": {
-   "used": 48,
-   "left": 42
+   "used": 70,
+   "left": 20
   }
  },
  "needs_owner": [],
