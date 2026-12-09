@@ -5422,5 +5422,1842 @@
   "score": 4.0,
   "tries": 2,
   "note": "Rigid cylindrical form with abstract green bits; lacks a soft bag shape and tie."
+ },
+ "speaker_cone": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.035
+     ],
+     "at": [
+      0,
+      0.08,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#282a2d",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.003,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.125,
+      0.125,
+      0.008
+     ],
+     "at": [
+      0,
+      0.101,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#a5abf0",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.001,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.125,
+      0.125,
+      0.008
+     ],
+     "at": [
+      0,
+      0.059,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#a5abf0",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.001,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.025,
+      0.11,
+      0.015
+     ],
+     "at": [
+      0.08,
+      0.01,
+      0.14
+     ],
+     "rot": [
+      0,
+      30,
+      0
+     ],
+     "color": "#1c1d20",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.002,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.025,
+      0.11,
+      0.015
+     ],
+     "at": [
+      -0.08,
+      0.01,
+      0.14
+     ],
+     "rot": [
+      0,
+      -30,
+      0
+     ],
+     "color": "#1c1d20",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.002,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.025,
+      0.11,
+      0.015
+     ],
+     "at": [
+      0,
+      0.01,
+      0.22
+     ],
+     "rot": [
+      -30,
+      0,
+      0
+     ],
+     "color": "#1c1d20",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.002,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.025,
+      0.11,
+      0.015
+     ],
+     "at": [
+      0,
+      0.01,
+      0.06
+     ],
+     "rot": [
+      30,
+      0,
+      0
+     ],
+     "color": "#1c1d20",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.002,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.26,
+      0.26,
+      0.012
+     ],
+     "at": [
+      0,
+      -0.04,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#222428",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.002,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.265,
+      0.265,
+      0.008
+     ],
+     "at": [
+      0,
+      -0.046,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#151618",
+     "finish": "rubber",
+     "glow": 0,
+     "bevel": 0.002,
+     "bumpy": 0.1,
+     "anim": "none"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.24,
+      0.24,
+      0.022
+     ],
+     "at": [
+      0,
+      -0.042,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#1a1b1e",
+     "finish": "rubber",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.1,
+     "anim": "pulse"
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.22,
+      0.22,
+      0.065
+     ],
+     "at": [
+      0,
+      -0.01,
+      0.14
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ],
+     "color": "#242528",
+     "finish": "tex:fabric_pattern_07",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.4,
+     "anim": "pulse"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.17,
+      0.17,
+      0.004
+     ],
+     "at": [
+      0,
+      -0.02,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#1c1d20",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "pulse"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.12,
+      0.12,
+      0.004
+     ],
+     "at": [
+      0,
+      -0.035,
+      0.14
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#1c1d20",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "pulse"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.08,
+      0.04,
+      0.08
+     ],
+     "at": [
+      0,
+      -0.05,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#121315",
+     "finish": "gloss",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.1,
+     "anim": "pulse"
+    }
+   ]
+  },
+  "desc": "circular black ribbed paper speaker cone diaphragm vibrating forward",
+  "score": 8.0,
+  "tries": 1,
+  "note": "",
+  "from": "lakshumaharaj/Shorts-bot"
+ },
+ "vault_door": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cube",
+     "size": [
+      0.5,
+      0.6,
+      2.8
+     ],
+     "at": [
+      -1.55,
+      0.0,
+      1.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#4a4e52",
+     "finish": "tex:metal_plate",
+     "bevel": 0.05
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.5,
+      0.6,
+      2.8
+     ],
+     "at": [
+      1.55,
+      0.0,
+      1.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#4a4e52",
+     "finish": "tex:metal_plate",
+     "bevel": 0.05
+    },
+    {
+     "shape": "cube",
+     "size": [
+      3.6,
+      0.6,
+      0.4
+     ],
+     "at": [
+      0.0,
+      0.0,
+      2.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#4a4e52",
+     "finish": "tex:metal_plate",
+     "bevel": 0.05
+    },
+    {
+     "shape": "cube",
+     "size": [
+      3.6,
+      0.6,
+      0.15
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.075
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#333638",
+     "finish": "tex:metal_plate",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      2.5,
+      2.5,
+      0.4
+     ],
+     "at": [
+      0.0,
+      0.0,
+      1.4
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#8a929a",
+     "finish": "tex:metal_plate",
+     "bevel": 0.08
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      2.2,
+      2.2,
+      0.42
+     ],
+     "at": [
+      0.0,
+      0.0,
+      1.4
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#6c737b",
+     "finish": "metal",
+     "bevel": 0.03
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      1.6,
+      1.6,
+      0.46
+     ],
+     "at": [
+      0.0,
+      0.0,
+      1.4
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#a0a8b0",
+     "finish": "tex:metal_plate",
+     "bevel": 0.04
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      0.0,
+      -0.24,
+      2.55
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      0.0,
+      -0.24,
+      0.25
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      -1.15,
+      -0.24,
+      1.4
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      1.15,
+      -0.24,
+      1.4
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      -0.81,
+      -0.24,
+      2.21
+     ],
+     "rot": [
+      45,
+      90,
+      0
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      0.81,
+      -0.24,
+      2.21
+     ],
+     "rot": [
+      -45,
+      90,
+      0
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      -0.81,
+      -0.24,
+      0.59
+     ],
+     "rot": [
+      -45,
+      90,
+      0
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.35
+     ],
+     "at": [
+      0.81,
+      -0.24,
+      0.59
+     ],
+     "rot": [
+      45,
+      90,
+      0
+     ],
+     "color": "#d0d8e0",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.4,
+      0.4,
+      0.12
+     ],
+     "at": [
+      0.0,
+      -0.26,
+      1.4
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#2a2d30",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.85,
+      0.85,
+      0.05
+     ],
+     "at": [
+      0.0,
+      -0.32,
+      1.4
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#e0e8f0",
+     "finish": "metal",
+     "anim": "spin"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.04,
+      0.82
+     ],
+     "at": [
+      0.0,
+      -0.31,
+      1.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#cccccc",
+     "finish": "metal",
+     "anim": "spin"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.04,
+      0.82
+     ],
+     "at": [
+      0.0,
+      -0.31,
+      1.4
+     ],
+     "rot": [
+      0,
+      0,
+      60
+     ],
+     "color": "#cccccc",
+     "finish": "metal",
+     "anim": "spin"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.04,
+      0.82
+     ],
+     "at": [
+      0.0,
+      -0.31,
+      1.4
+     ],
+     "rot": [
+      0,
+      0,
+      120
+     ],
+     "color": "#cccccc",
+     "finish": "metal",
+     "anim": "spin"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.22,
+      0.22,
+      0.1
+     ],
+     "at": [
+      0.0,
+      -0.31,
+      1.4
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#1a1c1e",
+     "finish": "metal",
+     "anim": "spin"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.35,
+      0.45,
+      0.35
+     ],
+     "at": [
+      -1.4,
+      0.0,
+      2.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#3a3d40",
+     "finish": "metal",
+     "bevel": 0.04
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.18,
+      0.18,
+      0.55
+     ],
+     "at": [
+      -1.4,
+      -0.15,
+      2.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b8c0c8",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.35,
+      0.45,
+      0.35
+     ],
+     "at": [
+      -1.4,
+      0.0,
+      0.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#3a3d40",
+     "finish": "metal",
+     "bevel": 0.04
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.18,
+      0.18,
+      0.55
+     ],
+     "at": [
+      -1.4,
+      -0.15,
+      0.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b8c0c8",
+     "finish": "metal",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.22,
+      0.22,
+      0.06
+     ],
+     "at": [
+      0.55,
+      -0.24,
+      1.4
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#d4af37",
+     "finish": "metal",
+     "bevel": 0.01
+    }
+   ]
+  },
+  "desc": "Massive circular bank vault barrier forged from brushed hardened steel, featuring a central spoke turn-wheel, heavy radial locking bolts around the rim, and dual massive steel hinges, roughly 2.5 meters in diameter and 40 cm thick.",
+  "score": 7.0,
+  "tries": 2,
+  "note": "Refine frame proportions and mechanical detailing."
+ },
+ "space_suit": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "capsule",
+     "size": [
+      0.22,
+      0.36,
+      0.18
+     ],
+     "at": [
+      -0.18,
+      -0.05,
+      0.09
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e6e6e6",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.05
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.22,
+      0.36,
+      0.18
+     ],
+     "at": [
+      0.18,
+      -0.05,
+      0.09
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e6e6e6",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.05
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.24,
+      0.24,
+      0.48
+     ],
+     "at": [
+      -0.18,
+      0,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f0f0f0",
+     "finish": "tex:fabric_pattern_07",
+     "bumpy": 0.2
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.24,
+      0.24,
+      0.48
+     ],
+     "at": [
+      0.18,
+      0,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f0f0f0",
+     "finish": "tex:fabric_pattern_07",
+     "bumpy": 0.2
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.26,
+      0.26,
+      0.04
+     ],
+     "at": [
+      -0.18,
+      0,
+      0.62
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#a0aab5",
+     "finish": "metal"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.26,
+      0.26,
+      0.04
+     ],
+     "at": [
+      0.18,
+      0,
+      0.62
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#a0aab5",
+     "finish": "metal"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.26,
+      0.26,
+      0.45
+     ],
+     "at": [
+      -0.18,
+      0,
+      0.85
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f0f0f0",
+     "finish": "tex:fabric_pattern_07",
+     "bumpy": 0.2
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.26,
+      0.26,
+      0.45
+     ],
+     "at": [
+      0.18,
+      0,
+      0.85
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f0f0f0",
+     "finish": "tex:fabric_pattern_07",
+     "bumpy": 0.2
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.62,
+      0.4,
+      0.25
+     ],
+     "at": [
+      0,
+      0,
+      1.08
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#dedede",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.06
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.68,
+      0.48,
+      0.58
+     ],
+     "at": [
+      0,
+      0,
+      1.42
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "matte",
+     "bevel": 0.1
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.32,
+      0.14,
+      0.28
+     ],
+     "at": [
+      0,
+      -0.25,
+      1.45
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#dcdde1",
+     "finish": "gloss",
+     "bevel": 0.03
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.04,
+      0.04
+     ],
+     "at": [
+      -0.08,
+      -0.32,
+      1.5
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#e74c3c",
+     "finish": "glow",
+     "glow": 10,
+     "anim": "pulse"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.04,
+      0.04
+     ],
+     "at": [
+      0.08,
+      -0.32,
+      1.5
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#3498db",
+     "finish": "gloss"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.58,
+      0.32,
+      0.76
+     ],
+     "at": [
+      0,
+      0.3,
+      1.45
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5f6fa",
+     "finish": "matte",
+     "bevel": 0.08
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.08,
+      0.08,
+      0.5
+     ],
+     "at": [
+      -0.22,
+      0.48,
+      1.45
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#bdc3c7",
+     "finish": "metal"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.28,
+      0.28,
+      0.28
+     ],
+     "at": [
+      -0.42,
+      0,
+      1.55
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "tex:fabric_pattern_07"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.28,
+      0.28,
+      0.28
+     ],
+     "at": [
+      0.42,
+      0,
+      1.55
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "tex:fabric_pattern_07"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.2,
+      0.2,
+      0.45
+     ],
+     "at": [
+      -0.46,
+      -0.05,
+      1.25
+     ],
+     "rot": [
+      15,
+      0,
+      -10
+     ],
+     "color": "#eaeaea",
+     "finish": "tex:fabric_pattern_07"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.2,
+      0.2,
+      0.45
+     ],
+     "at": [
+      0.46,
+      -0.05,
+      1.25
+     ],
+     "rot": [
+      15,
+      0,
+      10
+     ],
+     "color": "#eaeaea",
+     "finish": "tex:fabric_pattern_07"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.16,
+      0.18,
+      0.22
+     ],
+     "at": [
+      -0.5,
+      -0.15,
+      1.05
+     ],
+     "rot": [
+      30,
+      0,
+      -15
+     ],
+     "color": "#2c3e50",
+     "finish": "rubber",
+     "bevel": 0.04
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.16,
+      0.18,
+      0.22
+     ],
+     "at": [
+      0.5,
+      -0.15,
+      1.05
+     ],
+     "rot": [
+      30,
+      0,
+      15
+     ],
+     "color": "#2c3e50",
+     "finish": "rubber",
+     "bevel": 0.04
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.36,
+      0.36,
+      0.05
+     ],
+     "at": [
+      0,
+      0,
+      1.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#bdc3c7",
+     "finish": "metal"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.42,
+      0.42,
+      0.42
+     ],
+     "at": [
+      0,
+      0,
+      1.86
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "gloss"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.38,
+      0.36,
+      0.35
+     ],
+     "at": [
+      0,
+      -0.06,
+      1.86
+     ],
+     "rot": [
+      10,
+      0,
+      0
+     ],
+     "color": "#ffd700",
+     "finish": "metal",
+     "glow": 3
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.04,
+      0.04,
+      0.5
+     ],
+     "at": [
+      0.26,
+      0.2,
+      1.1
+     ],
+     "rot": [
+      20,
+      0,
+      30
+     ],
+     "color": "#f39c12",
+     "finish": "rubber",
+     "anim": "sway"
+    }
+   ]
+  },
+  "desc": "Bulky pressurized astronaut suit made of thick multilayered white thermal fabric, featuring a rigid chest pack, life-support backpack, articulated gloves, and an opaque gold-mirrored spherical helmet visor, standing about 1.9 meters tall.",
+  "score": 7.0,
+  "tries": 2,
+  "note": "Soften rigid limb geometry and improve joint connections."
+ },
+ "sofa": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.14
+     ],
+     "at": [
+      -0.98,
+      -0.36,
+      0.07
+     ],
+     "rot": [
+      10,
+      -10,
+      0
+     ],
+     "color": "#4a2e18",
+     "finish": "tex:wood_table_001",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.14
+     ],
+     "at": [
+      0.98,
+      -0.36,
+      0.07
+     ],
+     "rot": [
+      10,
+      10,
+      0
+     ],
+     "color": "#4a2e18",
+     "finish": "tex:wood_table_001",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.14
+     ],
+     "at": [
+      -0.98,
+      0.36,
+      0.07
+     ],
+     "rot": [
+      -10,
+      -10,
+      0
+     ],
+     "color": "#4a2e18",
+     "finish": "tex:wood_table_001",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.14
+     ],
+     "at": [
+      0.98,
+      0.36,
+      0.07
+     ],
+     "rot": [
+      -10,
+      10,
+      0
+     ],
+     "color": "#4a2e18",
+     "finish": "tex:wood_table_001",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cube",
+     "size": [
+      2.12,
+      0.88,
+      0.18
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.21
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#303337",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.03
+    },
+    {
+     "shape": "cube",
+     "size": [
+      2.12,
+      0.22,
+      0.54
+     ],
+     "at": [
+      0.0,
+      0.33,
+      0.54
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#303337",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.05
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.22,
+      0.9,
+      0.46
+     ],
+     "at": [
+      -1.02,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#303337",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.08
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.22,
+      0.9,
+      0.46
+     ],
+     "at": [
+      1.02,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#303337",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.08
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.6,
+      0.64,
+      0.16
+     ],
+     "at": [
+      -0.62,
+      -0.08,
+      0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#3a3d42",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.06
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.6,
+      0.64,
+      0.16
+     ],
+     "at": [
+      0.0,
+      -0.08,
+      0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#3a3d42",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.06
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.6,
+      0.64,
+      0.16
+     ],
+     "at": [
+      0.62,
+      -0.08,
+      0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#3a3d42",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.06
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.6,
+      0.22,
+      0.42
+     ],
+     "at": [
+      -0.62,
+      0.19,
+      0.64
+     ],
+     "rot": [
+      -8,
+      0,
+      0
+     ],
+     "color": "#3a3d42",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.07
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.6,
+      0.22,
+      0.42
+     ],
+     "at": [
+      0.0,
+      0.19,
+      0.64
+     ],
+     "rot": [
+      -8,
+      0,
+      0
+     ],
+     "color": "#3a3d42",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.07
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.6,
+      0.22,
+      0.42
+     ],
+     "at": [
+      0.62,
+      0.19,
+      0.64
+     ],
+     "rot": [
+      -8,
+      0,
+      0
+     ],
+     "color": "#3a3d42",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.07
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.36,
+      0.36,
+      0.12
+     ],
+     "at": [
+      -0.65,
+      -0.02,
+      0.52
+     ],
+     "rot": [
+      15,
+      12,
+      -5
+     ],
+     "color": "#c8a268",
+     "finish": "tex:fabric_pattern_07",
+     "bevel": 0.04
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.01
+     ],
+     "at": [
+      0.98,
+      -0.1,
+      0.65
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#5c3a21",
+     "finish": "tex:wood_table_001"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "at": [
+      0.98,
+      -0.1,
+      0.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5f5f0",
+     "finish": "gloss",
+     "bevel": 0.01
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.05,
+      0.05,
+      0.015
+     ],
+     "at": [
+      1.03,
+      -0.1,
+      0.73
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#f5f5f0",
+     "finish": "gloss"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.04,
+      0.04,
+      0.06
+     ],
+     "at": [
+      0.98,
+      -0.1,
+      0.77
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "glow",
+     "glow": 4,
+     "anim": "bob"
+    }
+   ]
+  },
+  "desc": "Three-seater living room couch with thick rectangular seat cushions, rounded armrests, and short tapered wooden legs, upholstered in textured charcoal-grey fabric, approximately 2.2 meters long and 0.9 meters tall.",
+  "score": 7.0,
+  "tries": 2,
+  "note": "Add cushion softness and fabric material details."
  }
 }
