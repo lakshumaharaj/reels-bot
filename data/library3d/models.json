@@ -6854,332 +6854,218 @@
  },
  "sofa": {
   "spec": {
+   "real": {
+    "source": "polyhaven",
+    "id": "sofa_03"
+   }
+  },
+  "desc": "Cushioned living room couch with low armrests, a padded backrest, and three seating cushions upholstered in fabric or leather on short wooden legs, roughly 2 meters long and 85 cm tall.",
+  "score": 9.0,
+  "tries": 0,
+  "note": "",
+  "by": "real scan"
+ },
+ "shopping_cart": {
+  "spec": {
    "parts": [
     {
      "shape": "cylinder",
      "size": [
-      0.06,
-      0.06,
-      0.14
-     ],
-     "at": [
-      -0.98,
-      -0.36,
-      0.07
-     ],
-     "rot": [
-      10,
-      -10,
-      0
-     ],
-     "color": "#4a2e18",
-     "finish": "tex:wood_table_001",
-     "bevel": 0.01
-    },
-    {
-     "shape": "cylinder",
-     "size": [
-      0.06,
-      0.06,
-      0.14
-     ],
-     "at": [
-      0.98,
-      -0.36,
-      0.07
-     ],
-     "rot": [
-      10,
-      10,
-      0
-     ],
-     "color": "#4a2e18",
-     "finish": "tex:wood_table_001",
-     "bevel": 0.01
-    },
-    {
-     "shape": "cylinder",
-     "size": [
-      0.06,
-      0.06,
-      0.14
-     ],
-     "at": [
-      -0.98,
-      0.36,
-      0.07
-     ],
-     "rot": [
-      -10,
-      -10,
-      0
-     ],
-     "color": "#4a2e18",
-     "finish": "tex:wood_table_001",
-     "bevel": 0.01
-    },
-    {
-     "shape": "cylinder",
-     "size": [
-      0.06,
-      0.06,
-      0.14
-     ],
-     "at": [
-      0.98,
-      0.36,
-      0.07
-     ],
-     "rot": [
-      -10,
-      10,
-      0
-     ],
-     "color": "#4a2e18",
-     "finish": "tex:wood_table_001",
-     "bevel": 0.01
-    },
-    {
-     "shape": "cube",
-     "size": [
-      2.12,
-      0.88,
-      0.18
-     ],
-     "at": [
-      0.0,
-      0.0,
-      0.21
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#303337",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.03
-    },
-    {
-     "shape": "cube",
-     "size": [
-      2.12,
-      0.22,
-      0.54
-     ],
-     "at": [
-      0.0,
-      0.33,
-      0.54
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#303337",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.05
-    },
-    {
-     "shape": "capsule",
-     "size": [
-      0.22,
+      0.03,
       0.9,
-      0.46
+      0.03
      ],
      "at": [
-      -1.02,
-      0.0,
-      0.44
+      -0.25,
+      0,
+      0.15
      ],
      "rot": [
-      0,
+      90,
       0,
       0
      ],
-     "color": "#303337",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.08
-    },
-    {
-     "shape": "capsule",
-     "size": [
-      0.22,
-      0.9,
-      0.46
-     ],
-     "at": [
-      1.02,
-      0.0,
-      0.44
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#303337",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.08
-    },
-    {
-     "shape": "cube",
-     "size": [
-      0.6,
-      0.64,
-      0.16
-     ],
-     "at": [
-      -0.62,
-      -0.08,
-      0.36
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#3a3d42",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.06
-    },
-    {
-     "shape": "cube",
-     "size": [
-      0.6,
-      0.64,
-      0.16
-     ],
-     "at": [
-      0.0,
-      -0.08,
-      0.36
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#3a3d42",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.06
-    },
-    {
-     "shape": "cube",
-     "size": [
-      0.6,
-      0.64,
-      0.16
-     ],
-     "at": [
-      0.62,
-      -0.08,
-      0.36
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#3a3d42",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.06
-    },
-    {
-     "shape": "cube",
-     "size": [
-      0.6,
-      0.22,
-      0.42
-     ],
-     "at": [
-      -0.62,
-      0.19,
-      0.64
-     ],
-     "rot": [
-      -8,
-      0,
-      0
-     ],
-     "color": "#3a3d42",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.07
-    },
-    {
-     "shape": "cube",
-     "size": [
-      0.6,
-      0.22,
-      0.42
-     ],
-     "at": [
-      0.0,
-      0.19,
-      0.64
-     ],
-     "rot": [
-      -8,
-      0,
-      0
-     ],
-     "color": "#3a3d42",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.07
-    },
-    {
-     "shape": "cube",
-     "size": [
-      0.6,
-      0.22,
-      0.42
-     ],
-     "at": [
-      0.62,
-      0.19,
-      0.64
-     ],
-     "rot": [
-      -8,
-      0,
-      0
-     ],
-     "color": "#3a3d42",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.07
-    },
-    {
-     "shape": "cube",
-     "size": [
-      0.36,
-      0.36,
-      0.12
-     ],
-     "at": [
-      -0.65,
-      -0.02,
-      0.52
-     ],
-     "rot": [
-      15,
-      12,
-      -5
-     ],
-     "color": "#c8a268",
-     "finish": "tex:fabric_pattern_07",
-     "bevel": 0.04
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "bevel": 0.01
     },
     {
      "shape": "cylinder",
      "size": [
-      0.12,
-      0.12,
-      0.01
+      0.03,
+      0.9,
+      0.03
      ],
      "at": [
-      0.98,
-      -0.1,
+      0.25,
+      0,
+      0.15
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.03,
+      0.03,
+      0.75
+     ],
+     "at": [
+      -0.25,
+      0.4,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.03,
+      0.03,
+      0.75
+     ],
+     "at": [
+      0.25,
+      0.4,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.1,
+      0.1,
+      0.04
+     ],
+     "at": [
+      -0.25,
+      -0.4,
+      0.05
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#333333",
+     "finish": "rubber",
+     "anim": "spin"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.1,
+      0.1,
+      0.04
+     ],
+     "at": [
+      0.25,
+      -0.4,
+      0.05
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#333333",
+     "finish": "rubber",
+     "anim": "spin"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.1,
+      0.1,
+      0.04
+     ],
+     "at": [
+      -0.25,
+      0.4,
+      0.05
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#333333",
+     "finish": "rubber",
+     "anim": "spin"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.1,
+      0.1,
+      0.04
+     ],
+     "at": [
+      0.25,
+      0.4,
+      0.05
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#333333",
+     "finish": "rubber",
+     "anim": "spin"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.55,
+      0.85,
+      0.02
+     ],
+     "at": [
+      0,
+      0,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0e0e0",
+     "finish": "tex:metal_plate"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.55,
+      0.02,
+      0.5
+     ],
+     "at": [
+      0,
+      -0.42,
       0.65
      ],
      "rot": [
@@ -7187,61 +7073,649 @@
       0,
       0
      ],
-     "color": "#5c3a21",
-     "finish": "tex:wood_table_001"
+     "color": "#e0e0e0",
+     "finish": "tex:metal_plate"
     },
     {
-     "shape": "cylinder",
+     "shape": "cube",
      "size": [
-      0.08,
-      0.08,
-      0.09
+      0.02,
+      0.85,
+      0.5
      ],
      "at": [
-      0.98,
-      -0.1,
-      0.7
+      -0.27,
+      0,
+      0.65
      ],
      "rot": [
       0,
       0,
       0
      ],
-     "color": "#f5f5f0",
-     "finish": "gloss",
-     "bevel": 0.01
+     "color": "#e0e0e0",
+     "finish": "tex:metal_plate"
     },
     {
-     "shape": "torus",
+     "shape": "cube",
      "size": [
-      0.05,
-      0.05,
-      0.015
+      0.02,
+      0.85,
+      0.5
      ],
      "at": [
-      1.03,
-      -0.1,
-      0.73
+      0.27,
+      0,
+      0.65
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0e0e0",
+     "finish": "tex:metal_plate"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.55,
+      0.02,
+      0.5
+     ],
+     "at": [
+      0,
+      0.42,
+      0.65
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0e0e0",
+     "finish": "tex:metal_plate"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.6,
+      0.04,
+      0.04
+     ],
+     "at": [
+      0,
+      0.45,
+      0.95
      ],
      "rot": [
       0,
       90,
       0
      ],
-     "color": "#f5f5f0",
-     "finish": "gloss"
+     "color": "#0055aa",
+     "finish": "gloss",
+     "bevel": 0.02
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.4,
+      0.02,
+      0.3
+     ],
+     "at": [
+      0,
+      0.3,
+      0.6
+     ],
+     "rot": [
+      -20,
+      0,
+      0
+     ],
+     "color": "#0055aa",
+     "finish": "matte"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.01,
+      0.85,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.5
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.01,
+      0.85,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.6
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.01,
+      0.85,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.7
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.01,
+      0.85,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.8
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal"
+    }
+   ]
+  },
+  "desc": "Deep rectangular basket made of welded steel wire mesh, set on four swiveling caster wheels with a horizontal plastic handle and folding rear child seat, metallic silver, about 100 cm tall and 90 cm long.",
+  "score": 2.0,
+  "tries": 1,
+  "note": "Replace solid box with wire mesh and add a handle."
+ },
+ "wooden_pallet": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      -0.45,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      0,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      0.45,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.1,
+      1.0,
+      0.11
+     ],
+     "at": [
+      -0.55,
+      0,
+      0.075
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c2a278",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.4
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.1,
+      1.0,
+      0.11
+     ],
+     "at": [
+      0,
+      0,
+      0.075
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c2a278",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.4
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.1,
+      1.0,
+      0.11
+     ],
+     "at": [
+      0.55,
+      0,
+      0.075
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c2a278",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.4
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      -0.45,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5,
+     "anim": "bob"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      -0.3,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5,
+     "anim": "bob"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      -0.15,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5,
+     "anim": "bob"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.14
+     ],
+     "at": [
+      0,
+      0,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5,
+     "anim": "bob"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      0.15,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5,
+     "anim": "bob"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      0.3,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5,
+     "anim": "bob"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      1.2,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      0.45,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d2b48c",
+     "finish": "tex:rough_wood",
+     "bumpy": 0.5,
+     "anim": "bob"
+    }
+   ]
+  },
+  "desc": "Flat wooden transport platform made of horizontal softwood planks nailed over three parallel support stringers, rough natural pine texture, measuring standard 120 cm by 100 cm by 15 cm.",
+  "score": 7.0,
+  "tries": 1,
+  "note": "Improve texture resolution and refine plank proportions."
+ },
+ "flight_yoke": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.4,
+      0.06
+     ],
+     "at": [
+      0,
+      -0.2,
+      0.15
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#1a1a1a",
+     "finish": "metal",
+     "bevel": 0.01
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.1,
+      0.05,
+      0.08
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#222222",
+     "finish": "matte",
+     "bevel": 0.02,
+     "anim": "wobble"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.12,
+      0.04
+     ],
+     "at": [
+      -0.1,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#222222",
+     "finish": "matte",
+     "anim": "wobble"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.12,
+      0.04
+     ],
+     "at": [
+      0.1,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#222222",
+     "finish": "matte",
+     "anim": "wobble"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.05,
+      0.05,
+      0.25
+     ],
+     "at": [
+      -0.16,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#121212",
+     "finish": "rubber",
+     "anim": "wobble"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.05,
+      0.05,
+      0.25
+     ],
+     "at": [
+      0.16,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#121212",
+     "finish": "rubber",
+     "anim": "wobble"
     },
     {
      "shape": "sphere",
      "size": [
-      0.04,
-      0.04,
-      0.06
+      0.02,
+      0.02,
+      0.02
      ],
      "at": [
-      0.98,
-      -0.1,
-      0.77
+      -0.16,
+      0.02,
+      0.25
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ff0000",
+     "finish": "matte",
+     "anim": "wobble"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.02,
+      0.02,
+      0.02
+     ],
+     "at": [
+      0.16,
+      0.02,
+      0.25
      ],
      "rot": [
       0,
@@ -7249,15 +7723,100 @@
       0
      ],
      "color": "#ffffff",
+     "finish": "matte",
+     "anim": "wobble"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.03,
+      0.01,
+      0.03
+     ],
+     "at": [
+      -0.16,
+      0.02,
+      0.2
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#333333",
+     "finish": "matte",
+     "anim": "wobble"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.01,
+      0.01,
+      0.02
+     ],
+     "at": [
+      -0.16,
+      -0.03,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ff0000",
      "finish": "glow",
-     "glow": 4,
-     "anim": "bob"
+     "glow": 5,
+     "anim": "wobble"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.04,
+      0.01,
+      0.04
+     ],
+     "at": [
+      0,
+      0.03,
+      0.15
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#444444",
+     "finish": "metal",
+     "anim": "wobble"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.01,
+      0.01,
+      0.01
+     ],
+     "at": [
+      0.14,
+      0.02,
+      0.22
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#00ff00",
+     "finish": "glow",
+     "glow": 10,
+     "anim": "wobble"
     }
    ]
   },
-  "desc": "Three-seater living room couch with thick rectangular seat cushions, rounded armrests, and short tapered wooden legs, upholstered in textured charcoal-grey fabric, approximately 2.2 meters long and 0.9 meters tall.",
-  "score": 7.0,
-  "tries": 2,
-  "note": "Add cushion softness and fabric material details."
+  "desc": "W-shaped aircraft steering control column with dual ergonomic hand grips, trigger switches, and thumb buttons, finished in matte black metal and composite, about 35 cm wide.",
+  "score": 3.0,
+  "tries": 1,
+  "note": "Add ergonomic handles, buttons, and a realistic mounting column."
  }
 }
