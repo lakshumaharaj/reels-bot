@@ -278,6 +278,13 @@ def main() -> int:
     # 7. health report
     from reelbot import budget
     posted = [h for h in recent if h.get("media_id")]
+    try:   # 3D safety switch: 3 failed 3D runs in a row -> 2D only for 24 h, then 3D tries again by itself
+        import guard3d
+        did = guard3d.check("reels")
+        if did:
+            actions.append(did)
+    except Exception as e:  # noqa: BLE001
+        print(f"[problems] 3D check skipped: {str(e)[:120]}")
     health.update({
         "updated": NOW.strftime("%Y%m%d-%H%M%S"),
         "last_24h": {"planned": len(config.SLOTS_UTC), "posted": len(posted),
