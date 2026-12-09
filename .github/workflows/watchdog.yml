@@ -29,5 +29,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          PAUSE_UNTIL: ${{ vars.PAUSE_UNTIL || '2026-12-03T08:05Z' }}
+          PAUSE_UNTIL: ${{ vars.PAUSE_UNTIL || '2026-12-09T08:00Z' }}
         run: git fetch -q origin main && python scripts/watchdog.py
