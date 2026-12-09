@@ -1,15 +1,11 @@
 {
  "spare_requested": "20261208-113814",
- "updated": "20261209-004041",
+ "updated": "20261209-020544",
  "last_24h": {
   "planned": 3,
   "posted": 0,
   "titles": [],
   "skipped": [
-   {
-    "date": "20261208-012349",
-    "why": "visual: The visual fails to show the literal actions described in the narration (kicking, cracking gel); Synaptic is just floating instead of acting out the lin"
-   },
    {
     "date": "20261208-023412",
     "why": "script writing failed: Gemini failed after 0s: Google stayed busy"
