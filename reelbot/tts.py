@@ -344,6 +344,13 @@ def _narrate_gemini(scenes: list[dict], workdir: Path):
         s1 = inside[-1]["end"] if inside else cuts[k + 1] - 0.1
         all_words += _spread(txt.split(), s0, max(0.2, s1 - s0))
         durations.append(cuts[k + 1] - cuts[k])
+    # 9 Dec 2026: Gemini's voice once stopped before the last line and nothing noticed. Every line must really be
+    # spoken: its own words heard, and enough time to say them; otherwise this take is thrown away and redone.
+    tail = [_norm(w) for w in " ".join(texts).split()[-3:]]
+    heard_tail = {_norm(w["word"]) for w in heard[-8:]}
+    short = [k for k, (t, d) in enumerate(zip(texts, durations)) if d < 0.18 * len(t.split()) + 0.3]
+    if sum(w in heard_tail for w in tail) < 2 or short:
+        raise RuntimeError(f"voice is missing part of the script (line(s) {short or [len(texts) - 1]} not spoken)")
     pieces, all_words, durations = _fit_length(pieces, all_words, durations)
     return _finish(pieces, workdir), all_words, durations
 

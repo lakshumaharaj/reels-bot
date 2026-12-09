@@ -201,6 +201,8 @@ def ensure(plan_path: str) -> int:
     for s in plan["shots"]:
         pa = s.get("params") or {}
         for ob in (pa.get("objects") or []) + (pa.get("actors") or []):
+            if ob.get("kind"):            # built by a reliable catalogue builder (families3d): nothing to design
+                continue
             if ob.get("name"):
                 want[ob["name"]] = ob.get("desc") or ob["name"].replace("_", " ")
     missing = [(n, d) for n, d in want.items() if n not in good(lib)]
@@ -217,9 +219,17 @@ def ensure(plan_path: str) -> int:
             except Exception as e:  # noqa: BLE001 - AI busy: the shot falls back to a cut-out
                 print(f"[library3d] couldn't design {missing[i:i + BATCH]}: {str(e)[:150]}")
         save(lib)
-    plan["models"] = {n: lib[n]["spec"] for n in want if n in lib and lib[n].get("spec") and lib[n].get("score", 0) >= 6}
+    # only objects that PASSED the picture check (8+) are used; a world shot whose subject has no model stops the
+    # 3D video here (owner, 9 Dec 2026: never render a shot with a placeholder block)
+    plan["models"] = {n: lib[n]["spec"] for n in want if n in lib and lib[n].get("spec") and lib[n].get("score", 0) >= PASS}
     Path(plan_path).write_text(json.dumps(plan, indent=1, ensure_ascii=False))
     print(f"[library3d] 3D models ready for {len(plan['models'])}/{len(want)} object(s)")
+    missing = sorted({a.get("name") for s in plan["shots"] if s.get("template") == "world"
+                      for a in (s.get("params") or {}).get("actors") or []
+                      if not a.get("kind") and a.get("name") not in plan["models"]})
+    if missing:
+        print(f"[library3d] NO GOOD 3D MODEL for {missing}: this 3D video stops here (the 2D video is made instead)")
+        return 1
     return 0
 
 

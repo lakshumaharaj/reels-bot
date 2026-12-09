@@ -1,0 +1,607 @@
+"""Reliable 3D builders for the things videos talk about most (no AI design, never a placeholder block).
+
+Every builder returns a root empty with the object standing on z=0, front facing -Y, at a filmable size
+(about 0.3-8 m: a planet, a ship or a mountain is shown as a model, the camera makes it feel huge).
+CATALOG (name -> one-line description) is shown to the AI director, which must pick from it.
+
+    obj = build("person", {"look": "bald man in a navy suit", "label": "JEFF BEZOS"})
+"""
+from __future__ import annotations
+
+import math
+import random
+
+import bpy
+from mathutils import Vector
+
+from catalog3d import CATALOG  # noqa: E402,F401  (the director's list)
+
+
+# ------------------------------------------------------------------ helpers
+def _mat(name, color, rough=0.5, metal=0.0, emit=0.0, alpha=1.0):
+    key = f"fam:{name}:{color}:{rough}:{metal}:{emit}:{alpha}"
+    if key in bpy.data.materials:
+        return bpy.data.materials[key]
+    m = bpy.data.materials.new(key)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    if emit:
+        b.inputs["Emission Color"].default_value = (*color, 1)
+        b.inputs["Emission Strength"].default_value = emit
+    if alpha < 1:
+        b.inputs["Alpha"].default_value = alpha
+        b.inputs["Transmission Weight"].default_value = 0.6
+    return m
+
+
+def _add(kind, root, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), mat=None, bevel=0.0, smooth=True, **kw):
+    ops = {"cube": bpy.ops.mesh.primitive_cube_add, "sphere": bpy.ops.mesh.primitive_uv_sphere_add,
+           "cyl": bpy.ops.mesh.primitive_cylinder_add, "cone": bpy.ops.mesh.primitive_cone_add,
+           "torus": bpy.ops.mesh.primitive_torus_add, "ico": bpy.ops.mesh.primitive_ico_sphere_add}
+    if kind == "sphere":
+        kw.setdefault("segments", 48)
+        kw.setdefault("ring_count", 24)
+    if kind in ("cyl", "cone"):
+        kw.setdefault("vertices", 48)
+    ops[kind](location=loc, rotation=tuple(math.radians(a) for a in rot), **kw)
+    o = bpy.context.active_object
+    o.scale = scale
+    if mat:
+        o.data.materials.append(mat)
+    if bevel:
+        b = o.modifiers.new("bevel", "BEVEL")
+        b.width, b.segments = bevel, 4
+    if smooth and kind != "cube":
+        bpy.ops.object.shade_smooth()
+    o.parent = root
+    return o
+
+
+def _root(name):
+    r = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(r)
+    return r
+
+
+def _hex(c, d=(0.5, 0.5, 0.5)):
+    names = {"red": (0.75, 0.05, 0.05), "blue": (0.05, 0.2, 0.7), "navy": (0.03, 0.06, 0.18), "black": (0.02, 0.02, 0.02),
+             "white": (0.9, 0.9, 0.9), "grey": (0.35, 0.35, 0.37), "gray": (0.35, 0.35, 0.37), "green": (0.05, 0.45, 0.12),
+             "yellow": (0.95, 0.75, 0.05), "orange": (0.95, 0.35, 0.02), "brown": (0.3, 0.16, 0.06), "silver": (0.75, 0.75, 0.78),
+             "purple": (0.35, 0.08, 0.55), "pink": (0.9, 0.4, 0.55), "beige": (0.8, 0.7, 0.55)}
+    if isinstance(c, str):
+        if c.lower() in names:
+            return names[c.lower()]
+        c = c.lstrip("#")
+        if len(c) == 6:
+            try:
+                return tuple((int(c[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4))
+            except ValueError:
+                pass
+    return d
+
+
+def _instances(proto, positions, rotations, root):
+    """Many copies sharing one mesh (fast to build and render)."""
+    out = []
+    for p, r in zip(positions, rotations):
+        o = proto.copy()
+        bpy.context.scene.collection.objects.link(o)
+        o.location, o.rotation_euler, o.parent = p, r, root
+        out.append(o)
+    return out
+
+
+# ------------------------------------------------------------------ people
+SKIN = {"light": (0.85, 0.62, 0.5), "tan": (0.72, 0.5, 0.35), "brown": (0.45, 0.28, 0.17), "dark": (0.25, 0.14, 0.08)}
+
+
+def person(p, name):
+    """A person with real proportions (1.8 m): head, neck, torso, arms, legs, hands, shoes, face, clothes."""
+    r = _root(name)
+    skin = _mat("skin", SKIN.get(p.get("skin", "light"), SKIN["light"]), rough=0.55)
+    outfit = p.get("outfit", "suit")
+    oc = _hex(p.get("outfit_color", "navy" if outfit == "suit" else "grey"))
+    cloth = _mat("cloth", oc, rough=0.8)
+    shirt = _mat("shirt", (0.92, 0.92, 0.95), rough=0.7)
+    trousers = _mat("trousers", oc if outfit == "suit" else (0.08, 0.1, 0.18), rough=0.8)
+    shoe = _mat("shoe", (0.03, 0.03, 0.03), rough=0.3)
+    dark = _mat("eye", (0.02, 0.02, 0.02), rough=0.2)
+    white = _mat("eyewhite", (0.95, 0.95, 0.95), rough=0.2)
+    # legs + shoes
+    for x in (-0.11, 0.11):
+        _add("cone", r, (x, 0, 0.47), (0.085, 0.085, 0.86), mat=trousers, radius1=0.8, radius2=1.0, depth=1)
+        _add("cube", r, (x, -0.05, 0.05), (0.06, 0.14, 0.05), mat=shoe, bevel=0.03)
+    # torso (jacket) + shirt + tie
+    _add("sphere", r, (0, 0, 1.12), (0.22, 0.135, 0.38), mat=cloth, radius=1)
+    for x in (-0.19, 0.19):                                                          # shoulders
+        _add("sphere", r, (x, 0, 1.38), (0.1, 0.09, 0.085), mat=cloth, radius=1)
+    _add("cube", r, (0, -0.105, 1.3), (0.06, 0.02, 0.14), mat=shirt)
+    if outfit == "suit":
+        _add("cube", r, (0, -0.125, 1.25), (0.022, 0.01, 0.13), mat=_mat("tie", (0.5, 0.05, 0.08)))
+    # arms + hands
+    for x in (-0.25, 0.25):
+        _add("cyl", r, (x, 0.01, 1.12), (0.055, 0.06, 0.3), rot=(0, 6 if x > 0 else -6, 0), mat=cloth, radius=1, depth=2)
+        _add("sphere", r, (x * 1.06, 0.0, 0.8), (0.045, 0.03, 0.08), mat=skin, radius=1)
+    # neck + head
+    _add("cyl", r, (0, 0, 1.52), (0.05, 0.05, 0.06), mat=skin, radius=1, depth=2)
+    head = _add("sphere", r, (0, 0, 1.68), (0.105, 0.115, 0.13), mat=skin, radius=1)
+    _add("sphere", r, (0, -0.1, 1.66), (0.02, 0.025, 0.03), mat=skin, radius=1)          # nose
+    for x in (-0.04, 0.04):
+        _add("sphere", r, (x, -0.098, 1.7), (0.018, 0.01, 0.012), mat=white, radius=1)
+        _add("sphere", r, (x, -0.105, 1.7), (0.009, 0.006, 0.009), mat=dark, radius=1)
+        _add("cube", r, (x, -0.1, 1.725), (0.022, 0.004, 0.004), mat=dark)                 # eyebrows
+    _add("cube", r, (0, -0.104, 1.615), (0.03, 0.004, 0.004), mat=_mat("lips", (0.45, 0.15, 0.13)))
+    for x in (-0.105, 0.105):
+        _add("sphere", r, (x, 0, 1.68), (0.015, 0.025, 0.035), mat=skin, radius=1)        # ears
+    hair = p.get("hair", "short")
+    if hair != "bald":
+        hc = (0.5, 0.5, 0.5) if hair == "grey" else (0.07, 0.05, 0.03)
+        _add("sphere", r, (0, 0.01, 1.72), (0.11, 0.12, 0.11 if hair != "long" else 0.14), mat=_mat("hair", hc, 0.9),
+             radius=1)
+    else:
+        head.data.materials[0] = _mat("skin_bald", SKIN.get(p.get("skin", "light"), SKIN["light"]), rough=0.3)
+    if str(p.get("glasses", "")).lower() in ("true", "1", "yes"):
+        for x in (-0.042, 0.042):
+            _add("torus", r, (x, -0.108, 1.7), (1, 1, 1), rot=(90, 0, 0), mat=dark, major_radius=0.022,
+                 minor_radius=0.003)
+    if p.get("label"):
+        bpy.ops.object.text_add(location=(0, 0, 2.05))
+        t = bpy.context.active_object
+        t.data.body = str(p["label"]).upper()[:24]
+        t.data.size, t.data.align_x, t.data.extrude = 0.16, "CENTER", 0.01
+        t.rotation_euler = (math.radians(90), 0, 0)
+        t.data.materials.append(_mat("label", (1, 0.85, 0.2), emit=3))
+        t.parent = r
+    return r
+
+
+# ------------------------------------------------------------------ money
+COINS = {"penny": ((0.72, 0.36, 0.18), 0.019, 0.0015), "gold": ((1.0, 0.72, 0.2), 0.03, 0.003),
+         "silver": ((0.8, 0.8, 0.82), 0.025, 0.002), "euro": ((0.85, 0.68, 0.3), 0.023, 0.002)}
+
+
+def _coin_proto(kind, scale=1.0):
+    col, rad, th = COINS.get(kind, COINS["penny"])
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=rad * scale, depth=th * scale * 1.5)
+    o = bpy.context.active_object
+    o.data.materials.append(_mat(f"coin_{kind}", col, rough=0.25, metal=1.0))
+    b = o.modifiers.new("bevel", "BEVEL")
+    b.width, b.segments = th * scale * 0.4, 2
+    return o
+
+
+def coin(p, name):
+    r = _root(name)
+    c = _coin_proto(p.get("kind", "penny"), scale=20)     # a hero coin, 0.8 m across
+    c.rotation_euler = (math.radians(90), 0, 0)
+    c.location = (0, 0, 0.42)
+    c.parent = r
+    return r
+
+
+def coin_pile(p, name):
+    """Coins as a heap / mountain / tower / wave. The coins are enlarged so they read on screen."""
+    r = _root(name)
+    rnd = random.Random(3)
+    form = p.get("form", "mountain")
+    n = max(50, min(4000, int(p.get("count", 3000) or 3000)))
+    proto = _coin_proto(p.get("kind", "penny"), scale=6 if form != "tower" else 18)   # ~0.23 m coins; tower 0.7 m
+    pos, rot = [], []
+    for i in range(n):
+        if form == "tower":
+            pos.append(Vector((rnd.gauss(0, 0.02), rnd.gauss(0, 0.02), i * 0.082)))
+            rot.append((0, 0, rnd.uniform(0, 6.28)))
+            continue
+        u = rnd.random()
+        rad = (3.2 if form == "mountain" else 1.6) * math.sqrt(u)
+        a = rnd.uniform(0, 2 * math.pi)
+        h = (4.5 if form == "mountain" else 1.2) * (1 - rad / (3.2 if form == "mountain" else 1.6))
+        z = max(0.0, h - abs(rnd.gauss(0, 0.06)))          # coins lie ON the surface of the pile
+        x, y = rad * math.cos(a), rad * math.sin(a)
+        if form == "wave":
+            y += 1.5 * math.sin(x * 0.8)
+        pos.append(Vector((x, y, z + 0.02)))
+        rot.append((rnd.uniform(-1.2, 1.2), rnd.uniform(-1.2, 1.2), rnd.uniform(0, 6.28)))
+    _instances(proto, pos, rot, r)
+    proto.parent = r
+    proto.location = (0, 0, 0.02)
+    if form == "mountain":    # a solid core so the mountain has no holes
+        _add("cone", r, (0, 0, 2.15), (3.05, 3.05, 4.3), mat=_mat(f"coin_core_{p.get('kind', 'penny')}",
+             tuple(c * 0.35 for c in COINS.get(p.get("kind", "penny"), COINS["penny"])[0]), rough=0.6, metal=0.8),
+             radius1=1, depth=1)
+    return r
+
+
+def cash_stack(p, name):
+    r = _root(name)
+    cur = p.get("currency", "dollar")
+    col = {"dollar": (0.45, 0.62, 0.42), "euro": (0.55, 0.5, 0.75), "rupee": (0.75, 0.55, 0.6)}.get(cur, (0.45, 0.62, 0.42))
+    note = _mat(f"note_{cur}", col, rough=0.85)
+    band = _mat("band", (0.95, 0.9, 0.75), rough=0.8)
+    n = max(1, min(60, int(p.get("stacks", 12) or 12)))
+    form = p.get("form", "pyramid")
+    bw, bd, bh = 0.32, 0.15, 0.12          # a stack of 100 notes, enlarged x2 to read on screen
+    places = []
+    if form == "wall":
+        cols = max(1, int(math.sqrt(n * 2)))
+        for i in range(n):
+            places.append((((i % cols) - cols / 2) * bw * 1.02, 0, (i // cols) * bh))
+    elif form == "block":
+        side = max(1, round(n ** (1 / 3)))
+        for i in range(n):
+            places.append((((i % side) - side / 2) * bw, ((i // side) % side - side / 2) * bd * 1.05, (i // (side * side)) * bh))
+    else:
+        layer, i, z = max(2, int(math.sqrt(n)) + 1), 0, 0
+        while i < n and layer > 0:
+            for a in range(layer):
+                for b in range(max(1, layer // 2)):
+                    if i >= n:
+                        break
+                    places.append(((a - layer / 2) * bw, (b - layer / 4) * bd * 1.05, z))
+                    i += 1
+            layer -= 1
+            z += bh
+    for x, y, z in places:
+        _add("cube", r, (x, y, z + bh / 2), (bw / 2 * 0.98, bd / 2 * 0.98, bh / 2), mat=note, bevel=0.004)
+        _add("cube", r, (x, y, z + bh / 2), (0.03, bd / 2 * 1.01, bh / 2 * 1.01), mat=band)
+    return r
+
+
+def money_bag(p, name):
+    r = _root(name)
+    sack = _mat("sack", (0.55, 0.42, 0.25), rough=0.95)
+    _add("sphere", r, (0, 0, 0.55), (0.5, 0.45, 0.55), mat=sack, radius=1)
+    _add("cone", r, (0, 0, 1.15), (0.22, 0.22, 0.25), mat=sack, radius1=1, depth=1)
+    _add("torus", r, (0, 0, 1.05), (1, 1, 1), mat=_mat("rope", (0.35, 0.25, 0.12)), major_radius=0.2, minor_radius=0.03)
+    bpy.ops.object.text_add(location=(0, -0.47, 0.42))
+    t = bpy.context.active_object
+    t.data.body, t.data.size, t.data.align_x, t.data.extrude = "$", 0.5, "CENTER", 0.03
+    t.rotation_euler = (math.radians(90), 0, 0)
+    t.data.materials.append(_mat("dollar_sign", (0.1, 0.35, 0.1)))
+    t.parent = r
+    return r
+
+
+def gold_bar(p, name):
+    r = _root(name)
+    gold = _mat("gold", (1.0, 0.7, 0.2), rough=0.2, metal=1.0)
+    n = max(1, min(40, int(p.get("count", 10) or 10)))
+    i, layer, z = 0, 4, 0
+    while i < n:
+        for a in range(layer):
+            if i >= n:
+                break
+            _add("cube", r, ((a - layer / 2) * 0.27, 0, z + 0.05), (0.12, 0.25, 0.05), mat=gold, bevel=0.02)
+            i += 1
+        layer, z = max(1, layer - 1), z + 0.1
+    return r
+
+
+# ------------------------------------------------------------------ space
+PLANETS = {"earth": [(0.05, 0.2, 0.6), (0.1, 0.45, 0.15), (0.95, 0.95, 0.95)], "moon": [(0.55, 0.55, 0.55), (0.35, 0.35, 0.36)],
+           "mars": [(0.7, 0.28, 0.12), (0.45, 0.18, 0.08)], "jupiter": [(0.8, 0.65, 0.45), (0.6, 0.38, 0.22)],
+           "saturn": [(0.9, 0.78, 0.5), (0.7, 0.58, 0.35)], "sun": [(1.0, 0.7, 0.2), (1.0, 0.45, 0.05)],
+           "venus": [(0.9, 0.75, 0.45), (0.8, 0.6, 0.35)], "neptune": [(0.15, 0.3, 0.85), (0.1, 0.2, 0.6)]}
+
+
+def planet(p, name):
+    kind = p.get("kind", "earth") if p.get("kind") in PLANETS else "earth"
+    r = _root(name)
+    cols = PLANETS[kind]
+    m = bpy.data.materials.new(f"planet_{kind}")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    noise, ramp = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeValToRGB")
+    noise.inputs["Scale"].default_value = 3.0 if kind in ("earth", "moon", "mars") else 1.5
+    noise.inputs["Detail"].default_value = 8
+    if kind in ("jupiter", "saturn", "venus", "neptune"):     # banded gas giants
+        coord = nt.nodes.new("ShaderNodeTexCoord")
+        wave = nt.nodes.new("ShaderNodeTexWave")
+        wave.inputs["Scale"].default_value, wave.inputs["Distortion"].default_value = 2.0, 6.0
+        nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
+        nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
+    else:
+        nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    ramp.color_ramp.elements[0].color = (*cols[0], 1)
+    ramp.color_ramp.elements[1].color = (*cols[1], 1)
+    if kind == "earth":
+        ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.5, 0.53
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.6
+    if kind == "sun":
+        b.inputs["Emission Color"].default_value = (1, 0.6, 0.15, 1)
+        b.inputs["Emission Strength"].default_value = 12
+    _add("sphere", r, (0, 0, 2.5), (2.5, 2.5, 2.5), radius=1).data.materials.append(m)
+    if kind == "earth":       # clouds + thin blue atmosphere
+        _add("sphere", r, (0, 0, 2.5), (2.53, 2.53, 2.53), radius=1, mat=_mat("clouds", (1, 1, 1), 0.9, alpha=0.35))
+        _add("sphere", r, (0, 0, 2.5), (2.6, 2.6, 2.6), radius=1, mat=_mat("atmo", (0.3, 0.55, 1.0), emit=0.6, alpha=0.12))
+    if kind == "saturn":
+        _add("torus", r, (0, 0, 2.5), (1, 1, 0.06), rot=(20, 0, 0), major_radius=4.0, minor_radius=0.9,
+             mat=_mat("rings", (0.85, 0.75, 0.55), 0.7, alpha=0.8))
+    return r
+
+
+# ------------------------------------------------------------------ buildings, places-as-objects
+def skyscraper(p, name, x=0.0, y=0.0, rnd=None):
+    r = _root(name)
+    rnd = rnd or random.Random(1)
+    floors = max(10, min(120, int(p.get("floors", 60) or 60)))
+    h, w = floors * 0.06, rnd.uniform(0.9, 1.4)
+    glass = _mat("glass_tower", (0.25, 0.4, 0.55), rough=0.08, metal=0.6)
+    frame = _mat("tower_frame", (0.7, 0.72, 0.75), rough=0.4, metal=0.5)
+    _add("cube", r, (x, y, h / 2), (w / 2, w / 2, h / 2), mat=glass)
+    for k in range(0, floors, 3):
+        _add("cube", r, (x, y, k * 0.06), (w / 2 + 0.01, w / 2 + 0.01, 0.008), mat=frame)
+    _add("cube", r, (x, y, h + 0.15), (w / 3, w / 3, 0.15), mat=frame)
+    return r
+
+
+def city(p, name):
+    r = _root(name)
+    rnd = random.Random(4)
+    n = max(6, min(30, int(p.get("count", 14) or 14)))
+    for i in range(n):
+        s = skyscraper({"floors": rnd.randint(25, 110)}, f"{name}_{i}", rnd.uniform(-5, 5), rnd.uniform(-2, 6), rnd)
+        s.parent = r
+    return r
+
+
+def mountain(p, name):
+    r = _root(name)
+    hgt = 4.5 * max(0.5, min(2.0, float(p.get("height", 1) or 1)))
+    bpy.ops.mesh.primitive_cone_add(vertices=96, radius1=5, depth=hgt, location=(0, 0, hgt / 2))
+    m = bpy.context.active_object
+    sub = m.modifiers.new("sub", "SUBSURF")
+    sub.subdivision_type, sub.levels, sub.render_levels = "SIMPLE", 5, 5
+    tex = bpy.data.textures.new("rocks", "CLOUDS")
+    tex.noise_scale, tex.noise_depth = 1.6, 3
+    d = m.modifiers.new("disp", "DISPLACE")
+    d.texture, d.strength = tex, 0.45
+    m.data.materials.append(_mat("rock", (0.22, 0.2, 0.19), rough=0.95))
+    m.parent = r
+    if str(p.get("snow", "true")).lower() != "false":
+        _add("cone", r, (0, 0, hgt * 0.78 + 0.25), (2.2 * 1.0, 2.2, hgt * 0.45), mat=_mat("snow", (0.95, 0.96, 1.0), 0.6),
+             radius1=1, depth=1)
+    return r
+
+
+def volcano(p, name):
+    r = mountain({"snow": "false", "height": 1.0}, name)
+    _add("cylinder" if False else "cyl", r, (0, 0, 4.45), (0.9, 0.9, 0.1), mat=_mat("lava", (1.0, 0.35, 0.05), emit=18),
+         radius=1, depth=1)
+    for i in range(5):
+        _add("ico", r, (0.2 * i, 0, 5.2 + i * 0.6), (0.6 + i * 0.2,) * 3, mat=_mat("smoke", (0.25, 0.25, 0.27), 1.0, alpha=0.6),
+             subdivisions=3)
+    return r
+
+
+def ship(p, name):
+    r = _root(name)
+    kind = p.get("kind", "aircraft_carrier")
+    grey = _mat("navy_grey", (0.32, 0.35, 0.38), rough=0.6, metal=0.3)
+    deck = _mat("deck", (0.18, 0.19, 0.2), rough=0.8)
+    if kind == "aircraft_carrier":
+        _add("cube", r, (0, 0, 0.4), (0.9, 4.2, 0.4), mat=grey, bevel=0.1)
+        _add("cube", r, (0, 0, 0.82), (1.05, 4.4, 0.03), mat=deck)
+        _add("cube", r, (0.75, 0.6, 1.25), (0.15, 0.5, 0.42), mat=grey, bevel=0.03)
+        for k in range(-3, 4):
+            _add("cube", r, (-0.2, k * 1.1, 0.86), (0.03, 0.35, 0.002), mat=_mat("deckline", (0.95, 0.95, 0.9)))
+        for k in range(4):           # jets on deck
+            _add("cone", r, (-0.5 + 0.3 * (k % 2), -2.5 + k * 0.9, 0.92), (0.12, 0.12, 0.45), rot=(90, 0, 0),
+                 mat=grey, radius1=1, depth=1)
+    else:
+        col = {"cargo": (0.6, 0.12, 0.1), "cruise": (0.92, 0.92, 0.95), "boat": (0.9, 0.9, 0.9)}.get(kind, (0.9, 0.9, 0.9))
+        L = 4.0 if kind != "boat" else 1.2
+        _add("cube", r, (0, 0, 0.35), (0.7 * L / 4, L, 0.35), mat=_mat("hull", col, 0.5), bevel=0.1)
+        if kind == "cargo":
+            rnd = random.Random(2)
+            for i in range(24):
+                _add("cube", r, (rnd.choice((-0.3, 0, 0.3)), -2.8 + (i // 3) * 0.7, 0.85 + (i % 3) * 0.0),
+                     (0.14, 0.3, 0.12), mat=_mat(f"cont{i % 4}", [(0.7, 0.1, 0.1), (0.1, 0.3, 0.7), (0.9, 0.6, 0.1),
+                                                                    (0.1, 0.5, 0.2)][i % 4]))
+        else:
+            for k in range(3 if kind == "cruise" else 1):
+                _add("cube", r, (0, 0.3, 0.85 + k * 0.3), (0.55 * L / 4 - k * 0.05, L * 0.6 - k * 0.3, 0.15),
+                     mat=_mat("decks", (0.95, 0.95, 0.97)), bevel=0.04)
+    return r
+
+
+def _vehicle(name, color, length=4.6, height=1.45, kind="car"):
+    r = _root(name)
+    paint = _mat(f"paint_{color}", _hex(color, (0.7, 0.05, 0.05)), rough=0.15, metal=0.4)
+    glass = _mat("windows", (0.05, 0.07, 0.1), rough=0.05, metal=0.2)
+    tyre = _mat("tyre", (0.02, 0.02, 0.02), rough=0.7)
+    rim = _mat("rim", (0.7, 0.7, 0.72), rough=0.2, metal=1)
+    w = 0.95
+    if kind == "truck":
+        _add("cube", r, (0, -length * 0.36, 1.2), (w, 0.8, 0.9), mat=paint, bevel=0.1)
+        _add("cube", r, (0, -length * 0.36 - 0.81, 1.5), (w * 0.9, 0.01, 0.45), mat=glass)
+        _add("cube", r, (0, length * 0.12, 1.5), (w * 1.05, length * 0.36, 1.2), mat=_mat("trailer", (0.9, 0.9, 0.92)), bevel=0.04)
+    else:
+        _add("cube", r, (0, 0, 0.6), (w, length / 2, 0.32), mat=paint, bevel=0.15)
+        _add("cube", r, (0, 0.2, 1.05), (w * 0.85, length * 0.25, 0.25), mat=paint, bevel=0.12)
+        _add("cube", r, (0, 0.2, 1.06), (w * 0.86, length * 0.23, 0.2), mat=glass, bevel=0.1)
+        for x in (-0.55, 0.55):
+            _add("cube", r, (x, -length / 2, 0.68), (0.18, 0.02, 0.07), mat=_mat("headlight", (1, 0.95, 0.8), emit=6))
+            _add("cube", r, (x, length / 2, 0.68), (0.18, 0.02, 0.06), mat=_mat("taillight", (1, 0.05, 0.03), emit=5))
+    for x in (-w, w):
+        for y in ((-length * 0.32, length * 0.3) if kind != "truck" else (-length * 0.36, length * 0.05, length * 0.4)):
+            t = _add("cyl", r, (x, y, 0.36), (0.36, 0.36, 0.13), rot=(0, 90, 0), mat=tyre, radius=1, depth=2)
+            t["anim"] = "spin"
+            _add("cyl", r, (x * 1.01, y, 0.36), (0.22, 0.22, 0.135), rot=(0, 90, 0), mat=rim, radius=1, depth=2)
+    return r
+
+
+def truck(p, name):
+    return _vehicle(name, p.get("color", "red"), 7.0, kind="truck")
+
+
+def car(p, name):
+    return _vehicle(name, p.get("color", "red"))
+
+
+def plane(p, name):
+    r = _root(name)
+    body = _mat("jet", _hex(p.get("color", "white"), (0.92, 0.92, 0.95)), rough=0.25, metal=0.3)
+    _add("cyl", r, (0, 0, 0), (0.4, 0.4, 3.0), rot=(90, 0, 0), mat=body, radius=1, depth=2)
+    _add("cone", r, (0, -3.3, 0), (0.4, 0.4, 0.6), rot=(90, 0, 0), mat=body, radius1=1, depth=1)
+    _add("cube", r, (0, 0.2, -0.1), (3.2, 0.5, 0.04), mat=body)
+    _add("cube", r, (0, 2.7, 0.7), (0.04, 0.4, 0.7), mat=body)
+    _add("cube", r, (0, 2.8, 0.1), (1.0, 0.25, 0.03), mat=body)
+    for x in (-1.2, 1.2):
+        _add("cyl", r, (x, -0.1, -0.35), (0.18, 0.18, 0.45), rot=(90, 0, 0), mat=_mat("engine", (0.5, 0.5, 0.55), metal=0.6),
+             radius=1, depth=2)
+    for k in range(14):
+        _add("cube", r, (0.4, -2.0 + k * 0.3, 0.12), (0.005, 0.06, 0.05), mat=_mat("pwin", (0.05, 0.07, 0.1)))
+    r.location.z = 0.6
+    return r
+
+
+def rocket(p, name):
+    r = _root(name)
+    white = _mat("rocket", (0.92, 0.92, 0.94), rough=0.3)
+    _add("cyl", r, (0, 0, 2.5), (0.45, 0.45, 2.4), mat=white, radius=1, depth=2)
+    _add("cone", r, (0, 0, 5.4), (0.45, 0.45, 0.9), mat=_mat("nose", (0.8, 0.1, 0.1)), radius1=1, depth=1)
+    for a in range(4):
+        _add("cube", r, (math.cos(a * 1.57) * 0.55, math.sin(a * 1.57) * 0.55, 0.5), (0.3, 0.04, 0.5),
+             rot=(0, 0, math.degrees(a * 1.57)), mat=_mat("fin", (0.8, 0.1, 0.1)))
+    _add("cone", r, (0, 0, -0.1), (0.35, 0.35, 0.4), rot=(180, 0, 0), mat=_mat("flame", (1.0, 0.55, 0.1), emit=20), radius1=1,
+         depth=1)
+    return r
+
+
+def house(p, name):
+    r = _root(name)
+    _add("cube", r, (0, 0, 1.2), (2, 1.6, 1.2), mat=_mat("walls", _hex(p.get("color", "beige"), (0.85, 0.78, 0.65)), 0.8))
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=2.9, depth=1.6, location=(0, 0, 3.2), rotation=(0, 0, math.radians(45)))
+    roof = bpy.context.active_object
+    roof.scale = (1, 0.8, 1)
+    roof.data.materials.append(_mat("roof", (0.45, 0.12, 0.08), 0.8))
+    roof.parent = r
+    _add("cube", r, (0, -1.61, 0.7), (0.35, 0.02, 0.7), mat=_mat("door", (0.3, 0.16, 0.06)))
+    for x in (-1.2, 1.2):
+        _add("cube", r, (x, -1.61, 1.5), (0.35, 0.02, 0.3), mat=_mat("hwin", (0.6, 0.8, 1.0), emit=0.5))
+    return r
+
+
+def tree(p, name):
+    r = _root(name)
+    kind = p.get("kind", "oak")
+    bark = _mat("bark", (0.3, 0.18, 0.08), 0.9)
+    leaf = _mat(f"leaf_{kind}", (0.1, 0.4, 0.12) if kind != "palm" else (0.15, 0.5, 0.15), 0.8)
+    _add("cyl", r, (0, 0, 1.5), (0.2, 0.2, 1.5), mat=bark, radius=1, depth=2)
+    if kind == "pine":
+        for k in range(4):
+            _add("cone", r, (0, 0, 2.6 + k * 0.8), (1.6 - k * 0.3,) * 2 + (1.2,), mat=leaf, radius1=1, depth=1)
+    elif kind == "palm":
+        for k in range(7):
+            a = k * 0.9
+            _add("cube", r, (math.cos(a) * 0.9, math.sin(a) * 0.9, 3.0), (0.9, 0.18, 0.03), rot=(0, 20, math.degrees(a)),
+                 mat=leaf)
+    else:
+        for k in range(6):
+            a = k * 1.05
+            _add("ico", r, (math.cos(a) * 0.8, math.sin(a) * 0.8, 3.2 + (k % 2) * 0.5), (1.1, 1.1, 1.0), mat=leaf,
+                 subdivisions=2)
+    return r
+
+
+def scale_balance(p, name):
+    r = _root(name)
+    metal = _mat("brass", (0.85, 0.65, 0.25), 0.25, 1.0)
+    tilt = max(-1.0, min(1.0, float(p.get("tilt", 0.6) or 0)))
+    _add("cyl", r, (0, 0, 0.05), (0.6, 0.6, 0.05), mat=metal, radius=1, depth=2)
+    _add("cyl", r, (0, 0, 1.0), (0.05, 0.05, 1.0), mat=metal, radius=1, depth=2)
+    beam = _add("cube", r, (0, 0, 2.0), (1.6, 0.05, 0.04), rot=(0, 15 * tilt, 0), mat=metal)
+    for sx in (-1, 1):
+        z = 2.0 - sx * math.sin(math.radians(15 * tilt)) * 1.5
+        _add("cyl", r, (sx * 1.5, 0, z - 0.6), (0.45, 0.45, 0.03), mat=metal, radius=1, depth=2)
+    del beam
+    return r
+
+
+def pipe(p, name):
+    r = _root(name)
+    steel = _mat("steel", (0.55, 0.56, 0.58), 0.3, 1.0)
+    if str(p.get("broken", "false")).lower() == "true":
+        _add("cyl", r, (-1.3, 0, 0.5), (0.5, 0.5, 1.2), rot=(0, 80, 0), mat=steel, radius=1, depth=2)
+        _add("cyl", r, (1.3, 0, 0.5), (0.5, 0.5, 1.2), rot=(0, 100, 0), mat=steel, radius=1, depth=2)
+    else:
+        _add("cyl", r, (0, 0, 0.5), (0.5, 0.5, 2.6), rot=(0, 90, 0), mat=steel, radius=1, depth=2)
+    return r
+
+
+def road(p, name):
+    r = _root(name)
+    _add("cube", r, (0, 0, 0.05), (2.5, 6, 0.05), mat=_mat("asphalt", (0.06, 0.06, 0.07), 0.8))
+    for k in range(-5, 6, 2):
+        _add("cube", r, (0, k, 0.105), (0.06, 0.5, 0.005), mat=_mat("roadline", (0.95, 0.95, 0.9)))
+    if str(p.get("cracked", "false")).lower() == "true":
+        rnd = random.Random(5)
+        for i in range(10):
+            _add("cube", r, (rnd.uniform(-2, 2), rnd.uniform(-5, 5), 0.106), (0.02, rnd.uniform(0.4, 1.2), 0.004),
+                 rot=(0, 0, rnd.uniform(0, 180)), mat=_mat("crack", (0.0, 0.0, 0.0)))
+    return r
+
+
+def mine(p, name):
+    r = _root(name)
+    dirt = [_mat(f"dirt{i}", c, 0.95) for i, c in enumerate([(0.5, 0.35, 0.2), (0.6, 0.42, 0.25), (0.45, 0.3, 0.18)])]
+    for k in range(6):       # terraces going down
+        _add("cyl", r, (0, 0, -k * 0.35), (5 - k * 0.75, 5 - k * 0.75, 0.18), mat=dirt[k % 3], radius=1, depth=1)
+    return r
+
+
+def box(p, name):
+    r = _root(name)
+    _add("cube", r, (0, 0, 0.5), (0.6, 0.5, 0.5), mat=_mat("cardboard", _hex(p.get("color", "beige"), (0.65, 0.48, 0.3)), 0.9),
+         bevel=0.02)
+    _add("cube", r, (0, 0, 1.0), (0.61, 0.08, 0.005), mat=_mat("tape", (0.75, 0.62, 0.4), 0.4))
+    return r
+
+
+def phone(p, name):
+    r = _root(name)
+    _add("cube", r, (0, 0, 0.8), (0.38, 0.04, 0.8), mat=_mat("phonebody", (0.05, 0.05, 0.06), 0.2, 0.5), bevel=0.08)
+    _add("cube", r, (0, -0.041, 0.8), (0.34, 0.002, 0.74), mat=_mat("screen", (0.2, 0.5, 1.0), emit=2.5))
+    return r
+
+
+def brain(p, name):
+    r = _root(name)
+    pink = _mat("brain", (0.85, 0.5, 0.55), 0.5)
+    for x in (-0.42, 0.42):
+        o = _add("sphere", r, (x, 0, 0.75), (0.45, 0.65, 0.5), mat=pink, radius=1)
+        tex = bpy.data.textures.new("folds", "CLOUDS")
+        tex.noise_scale = 0.12
+        d = o.modifiers.new("disp", "DISPLACE")
+        d.texture, d.strength = tex, 0.06
+    return r
+
+
+def heart(p, name):
+    r = _root(name)
+    red = _mat("heart", (0.6, 0.05, 0.08), 0.4)
+    _add("sphere", r, (-0.3, 0, 1.2), (0.45, 0.4, 0.45), mat=red, radius=1)
+    _add("sphere", r, (0.3, 0, 1.2), (0.45, 0.4, 0.45), mat=red, radius=1)
+    _add("cone", r, (0, 0, 0.6), (0.75, 0.4, 0.75), rot=(180, 0, 0), mat=red, radius1=1, depth=1)
+    return r
+
+
+BUILDERS = {"person": person, "coin": coin, "coin_pile": coin_pile, "cash_stack": cash_stack, "money_bag": money_bag,
+            "gold_bar": gold_bar, "planet": planet, "skyscraper": skyscraper, "city": city, "mountain": mountain,
+            "volcano": volcano, "ship": ship, "truck": truck, "car": car, "plane": plane, "rocket": rocket,
+            "house": house, "tree": tree, "scale": scale_balance, "pipe": pipe, "road": road, "mine": mine,
+            "box": box, "phone": phone, "brain": brain, "heart": heart}
+
+
+def build(kind: str, params: dict | None = None, name: str | None = None):
+    """The object, or None when this catalogue has no such thing."""
+    fn = BUILDERS.get(kind)
+    if not fn:
+        return None
+    return fn(dict(params or {}), name or kind)

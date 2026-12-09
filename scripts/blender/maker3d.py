@@ -24,8 +24,13 @@ import bpy
 from mathutils import Vector
 
 import assets3d as A
+import families3d as F
 import model3d as M
 import synaptic3d as S
+
+
+class MissingSubject(RuntimeError):
+    """A shot's subject could not be built: the shot is never rendered with a placeholder (owner, 9 Dec 2026)."""
 
 COLORS = {"red": (1.0, 0.12, 0.10), "cyan": (0.1, 0.85, 1.0), "yellow": (1.0, 0.85, 0.1),
           "green": (0.2, 1.0, 0.35), "white": (1, 1, 1), "orange": (1.0, 0.5, 0.05), "purple": (0.7, 0.3, 1.0)}
@@ -143,10 +148,17 @@ def place_kitchen(rnd):
 
 
 def place_studio(rnd):
-    _dark_world((0.02, 0.02, 0.035))
+    """A clean photo studio: a seamless curved backdrop (no texture seams), soft key + coloured rim lights."""
+    _dark_world((0.02, 0.025, 0.04))
     _hdri("kiara_interior", 0.35)
-    bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 10, 0))
-    bpy.context.active_object.data.materials.append(_surface("concrete", (0.2, 0.2, 0.22), scale=0.3))
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0))
+    floor = bpy.context.active_object
+    floor.scale = (80, 80, 1)
+    floor.data.materials.append(_mat("studio_floor", (0.22, 0.23, 0.28), rough=0.35))
+    for loc, rot in (((0, 45, 30), (90, 0, 0)), ((45, 0, 30), (90, 0, 90)), ((-45, 0, 30), (90, 0, 90)),
+                     ((0, -45, 30), (90, 0, 0))):          # far walls all round: any camera angle sees a backdrop
+        bpy.ops.mesh.primitive_plane_add(size=90, location=loc, rotation=tuple(math.radians(a) for a in rot))
+        bpy.context.active_object.data.materials.append(_mat("studio_wall", (0.16, 0.18, 0.26), rough=0.8))
     _light("AREA", 900, (1.0, 0.75, 0.5), (5, -3, 6), rot=(50, 0, 40), size=5)
     _light("AREA", 700, (0.4, 0.6, 1.0), (-5, 4, 5), rot=(-50, 0, -140), size=4)
     return {"floor": 0.0}
@@ -170,19 +182,37 @@ def place_photo(name):
 
 
 def place_space(rnd):
+    """Deep space that never reads as a black screen: dense stars over glowing blue-purple nebula clouds."""
     w = bpy.data.worlds.new("w")
     bpy.context.scene.world = w
     w.use_nodes = True
     nt = w.node_tree
     bg = nt.nodes["Background"]
-    vor, ramp = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeValToRGB")
-    vor.inputs["Scale"].default_value = 300
-    ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
-    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.04, (0.002, 0.002, 0.006, 1)
-    nt.links.new(vor.outputs["Distance"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    vor, star_ramp = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeValToRGB")
+    vor.inputs["Scale"].default_value = 420
+    star_ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
+    star_ramp.color_ramp.elements[1].position, star_ramp.color_ramp.elements[1].color = 0.06, (0, 0, 0, 1)
+    nt.links.new(coord.outputs["Generated"], vor.inputs["Vector"])
+    nt.links.new(vor.outputs["Distance"], star_ramp.inputs["Fac"])
+    neb, neb_ramp = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeValToRGB")
+    neb.inputs["Scale"].default_value, neb.inputs["Detail"].default_value = 2.2, 10
+    nt.links.new(coord.outputs["Generated"], neb.inputs["Vector"])
+    nt.links.new(neb.outputs["Fac"], neb_ramp.inputs["Fac"])
+    cr = neb_ramp.color_ramp
+    cr.elements[0].position, cr.elements[0].color = 0.35, (0.01, 0.01, 0.03, 1)
+    cr.elements[1].position, cr.elements[1].color = 0.75, (0.25, 0.08, 0.45, 1)
+    mid = cr.elements.new(0.55)
+    mid.color = (0.03, 0.12, 0.35, 1)
+    add = nt.nodes.new("ShaderNodeMix")
+    add.data_type, add.blend_type = "RGBA", "ADD"
+    add.inputs[0].default_value = 1
+    nt.links.new(neb_ramp.outputs["Color"], add.inputs[6])
+    nt.links.new(star_ramp.outputs["Color"], add.inputs[7])
+    nt.links.new(add.outputs[2], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 0.65
     _light("SUN", 4, (1.0, 0.95, 0.9), (0, 0, 0), rot=(40, 0, -60))
-    return {"floor": 0.0, "space": True}
+    return {"floor": -200.0, "space": True}
 
 
 def place_underwater(rnd):
@@ -211,25 +241,46 @@ PLACES = {"tunnel": place_tunnel, "road": place_road, "track": place_road, "kitc
 
 
 # ------------------------------------------------------------------ ACTORS (objects)
-def make_actor(name: str, size: float, models: dict):
-    """A real scan if one matches well, else the 3D library's model (built to real proportions)."""
+def make_actor(a: dict, models: dict):
+    """The actor exactly as planned: a catalogue builder (families3d), an approved library model, or a real scan.
+    Never a placeholder: if none of them can build it, MissingSubject stops the video."""
+    name, kind = a.get("name", "thing"), a.get("kind")
+    if kind in F.BUILDERS:
+        o = F.build(kind, a.get("params") or {}, name)
+        k = max(0.3, min(3.0, float(a.get("scale", 1.0) or 1.0)))
+        o.scale = (k, k, k)
+        return o
+    size = max(0.3, min(8.0, float(a.get("size", 2.0) or 2.0)))
     if name in models:
         spec = models[name]
         if isinstance(spec, dict) and spec.get("real"):
             o = A.import_model(spec["real"]["source"], spec["real"]["id"], size, name)
             if o:
                 return o
-        o = M.build(spec if "parts" in spec else spec.get("spec", spec), name)
-        k = size / max(1e-6, M.extent(spec if "parts" in spec else spec.get("spec", spec)))
-        o.scale = (k, k, k)
-        return o
-    hit = A.best(name.replace("_", " "))
-    if hit:
-        o = A.import_model(hit[1], hit[2], size, name)
-        if o:
+        else:
+            sp = spec if "parts" in spec else spec.get("spec", spec)
+            o = M.build(sp, name)
+            k = size / max(1e-6, M.extent(sp))
+            o.scale = (k, k, k)
             return o
-    bpy.ops.mesh.primitive_cube_add(size=size * 0.6, location=(0, 0, size * 0.3))   # last resort: a block
-    return bpy.context.active_object
+    raise MissingSubject(f"no 3D model for '{name}'")
+
+
+def bounds(objs) -> tuple[Vector, Vector]:
+    """World bounding box of objects and all their children."""
+    bpy.context.view_layer.update()
+    pts = []
+    stack = list(objs)
+    while stack:
+        o = stack.pop()
+        stack.extend(o.children)
+        if o.type in ("MESH", "FONT", "CURVE"):
+            pts.extend(o.matrix_world @ Vector(c) for c in o.bound_box)
+    if not pts:
+        return Vector((-1, -1, 0)), Vector((1, 1, 2))
+    lo = Vector([min(q[i] for q in pts) for i in range(3)])
+    hi = Vector([max(q[i] for q in pts) for i in range(3)])
+    return lo, hi
 
 
 # ------------------------------------------------------------------ ACTIONS
@@ -395,7 +446,35 @@ def act_orbit(o, n, info, radius=6.0, **_):
     return o
 
 
-ACTIONS = {"fly": act_fly, "walk": act_walk, "crash": act_crash, "explode": act_explode, "grow": act_grow,
+def act_appear_late(o, n, info, **_):
+    """Pops in half way through the line (the 'after' of a before/after: cash -> pennies)."""
+    s = tuple(o.scale)
+    _key(o, "scale", 0, tuple(x * 0.001 for x in s))
+    _key(o, "scale", int(n * 0.45), tuple(x * 0.001 for x in s))
+    _key(o, "scale", min(n, int(n * 0.45) + 14), s)
+    return o
+
+
+def act_vanish(o, n, info, **_):
+    """Shrinks away half way through the line."""
+    s = tuple(o.scale)
+    _key(o, "scale", 0, s)
+    _key(o, "scale", int(n * 0.4), s)
+    _key(o, "scale", min(n, int(n * 0.4) + 12), tuple(x * 0.001 for x in s))
+    return o
+
+
+def act_drop_in(o, n, info, **_):
+    """Falls from the sky and lands with a bounce."""
+    z = o.location.z
+    _key(o, "location", 0, Vector((o.location.x, o.location.y, z + 14)))
+    _key(o, "location", min(n, 16), Vector((o.location.x, o.location.y, z)))
+    _key(o, "location", min(n, 20), Vector((o.location.x, o.location.y, z + 0.4)))
+    _key(o, "location", min(n, 24), Vector((o.location.x, o.location.y, z)))
+    return o
+
+
+ACTIONS = {"appear_late": act_appear_late, "vanish": act_vanish, "drop_in": act_drop_in, "fly": act_fly, "walk": act_walk, "crash": act_crash, "explode": act_explode, "grow": act_grow,
            "shrink": act_shrink, "float": act_float, "sink": act_sink, "orbit": act_orbit,
            "drive": act_drive, "race": lambda o, n, i, **k: act_drive(o, n, i, speed=40),
            "climb_ceiling": act_climb_ceiling, "ceiling_fall": act_ceiling_fall, "appear": act_appear, "spin": act_spin, "fall": act_fall,
@@ -490,36 +569,76 @@ def speed_lines(n, center_y_speed=26.0, radius=3.6, count=70, seed=3):
 
 
 # ------------------------------------------------------------------ CAMERAS
-def cam_follow(target, n, mode="chase", lens=24, info=None, scale=1.0):
+# ------------------------------------------------------------------ CINEMATIC CAMERAS
+# Every shot MOVES (owner, 9 Dec 2026: "the static camera looks very worst"). Distances are fitted to the real size
+# of what is in the shot, so the subject always fills the frame and the camera is never inside an object.
+# move: (start, end) as (azimuth deg, elevation deg, distance x fit, lens mm)
+MOVES = {
+    "push_in":    ((-28, 12, 1.25, 30), (-14, 8, 0.8, 34)),
+    "pull_out":   ((-12, 8, 0.75, 34), (-30, 22, 1.3, 28)),
+    "orbit":      ((-40, 12, 1.05, 30), (25, 15, 1.05, 30)),
+    "drone_rise": ((-20, 5, 0.75, 28), (-8, 40, 1.15, 24)),
+    "flyover":    ((-70, 40, 1.15, 24), (60, 34, 1.05, 24)),
+    "low_hero":   ((-35, -2, 0.95, 22), (-15, 6, 0.75, 22)),
+    "side_dolly": ((-95, 10, 1.05, 32), (-55, 12, 1.0, 32)),
+    "close_up":   ((-18, 6, 0.48, 45), (-8, 4, 0.38, 50)),
+    "top_down":   ((0, 85, 1.5, 26), (40, 82, 1.2, 26)),
+    "reveal":     ((15, 2, 0.4, 35), (-25, 20, 1.6, 26)),
+}
+MOVE_ORDER = ["push_in", "orbit", "drone_rise", "low_hero", "pull_out", "side_dolly", "flyover", "close_up", "reveal"]
+
+
+def _fit(dims, lens: float) -> float:
+    """Distance at which the subject (width/depth, height) fills the portrait frame: ~70% of its height or ~88% of
+    its width, whichever needs more room."""
+    w, h, depth = max(dims[0], dims[1]), dims[2], min(dims[0], dims[1])
+    tan_v = 12.0 / lens                      # sensor 24 mm high
+    tan_h = tan_v * 9 / 16
+    return 0.85 * max(h / (2 * 0.70 * tan_v), w / (2 * 0.88 * tan_h)) + depth / 2
+
+
+def camera_move(move: str, n: int, centre: Vector, dims, follow=None, floor: float = 0.0, tunnel=None):
+    """A moving camera around `centre` (fitted to `radius`); with `follow`, the whole move travels with that object."""
     bpy.ops.object.camera_add()
     cam = bpy.context.active_object
     bpy.context.scene.camera = cam
-    cam.data.lens = lens
-    cam.data.sensor_fit = "VERTICAL"
-    aim = bpy.data.objects.new("aim", None)
-    bpy.context.scene.collection.objects.link(aim)
-    c = aim.constraints.new("COPY_LOCATION")      # aim follows the actor (world position, any parent)
-    c.target = target
-    c.use_z = False if mode == "chase_level" else True
+    cam.data.sensor_fit, cam.data.sensor_height = "VERTICAL", 24.0
+    cam.data.clip_start, cam.data.clip_end = 0.05, 5000
     rig = bpy.data.objects.new("cam_rig", None)
     bpy.context.scene.collection.objects.link(rig)
-    c2 = rig.constraints.new("COPY_LOCATION")
-    c2.target, c2.use_x, c2.use_z = target, False, False   # rides along the road with the actor
+    aim = bpy.data.objects.new("aim", None)
+    bpy.context.scene.collection.objects.link(aim)
+    rig.location = aim.location = centre
+    if follow is not None:          # travels with a moving subject (a racing car): copy its position
+        for o in (rig, aim):
+            c = o.constraints.new("COPY_LOCATION")
+            c.target, c.use_offset = follow, True
+        rig.location = aim.location = centre - follow.matrix_world.translation
     cam.parent = rig
-    # made for a 5.6 m car; scaled to the actor. Portrait frame: "side" is a 3/4 view, not a flat profile
-    offsets = {"chase": (2.4, -8.5, 2.0), "side": (3.2, -7.5, 1.3), "front": (1.2, 9.0, 1.4),
-               "low": (1.6, -6.0, 0.5), "wide": (2.6, -13.0, 3.0)}
-    x, y, z = (v * scale for v in offsets.get(mode, offsets["chase"]))
-    r = (info or {}).get("radius")
-    if r:                       # inside a tunnel: the camera must stay inside the tube
-        x = max(-(r - 0.8), min(r - 0.8, x))
-        z = max(0.4, min(2 * r - 0.8, z))
-        if (x * x + (z - r) ** 2) ** 0.5 > r - 0.8:
-            k = (r - 0.8) / (x * x + (z - r) ** 2) ** 0.5
-            x, z = x * k, r + (z - r) * k
-    cam.location = (x, y, z)
     t = cam.constraints.new("TRACK_TO")
     t.target, t.track_axis, t.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
+    a0, a1 = MOVES.get(move, MOVES["push_in"])
+    prev = bpy.context.preferences.edit.keyframe_new_interpolation_type
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "BEZIER"
+    for f, (az, el, dk, lens) in ((0, a0), (n, a1)):
+        d = _fit(dims, lens) * dk
+        if tunnel:
+            d = min(d, 14.0)
+        az_r, el_r = math.radians(az), math.radians(el)
+        off = Vector((math.sin(az_r) * math.cos(el_r), -math.cos(az_r) * math.cos(el_r), math.sin(el_r))) * d
+        if centre.z + off.z < floor + 0.25:           # never under the ground
+            off.z = floor + 0.25 - centre.z
+        if tunnel:                                    # stay inside the tube
+            r = tunnel - 0.8
+            x, z = off.x, centre.z + off.z - tunnel
+            k = (x * x + z * z) ** 0.5
+            if k > r:
+                off.x, off.z = x * r / k, tunnel + z * r / k - centre.z
+        cam.location = off
+        cam.keyframe_insert("location", frame=f)
+        cam.data.lens = lens
+        cam.data.keyframe_insert("lens", frame=f)
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = prev
     return cam
 
 
@@ -527,42 +646,88 @@ def cam_follow(target, n, mode="chase", lens=24, info=None, scale=1.0):
 def build_world(n: int, p: dict) -> None:
     rnd = random.Random(7)
     info = PLACES.get(p.get("place"), place_studio)(rnd)
+    floor = info.get("floor", 0.0)
     models = p.get("_models") or {}
-    movers = []
-    for k, a in enumerate((p.get("actors") or [])[:3]):
-        # giant real sizes (a planet, a 330 m ship) are shown at a filmable scale; the place and camera do the rest
-        a["size"] = max(0.2, min(12.0, float(a.get("size", 3.0) or 3.0)))
-        o = make_actor(a.get("name", "thing"), a["size"], models)
-        o.rotation_euler = (0, 0, math.radians(float(a.get("turn", 180))))   # library cars face -Y
+    actors = (p.get("actors") or [])[:4]
+    holders, built = [], []
+    for k, a in enumerate(actors):
+        o = make_actor(a, models)                       # raises MissingSubject: never a placeholder
+        o.rotation_euler = (0, 0, math.radians(float(a.get("turn", 180 if a.get("kind") in (None, "f1_car") else 0))))
         holder = bpy.data.objects.new(f"actor{k}", None)
         bpy.context.scene.collection.objects.link(holder)
         o.parent = holder
         o.location = (0, 0, 0)
         M.animate(o, n)
-        holder.location = (float(a.get("x", 0)), 0, info.get("floor", 0))
-        mover = ACTIONS.get(a.get("action", "still"), ACTIONS["still"])(holder, n, info)
-        movers.append((holder, mover))
+        holders.append(holder)
+        built.append(o)
+    # lay the actors out side by side (by their real widths), unless the plan places them
+    widths = []
+    for o in built:
+        lo, hi = bounds([o])
+        widths.append(max(0.4, hi.x - lo.x))
+    # portrait frame: things stand in a diagonal (front-left to back-right), not in a wide row
+    x, y = 0.0, 0.0
+    for k, (holder, w, a) in enumerate(zip(holders, widths, actors)):
+        if k:
+            x += (widths[k - 1] + w) * 0.32 + 0.3
+            y += (widths[k - 1] + w) * 0.45 + 0.3
+        holder.location = (float(a["x"]) if "x" in a else x, float(a["y"]) if "y" in a else y,
+                           floor + float(a.get("z", 0) or 0))
+    if len(holders) > 1:          # centre the group on x
+        mid = sum(h.location.x for h in holders) / len(holders)
+        for h, a in zip(holders, actors):
+            if "x" not in a:
+                h.location.x -= mid
+    movers = []
+    for holder, a in zip(holders, actors):
+        movers.append(ACTIONS.get(a.get("action", "still"), ACTIONS["still"])(holder, n, info))
     host = p.get("host") or {}
+    rig = None
     if host.get("where", "side") != "none":
-        rig = S.build(helmet=host.get("helmet", True), location=(0, 0, 0))
-        S.act(rig, [x for x in (host.get("poses") or ["cheer"]) if x in S.POSES], n, wobble=4)
-        if host.get("where") == "ride" and movers:
-            rig["root"].parent = movers[0][0]
+        rig = S.build(helmet=host.get("helmet", p.get("place") in ("space", "underwater")), location=(0, 0, 0))
+        S.act(rig, [x for x in (host.get("poses") or ["present"]) if x in S.POSES], n, wobble=4)
+        if host.get("where") == "ride" and holders:
+            rig["root"].parent = holders[0]
             rig["root"].location = (0, -0.25, 0.35)
             rig["root"].scale = (0.42, 0.42, 0.42)
         else:
-            rig["root"].location = (-2.2, 3.0, info.get("floor", 0))
-    target = movers[0][0] if movers else bpy.data.objects.new("centre", None)
-    if not movers:
-        bpy.context.scene.collection.objects.link(target)
-        target.location = (0, 1.5, 1.2)
-    size0 = float(((p.get("actors") or [{}])[0]).get("size", 5.6)) if movers else 5.6
-    cam = cam_follow(target, n, p.get("camera", "chase"), info=info, scale=max(0.35, min(2.5, size0 / 5.6)))
+            lo, hi = bounds(built) if built else (Vector((-0.5, 0, 0)), Vector((0.5, 0, 1)))
+            rig["root"].location = (lo.x - 0.9, (lo.y + hi.y) / 2 - 0.6, floor)
+    # what the camera must show: the actors (at frame 0) plus the host beside them
+    bpy.context.scene.frame_set(int(n * 0.5))
+    lo, hi = bounds(built + ([rig["root"]] if rig and host.get("where") != "ride" else [])) if (built or rig) else \
+        (Vector((-1, -1, floor)), Vector((1, 1, floor + 2)))
+    centre = (lo + hi) / 2
+    dims = [max(0.5, v) for v in (hi - lo)]
+    move = p.get("camera") if p.get("camera") in MOVES else None
+    moving = any(a.get("action") in ("drive", "race", "climb_ceiling", "ceiling_fall", "fly", "walk", "crash")
+                 for a in actors)
+    if move is None:
+        move = "side_dolly" if moving else MOVE_ORDER[int(p.get("_index", 0)) % len(MOVE_ORDER)]
+    follow = holders[0] if moving and holders else None
+    if follow is not None:     # for a travelling subject, frame the subject itself (not its whole path)
+        bpy.context.scene.frame_set(0)
+        lo, hi = bounds([built[0]])
+        centre, dims = (lo + hi) / 2, [max(0.8, v) for v in (hi - lo)]
+    # three-point light on the subject, scaled to its size: every shot is bright and readable
+    big = max(dims)
+    for off, energy, col in (((-1.2, -1.6, 1.4), 900, (1.0, 0.95, 0.88)), ((1.5, -1.2, 0.8), 350, (0.75, 0.85, 1.0)),
+                             ((0.6, 1.6, 1.6), 700, (1.0, 0.8, 0.6))):
+        lt = _light("AREA", energy * max(1.0, big / 2.5) ** 2, col, tuple(centre + Vector(off) * max(2.0, big)),
+                    size=max(2.0, big))
+        tr = lt.constraints.new("TRACK_TO")
+        tr.target, tr.track_axis, tr.up_axis = None, "TRACK_NEGATIVE_Z", "UP_Y"
+        aim_l = bpy.data.objects.new("light_aim", None)
+        bpy.context.scene.collection.objects.link(aim_l)
+        aim_l.location = centre
+        tr.target = aim_l
+    bpy.context.scene.frame_set(0)
+    cam = camera_move(move, n, centre, dims, follow=follow, floor=floor, tunnel=info.get("radius"))
     for e in p.get("effects") or []:
-        if e.get("kind") == "forces" and movers:
-            ai = min(int(e.get("actor", 0)), len(movers) - 1)
-            holder = movers[ai][0]
-            upside = ((p.get("actors") or [{}])[ai].get("action") in ("climb_ceiling", "ceiling_fall"))
+        if e.get("kind") == "forces" and holders:
+            ai = min(int(e.get("actor", 0)), len(holders) - 1)
+            holder = holders[ai]
+            upside = actors[ai].get("action") in ("climb_ceiling", "ceiling_fall")
             for i, f in enumerate(e.get("forces") or []):
                 force_arrow(holder, f.get("label", "FORCE").upper()[:14], f.get("dir", "down"),
                             float(f.get("size", 1.0)), f.get("color", "yellow"), n, cam,
@@ -570,8 +735,6 @@ def build_world(n: int, p: dict) -> None:
                             offset=((i - (len(e.get("forces") or []) - 1) / 2) * 1.5, 0, 0.9),
                             world=f.get("frame", "world" if any(w in f.get("label", "").upper()
                                                                 for w in ("GRAVITY", "WEIGHT")) else "object") == "world",
-                            # gravity on the ground: drawn from above pressing down (an arrow into the floor
-                            # would be hidden); upside down on a ceiling: hanging below, pulling it down
                             push=f.get("style", "pull" if upside and any(w in f.get("label", "").upper()
                                                                          for w in ("GRAVITY", "WEIGHT")) else "push") == "push")
         elif e.get("kind") == "speed_lines":

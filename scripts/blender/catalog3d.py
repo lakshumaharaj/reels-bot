@@ -1,0 +1,31 @@
+"""The 3D object catalogue the AI director picks from (built by families3d.py). No Blender needed to read it."""
+
+CATALOG = {
+    "person": "a realistic-proportion person; params: skin (light|tan|brown|dark), hair (bald|short|long|grey), "
+              "outfit (suit|tshirt|hoodie|lab_coat|uniform), outfit_color, glasses (true|false), label (name shown above)",
+    "coin": "one coin; params: kind (penny|gold|silver|euro)",
+    "coin_pile": "a pile of coins; params: kind, form (heap|mountain|tower|wave), count (50-3000)",
+    "cash_stack": "stacks of banknotes; params: currency (dollar|euro|rupee), stacks (1-60), form (block|wall|pyramid)",
+    "money_bag": "a burlap money bag with a $ sign; params: -",
+    "gold_bar": "gold bars; params: count (1-40)",
+    "planet": "a planet; params: kind (earth|moon|mars|jupiter|saturn|sun|venus|neptune)",
+    "skyscraper": "one glass skyscraper; params: floors (10-120)",
+    "city": "a block of skyscrapers; params: count (6-30)",
+    "mountain": "a rocky mountain with a snow cap; params: snow (true|false), height (relative 0.5-2)",
+    "volcano": "a volcano with glowing lava and smoke",
+    "ship": "a ship; params: kind (aircraft_carrier|cargo|cruise|boat)",
+    "truck": "a lorry/truck; params: color",
+    "car": "a modern car; params: color",
+    "plane": "a passenger jet; params: color",
+    "rocket": "a space rocket",
+    "house": "a family house; params: color",
+    "tree": "a tree; params: kind (oak|pine|palm)",
+    "scale": "a weighing balance; params: tilt (-1..1: which side is heavier)",
+    "pipe": "a steel pipe; params: broken (true|false)",
+    "road": "a road section; params: cracked (true|false)",
+    "mine": "an open-pit mine (a terraced hole in the ground)",
+    "box": "a cardboard box / crate; params: color",
+    "phone": "a smartphone",
+    "brain": "a human brain",
+    "heart": "a human heart",
+}

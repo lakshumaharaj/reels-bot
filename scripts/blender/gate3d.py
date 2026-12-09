@@ -1,0 +1,114 @@
+"""The 3D picture gate: a finished 3D video is posted ONLY if every shot passes (owner, 9 Dec 2026, after a 3D reel
+went out with black, half-empty and meaningless shots).
+
+    python scripts/blender/gate3d.py VIDEO.mp4 PLAN_DIR      exit 0 = pass, 1 = do not post (the 2D video is made)
+
+1. Technical, free: 3 frames of every shot; a shot fails if its frames are (nearly) black or mostly one flat colour.
+2. The AI looks at one frame of every shot next to its line and scores it 1-10 (strict): does the picture clearly
+   SHOW what the line says, with the subject big and recognisable? Empty, half-black, cut-off, blocky placeholder
+   or unrelated pictures fail. Every shot must score 7+.
+If the AI check can't run (Google busy / out of quota), the video does NOT pass: no unchecked 3D video is ever posted.
+The verdict is written to PLAN_DIR/gate.json.
+"""
+import base64
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+PASS = 7
+
+PROMPT = """You are the strict picture editor of a premium 3D explainer channel. Below is ONE frame from each shot of a
+vertical video, numbered left to right, top to bottom, and the line the narrator says during that shot.
+
+{lines}
+
+For EACH shot, score 1-10: does the picture clearly SHOW what its line says, the way a viewer expects (e.g. "Jeff
+Bezos" -> a man presented as Jeff Bezos; "his fortune in cash" -> piles of banknotes; "pennies" -> copper coins)?
+Score 3 or less if the frame is dark/black, half empty, cut off, shows a plain block or placeholder, the subject is
+tiny or missing, or it shows something unrelated. A clean, well-lit, recognisable picture of the right thing: 8-10.
+Return ONLY JSON: {{"shots": [{{"shot": 1, "score": 8, "problem": "short note, empty if fine"}}]}}"""
+
+
+def frames(video: Path, t: float, w: int = 270) -> bytes:
+    return subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
+                           "-vf", f"scale={w}:-2", "-f", "image2", "-c:v", "png", "-"],
+                          capture_output=True, check=True).stdout
+
+
+def technical(video: Path, plan: dict) -> list[str]:
+    from PIL import Image
+    bad = []
+    for i, s in enumerate(plan["shots"]):
+        d = s["end"] - s["start"]
+        dark = flat = 0
+        for k in (0.2, 0.5, 0.85):
+            im = Image.open(io.BytesIO(frames(video, s["start"] + d * k, 180))).convert("L")
+            hist = im.histogram()
+            lit = sum(hist[70:]) / (im.width * im.height)
+            if lit < 0.04:                 # almost nothing lit (a space shot with a planet in view is fine)
+                dark += 1
+            top = max(sum(hist[j:j + 6]) for j in range(0, 250, 3)) / (im.width * im.height)
+            if top > 0.72:                 # nearly the whole frame is one flat tone: empty / half-black
+                flat += 1
+        if dark >= 2:
+            bad.append(f"shot {i + 1}: black or nearly black")
+        elif flat >= 2:
+            bad.append(f"shot {i + 1}: mostly one flat colour (empty or half-black frame)")
+    return bad
+
+
+def ai_check(video: Path, plan: dict) -> tuple[list[str], list]:
+    from PIL import Image
+    from reelbot.script_gen import call_gemini
+    shots = plan["shots"]
+    tiles = [Image.open(io.BytesIO(frames(video, s["start"] + (s["end"] - s["start"]) * 0.55))).convert("RGB")
+             for s in shots]
+    cols = 4
+    w, h = tiles[0].size
+    sheet = Image.new("RGB", (w * cols, h * ((len(tiles) + cols - 1) // cols)), (255, 255, 255))
+    for k, t in enumerate(tiles):
+        sheet.paste(t, ((k % cols) * w, (k // cols) * h))
+    buf = io.BytesIO()
+    sheet.save(buf, "JPEG", quality=88)
+    lines = "\n".join(f"{k + 1}. \"{s['text']}\"" for k, s in enumerate(shots))
+    res = call_gemini([{"text": PROMPT.format(lines=lines)},
+                       {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}}],
+                      0.1, tag="gate3d")
+    scores = res.get("shots") or []
+    bad = []
+    for k in range(len(shots)):
+        sc = next((x for x in scores if isinstance(x, dict) and int(x.get("shot", 0) or 0) == k + 1), None)
+        try:
+            v = float((sc or {}).get("score", 0))
+        except (TypeError, ValueError):
+            v = 0.0
+        if v < PASS:
+            bad.append(f"shot {k + 1} scored {v:g}/10: {(sc or {}).get('problem') or 'no score'}")
+    return bad, scores
+
+
+def main() -> int:
+    video, plan_dir = Path(sys.argv[1]), Path(sys.argv[2])
+    plan = json.loads((plan_dir / "plan.json").read_text())
+    verdict = {"pass": False, "technical": [], "ai": [], "scores": []}
+    verdict["technical"] = technical(video, plan)
+    if not verdict["technical"]:
+        try:
+            verdict["ai"], verdict["scores"] = ai_check(video, plan)
+        except Exception as e:  # noqa: BLE001 - an unchecked video is never posted
+            verdict["ai"] = [f"the AI picture check couldn't run ({type(e).__name__}: {str(e)[:150]})"]
+    verdict["pass"] = not verdict["technical"] and not verdict["ai"]
+    (plan_dir / "gate.json").write_text(json.dumps(verdict, indent=1))
+    for x in verdict["technical"] + verdict["ai"]:
+        print(f"[gate3d] FAIL {x}")
+    print(f"[gate3d] {'PASS: every shot shows its line' if verdict['pass'] else 'NOT POSTED'}")
+    return 0 if verdict["pass"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -204,13 +204,27 @@ jobs:
           path: shots
           merge-multiple: true
       - run: python scripts/blender/compose3d.py out3d shots video3d.mp4
+      - name: Picture gate (every shot must show its line; daily = MAIN key, test = TEST key)
+        id: gate
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_API_KEY || secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: ${{ github.ref_name == 'main' && 'main' || 'test' }}
+          GEMINI_BACKUP_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_TEST_API_KEY || '' }}
+          GEMINI_EXTRA_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_BACKUP_API_KEY || '' }}
+        run: |
+          if python scripts/blender/gate3d.py video3d.mp4 out3d; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: video3d
           path: video3d.mp4
           retention-days: 7
+      - name: Stop if the picture gate failed (the 2D video is made instead)
+        if: github.ref_name == 'main' && steps.gate.outputs.ok != 'true'
+        run: echo "the 3D reel failed the picture gate; not posted" && exit 1
       - name: Post it in its slot (daily only)
-        if: github.ref_name == 'main'
+        if: github.ref_name == 'main' && steps.gate.outputs.ok == 'true'
         env:
           PYTHONUNBUFFERED: "1"
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -241,7 +255,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/demo && cp video3d.mp4 out3d/plan.json out3d/script.json /tmp/demo/
+          mkdir -p /tmp/demo && cp video3d.mp4 out3d/plan.json out3d/script.json /tmp/demo/ && cp out3d/gate.json /tmp/demo/ 2>/dev/null || true
           cd /tmp/demo && git init -q -b demos && git add -A
           git -c user.name=reel-bot -c user.email=reel-bot@users.noreply.github.com commit -qm "3D demo $GITHUB_RUN_ID"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" demos
