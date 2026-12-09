@@ -1,4 +1,5 @@
 {
-  "reels": false,
-  "note": "3D reels: true = every Reels slot is made in Blender 3D first (the 2D run is the fallback)"
+  "reels": true,
+  "note": "3D reels: true = every Reels slot is made in Blender 3D first (the 2D run is the fallback)",
+  "since": "2026-12-09 (owner)"
 }
