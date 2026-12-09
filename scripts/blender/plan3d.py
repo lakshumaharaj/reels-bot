@@ -61,7 +61,9 @@ def main() -> int:
     if req.get("next_idea"):   # exactly what a daily slot would make: the bot's own next planned idea
         hist = json.loads(config.HISTORY_FILE.read_text())
         prev = [h["title"] for h in hist if h.get("title")]
-        idea = ideation.next_idea(prev)
+        kept = out / "idea.json"      # a retry (Google busy) makes the SAME idea, not the next one
+        idea = json.loads(kept.read_text()) if kept.exists() else ideation.next_idea(prev)
+        kept.write_text(json.dumps(idea, ensure_ascii=False))
         print(f"[plan3d] the bot's next idea: {idea.get('title') or idea['topic']}")
     else:
         idea = {"format": "classic", **req}
