@@ -137,8 +137,8 @@ def fetch(source: str, kind: str, aid: str) -> dict:
     """Download one asset into the cache. Returns the local paths it needs."""
     out = CACHE / source / kind / re.sub(r"[^\w.-]", "_", aid)
     done = out / "paths.json"
-    if done.exists():
-        return json.loads(done.read_text())
+    if done.exists():                      # stored relative to the cache, so a moved cache still works
+        return {k: str(CACHE / v) if not os.path.isabs(v) else v for k, v in json.loads(done.read_text()).items()}
     paths: dict = {}
     if source == "nasa":
         p = load_index()["nasa"].get(aid)
@@ -175,7 +175,7 @@ def fetch(source: str, kind: str, aid: str) -> dict:
                 paths["model"] = str(out / Path(urllib.parse.urlparse(g["url"]).path).name)
     if paths:
         done.parent.mkdir(parents=True, exist_ok=True)
-        done.write_text(json.dumps(paths))
+        done.write_text(json.dumps({k: os.path.relpath(v, CACHE) for k, v in paths.items()}))
     return paths
 
 

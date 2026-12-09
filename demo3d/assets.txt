@@ -11,3 +11,7 @@ polyhaven models hamburger_buns
 polyhaven models covered_car
 polyhaven models concrete_road_barrier
 nasa models Saturn V
+polyhaven textures concrete_wall_008
+polyhaven textures t_concrete_wall_002
+polyhaven textures metal_plate
+polyhaven textures concrete
