@@ -122,12 +122,17 @@ jobs:
         with:
           name: plan3d
           path: out3d
-      - name: 3D objects for this video (TEST key only)
+      - name: 3D objects for this video (real scans first, else designed + photo-checked; daily = MAIN key)
         env:
           PYTHONUNBUFFERED: "1"
-          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
-          GEMINI_KEY_NAME: test
-        run: python scripts/blender/library3d.py ensure out3d/plan.json
+          ASSET_CACHE: out3d/assets
+          GEMINI_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_API_KEY || secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: ${{ github.ref_name == 'main' && 'main' || 'test' }}
+          GEMINI_BACKUP_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_TEST_API_KEY || '' }}
+          GEMINI_EXTRA_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_BACKUP_API_KEY || '' }}
+        run: |
+          python scripts/blender/library3d.py ensure out3d/plan.json
+          python scripts/blender/assets3d.py prefetch out3d/plan.json
       - name: Keep the new 3D objects in the library
         run: |
           git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
@@ -157,12 +162,14 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -q bpy==5.3.1 numpy
+      - run: pip install -q bpy==5.3.1 numpy requests
       - uses: actions/download-artifact@v4
         with:
           name: plan3d-final
           path: out3d
       - name: Render shot ${{ matrix.chunk.shot }} frames ${{ matrix.chunk.start }}-${{ matrix.chunk.end }}
+        env:
+          ASSET_CACHE: out3d/assets
         run: |
           python scripts/blender/shots3d.py out3d/plan.json ${{ matrix.chunk.shot }} shots/s${{ matrix.chunk.shot }} \
             --start ${{ matrix.chunk.start }} --end ${{ matrix.chunk.end }} --samples 32

@@ -1,0 +1,411 @@
+{
+ "title": "Can an F1 Car Drive on the Ceiling?",
+ "topic": "F1 car on a tunnel ceiling",
+ "category": "vehicles",
+ "costume": "racer",
+ "music": "quirky",
+ "voice_style": "sarcastic",
+ "star": "f1_car",
+ "format": "classic",
+ "description": "An F1 car makes so much downforce it could, in theory, drive upside down.",
+ "tags": [
+  "f1",
+  "formula 1",
+  "physics",
+  "downforce",
+  "what if"
+ ],
+ "scenes": [
+  {
+   "narration": "Could a Formula 1 car really drive upside down, on the ceiling of a tunnel?",
+   "emotion": "excited",
+   "label": "UPSIDE DOWN?",
+   "card": {
+    "type": "headline",
+    "title": "F1 ON THE CEILING?"
+   },
+   "character": {
+    "expression": "excited",
+    "pose": "point_up",
+    "position": "center"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "tunnel",
+     "camera": "wide",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "race"
+      }
+     ],
+     "host": {
+      "where": "ride",
+      "poses": [
+       "cheer"
+      ]
+     },
+     "effects": [
+      {
+       "kind": "speed_lines"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "narration": "An F1 car weighs about eight hundred kilos, driver included.",
+   "emotion": "funny",
+   "label": "THE WEIGHT",
+   "card": {
+    "type": "stat",
+    "title": "F1 CAR WEIGHT",
+    "items": [
+     {
+      "label": "With driver",
+      "value": "about 800 kg"
+     }
+    ]
+   },
+   "character": {
+    "expression": "smug",
+    "pose": "present",
+    "position": "left"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "studio",
+     "camera": "side",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "spin"
+      }
+     ],
+     "host": {
+      "where": "none"
+     },
+     "effects": [
+      {
+       "kind": "forces",
+       "actor": 0,
+       "forces": [
+        {
+         "label": "WEIGHT",
+         "dir": "down",
+         "size": 1.0,
+         "color": "red",
+         "at": 0.3
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "narration": "But its wings work like an upside down aeroplane wing. The faster it goes, the harder air pushes it down.",
+   "emotion": "dramatic",
+   "label": "DOWNFORCE",
+   "card": {
+    "type": "headline",
+    "title": "DOWNFORCE"
+   },
+   "character": {
+    "expression": "excited",
+    "pose": "point",
+    "position": "center"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "tunnel",
+     "camera": "chase",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "race"
+      }
+     ],
+     "host": {
+      "where": "ride",
+      "poses": [
+       "cheer"
+      ]
+     },
+     "effects": [
+      {
+       "kind": "forces",
+       "actor": 0,
+       "forces": [
+        {
+         "label": "DOWNFORCE",
+         "dir": "down",
+         "size": 1.2,
+         "color": "cyan",
+         "at": 0.2
+        }
+       ]
+      },
+      {
+       "kind": "speed_lines"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "narration": "At around two hundred kilometres an hour, that push is bigger than the car's own weight.",
+   "emotion": "shocked",
+   "label": "THE TIPPING POINT",
+   "card": {
+    "type": "pair",
+    "title": "WHO WINS?",
+    "left": "Weight 800 kg",
+    "right": "Downforce 800+ kg at ~200 km/h"
+   },
+   "character": {
+    "expression": "shocked",
+    "pose": "present",
+    "position": "right"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "tunnel",
+     "camera": "side",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "race"
+      }
+     ],
+     "host": {
+      "where": "ride",
+      "poses": [
+       "cheer"
+      ]
+     },
+     "effects": [
+      {
+       "kind": "forces",
+       "actor": 0,
+       "forces": [
+        {
+         "label": "WEIGHT",
+         "dir": "down",
+         "size": 0.9,
+         "color": "red",
+         "at": 0.1
+        },
+        {
+         "label": "DOWNFORCE",
+         "dir": "down",
+         "size": 1.7,
+         "color": "cyan",
+         "at": 0.35
+        }
+       ]
+      },
+      {
+       "kind": "speed_lines"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "narration": "So in theory, it could drive up the wall, and right onto the ceiling.",
+   "emotion": "excited",
+   "label": "ONTO THE CEILING",
+   "card": {
+    "type": "headline",
+    "title": "UP THE WALL"
+   },
+   "character": {
+    "expression": "excited",
+    "pose": "arms_up",
+    "position": "center"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "tunnel",
+     "camera": "chase",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "climb_ceiling"
+      }
+     ],
+     "host": {
+      "where": "ride",
+      "poses": [
+       "cheer"
+      ]
+     },
+     "effects": [
+      {
+       "kind": "speed_lines"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "narration": "Gravity pulls it down. Downforce pins it up. And downforce wins.",
+   "emotion": "dramatic",
+   "label": "DOWNFORCE WINS",
+   "card": {
+    "type": "headline",
+    "title": "DOWNFORCE WINS"
+   },
+   "character": {
+    "expression": "smug",
+    "pose": "point",
+    "position": "center"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "tunnel",
+     "camera": "chase",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "climb_ceiling"
+      }
+     ],
+     "host": {
+      "where": "ride",
+      "poses": [
+       "cheer"
+      ]
+     },
+     "effects": [
+      {
+       "kind": "forces",
+       "actor": 0,
+       "forces": [
+        {
+         "label": "GRAVITY",
+         "dir": "down",
+         "size": 0.9,
+         "color": "red",
+         "at": 0.35
+        },
+        {
+         "label": "DOWNFORCE",
+         "dir": "down",
+         "size": 1.7,
+         "color": "cyan",
+         "at": 0.55
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "narration": "The catch? Slow down even a little, and you drop straight onto your roof.",
+   "emotion": "funny",
+   "label": "THE CATCH",
+   "card": {
+    "type": "headline",
+    "title": "DON'T SLOW DOWN"
+   },
+   "character": {
+    "expression": "scared",
+    "pose": "facepalm",
+    "position": "center"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "tunnel",
+     "camera": "side",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "ceiling_fall"
+      }
+     ],
+     "host": {
+      "where": "ride",
+      "poses": [
+       "scared"
+      ]
+     },
+     "effects": [
+      {
+       "kind": "forces",
+       "actor": 0,
+       "forces": [
+        {
+         "label": "GRAVITY",
+         "dir": "down",
+         "size": 1.5,
+         "color": "red",
+         "at": 0.3
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "narration": "Nobody has ever tried it for real. Any volunteers?",
+   "emotion": "funny",
+   "label": "VOLUNTEERS?",
+   "card": {
+    "type": "headline",
+    "title": "ANY VOLUNTEERS?"
+   },
+   "character": {
+    "expression": "smug",
+    "pose": "shrug",
+    "position": "center"
+   },
+   "shot3d": {
+    "template": "world",
+    "params": {
+     "place": "tunnel",
+     "camera": "front",
+     "actors": [
+      {
+       "name": "f1_car",
+       "desc": "a real Formula 1 car",
+       "size": 5.6,
+       "action": "drive"
+      }
+     ],
+     "host": {
+      "where": "side",
+      "poses": [
+       "shrug",
+       "wave"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

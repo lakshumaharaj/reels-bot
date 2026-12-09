@@ -6,7 +6,8 @@ Spec: {"name": "drum", "parts": [
     "finish": "gloss", "bevel": 0.02, "smooth": true, "bumpy": 0, "glow": 0, "anim": "none"}, ...]}
 - shape: cube | sphere | cylinder | cone | torus | capsule | plane
 - size: the part's width, depth, height in metres; at: its centre; rot: degrees; the object stands on z=0, front = -Y
-- finish: matte | gloss | metal | glass | glow | rubber | fur | water | lava; glow: emission strength 0-30
+- finish: matte | gloss | metal | glass | glow | rubber | fur | water | lava | tex:<id> (a real photo-scanned
+  surface from assets3d.TEXTURES, e.g. tex:bark_brown_02, tinted by color); glow: emission strength 0-30
 - bumpy: 0-1 surface roughness (rock, bark, fur); bevel: rounded edges in metres
 - anim: none | spin | bob | pulse | flicker | wobble | flap | sway | drip (parts move on their own in every shot)
 build(spec) -> the parent object (scale it, move it, animate it as one).
@@ -51,6 +52,17 @@ def _material(color, finish, glow, bumpy):
     key = (color, finish, round(glow, 1), round(bumpy, 1))
     if key in _MATS:
         return _MATS[key]
+    if finish.startswith("tex:"):          # a real photo surface (bread crust, bark, brushed steel...)
+        try:
+            import assets3d
+            tint = None if max(color) > 0.97 and min(color) > 0.97 else color
+            m = assets3d.texture_material(finish[4:], 1.0, tint)
+        except Exception:  # noqa: BLE001 - offline: plain colour instead
+            m = None
+        if m:
+            _MATS[key] = m
+            return m
+        finish = "matte"
     rough, metal, trans = FINISH.get(finish, FINISH["matte"])
     m = bpy.data.materials.new(f"m{len(_MATS)}")
     m.use_nodes = True
@@ -131,7 +143,7 @@ def build(spec: dict, name: str | None = None):
             mod.affect = "EDGES"
         if p.get("smooth", True):
             bpy.ops.object.shade_smooth()
-        finish = p.get("finish") if p.get("finish") in FINISH else "matte"
+        finish = p.get("finish") if p.get("finish") in FINISH or str(p.get("finish", "")).startswith("tex:") else "matte"
         o.data.materials.append(_material(_hex(p.get("color")), finish, _num(p.get("glow"), 0, 0, 30),
                                           _num(p.get("bumpy"), 0, 0, 1)))
         o.parent = root

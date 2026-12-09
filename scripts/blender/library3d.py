@@ -19,17 +19,20 @@ import bpy
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import assets3d as A  # noqa: E402
 import model3d as M  # noqa: E402
 
 LIB = ROOT / "data" / "library3d" / "models.json"
 PASS, BATCH, MAX_TRIES = 8, 3, 3
 
-DESIGN = """You are a 3D modeller for a premium animated explainer channel (stylised, colourful, Pixar-like toys).
-Build each object below out of simple 3D parts so it is INSTANTLY recognisable as exactly that thing.
+DESIGN = """You are a 3D modeller for a premium explainer channel. Build each object below so it looks like THE REAL
+THING in real life (a real sandwich, the real Eiffel Tower): real-life proportions and sizes in metres, real colours,
+real materials, every feature a person would expect to see. It must be INSTANTLY recognisable as exactly that thing.
 
 Each part: {{"shape": "cube|sphere|cylinder|cone|torus|capsule|plane", "size": [width, depth, height] in metres,
 "at": [x, y, z] of the part's centre, "rot": [x, y, z] degrees, "color": "#rrggbb",
-"finish": "matte|gloss|metal|glass|glow|rubber|fur|water|lava", "glow": 0-30 (light it gives off),
+"finish": "matte|gloss|metal|glass|glow|rubber|fur|water|lava" or "tex:<id>" (a REAL photo-scanned surface, tinted
+by color; use them for wood, metal, stone, fabric, ground, bread-like crumb: {textures}), "glow": 0-30,
 "bevel": 0-0.2 (rounded edges), "bumpy": 0-1 (rock, bark, fur texture),
 "anim": "none|spin|bob|pulse|flicker|wobble|flap|sway|drip" (parts that move by themselves)}}
 Rules:
@@ -40,7 +43,9 @@ Rules:
   legs, tail in the right colours).
 - Toruses are flat rings lying in the XY plane: size [outer width, outer depth, tube thickness].
 - At least one part has an anim (wheels spin, flames flicker, wings flap, tails sway, lava drips, smoke bobs).
-- Rich colour: at least 3 colours, glow only where the real thing glows.
+- Real colours of the real thing (look it up in your memory: a baguette is golden-brown with a pale crumb, the
+  Eiffel Tower is bronze-brown iron lattice), glow only where the real thing glows.
+- Prefer tex: surfaces for big natural or man-made surfaces (wooden table top, rusty iron, stone, bark, fabric).
 
 Objects:
 {objects}
@@ -73,7 +78,8 @@ def design(items: list[tuple[str, str, str]]) -> dict:
     """items: [(name, description, note from the last try)] -> {name: spec}"""
     from reelbot.script_gen import _gemini
     lines = "\n".join(f"- {n}: {d}" + (f"  FIX THE LAST ATTEMPT'S PROBLEM: {note}" if note else "") for n, d, note in items)
-    res = _gemini(DESIGN.format(objects=lines), 0.5, tag="model3d")
+    tex = "; ".join(f"{g}: {', '.join(ids)}" for g, ids in A.TEXTURES.items())
+    res = _gemini(DESIGN.format(objects=lines, textures=tex), 0.5, tag="model3d")
     return {n: res[n] for n, _, _ in items if isinstance(res, dict) and isinstance(res.get(n), dict)}
 
 
@@ -90,9 +96,14 @@ def photo(specs: dict, path: str) -> None:
     w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.03, 0.04, 0.09, 1)
     x = 0.0
     for name, sp in specs.items():
-        r = M.build(sp, name)
-        k = 1.8 / M.extent(sp)   # every object fits a 1.8 m box, whatever its shape
-        r.scale = (k, k, k)
+        if sp.get("real"):       # a real 3D scan
+            r = A.import_model(sp["real"]["source"], sp["real"]["id"], 1.8, name)
+            if r is None:
+                continue
+        else:
+            r = M.build(sp, name)
+            k = 1.8 / M.extent(sp)   # every object fits a 1.8 m box, whatever its shape
+            r.scale = (k, k, k)
         r.location = (x, 0, 0)
         r.rotation_euler = (0, 0, math.radians(-25))
         x += 2.8
@@ -128,6 +139,34 @@ def check(specs: dict) -> dict:
     return {str(s.get("name")): s for s in (res.get("scores") or res.get("items") or []) if isinstance(s, dict)}
 
 
+def _real_candidate(name: str):
+    """A real 3D scan whose name matches every word of the object (e.g. apple -> food_apple_01)."""
+    q = A._words(name)
+    for score, src, aid in A.find(name.replace("_", " "), "models", 3):
+        meta = A.load_index().get("polyhaven", {}).get("models", {}).get(aid, {"name": aid})
+        n = A._words(meta.get("name", aid)) | A._words(aid)
+        if q and q <= n and len(n - q - {"food"}) <= 2:
+            return {"source": src, "id": aid}
+    return None
+
+
+def try_real(lib: dict, items: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Real scans first: photographed and picture-checked like any object; returns what still needs designing."""
+    cand = {n: {"real": c} for n, _ in items if (c := _real_candidate(n))}
+    cand = {n: c for n, c in cand.items() if A.fetch(c["real"]["source"], "models", c["real"]["id"])}
+    if cand:
+        scores = check(cand)
+        for n, c in cand.items():
+            try:
+                sc = float((scores.get(n) or {}).get("score", 0))
+            except (TypeError, ValueError):
+                sc = 0.0
+            print(f"[library3d] {n}: real scan {c['real']['id']} scored {sc:g}/10")
+            if sc >= PASS:
+                lib[n] = {"spec": c, "desc": dict(items)[n], "score": sc, "tries": 0, "note": "", "by": "real scan"}
+    return [(n, d) for n, d in items if n not in good(lib)]
+
+
 def improve(lib: dict, items: list[tuple[str, str]]) -> None:
     """One round for up to BATCH objects: design -> photo -> score; keeps the better of old and new."""
     todo = [(n, d, (lib.get(n) or {}).get("note", "")) for n, d in items]
@@ -160,11 +199,16 @@ def ensure(plan_path: str) -> int:
     lib = load()
     want = {}
     for s in plan["shots"]:
-        for ob in (s.get("params") or {}).get("objects") or []:
+        pa = s.get("params") or {}
+        for ob in (pa.get("objects") or []) + (pa.get("actors") or []):
             if ob.get("name"):
                 want[ob["name"]] = ob.get("desc") or ob["name"].replace("_", " ")
     missing = [(n, d) for n, d in want.items() if n not in good(lib)]
     print(f"[library3d] this video needs {len(want)} object(s); {len(missing)} not in the library yet: {[n for n, _ in missing]}")
+    try:
+        missing = try_real(lib, missing)
+    except Exception as e:  # noqa: BLE001
+        print(f"[library3d] real-scan check skipped: {str(e)[:150]}")
     for _ in range(2):
         missing = [(n, d) for n, d in missing if n not in good(lib)]
         for i in range(0, len(missing), BATCH):

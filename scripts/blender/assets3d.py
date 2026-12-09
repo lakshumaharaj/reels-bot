@@ -34,6 +34,24 @@ NASA_RAW = "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/"
 UA = {"User-Agent": "reels-bot-3d/1.0 (open-source video bot)"}
 RES = os.environ.get("ASSET_RES", "1k")
 
+# real photo surfaces the object designer may use (finish "tex:<id>"); all Poly Haven CC0
+TEXTURES = {
+    "wood": ["wood_table_001", "kitchen_wood", "wood_planks", "bark_brown_02", "rough_wood"],
+    "metal": ["metal_plate", "rusty_metal_04", "rusty_corrugated_iron", "painted_metal_shutter", "corrugated_iron"],
+    "stone": ["rock_wall_08", "stone_tiles", "concrete", "concrete_wall_008", "brick_4", "white_bricks", "cobblestone_floor_04"],
+    "ground": ["asphalt_track", "forrest_ground_01", "aerial_beach_01", "aerial_grass_rock", "red_mud_stones"],
+    "fabric": ["denim_fabric", "fabric_pattern_07", "leather_red_03", "wool_boucle", "terry_cloth"],
+    "other": ["plastered_wall", "marble_01", "terrazzo_tiles", "rubber_tiles", "macro_flour"],
+}
+# real-photo lighting + surfaces each 3D place uses (maker3d.PLACES); prefetched once per video
+PLACE_ASSETS = {
+    "tunnel": {"hdris": ["concrete_tunnel"], "textures": ["concrete_wall_008", "asphalt_track"]},
+    "road": {"hdris": ["rural_asphalt_road"], "textures": ["asphalt_track"]},
+    "track": {"hdris": ["rural_asphalt_road"], "textures": ["asphalt_track"]},
+    "kitchen": {"hdris": ["kiara_interior"], "textures": ["kitchen_wood"]},
+    "studio": {"hdris": ["kiara_interior"], "textures": ["concrete"]},
+}
+
 _STOP = set("a an the of and or with in on at to for from by 01 02 03 04 05 06 1k 2k 4k model".split())
 
 
@@ -179,6 +197,28 @@ def fetch(source: str, kind: str, aid: str) -> dict:
     return paths
 
 
+def prefetch(plan: dict) -> int:
+    """Downloads every real asset a video's shots need (places, real scans, photo surfaces) into the cache."""
+    got = 0
+    want: set[tuple[str, str, str]] = set()
+    for sh in plan.get("shots", []):
+        pa = sh.get("params") or {}
+        for kind, ids in PLACE_ASSETS.get(pa.get("place", ""), {}).items():
+            want |= {("polyhaven", kind, i) for i in ids}
+    for m in (plan.get("models") or {}).values():
+        if isinstance(m, dict) and m.get("real"):
+            want.add((m["real"]["source"], "models", m["real"]["id"]))
+        for part in (m.get("parts") or []) if isinstance(m, dict) else []:
+            f = str(part.get("finish", ""))
+            if f.startswith("tex:"):
+                want.add(("polyhaven", "textures", f[4:]))
+    for src, kind, aid in sorted(want):
+        ok = bool(fetch(src, kind, aid))
+        got += ok
+        print(f"[assets3d] {'ok  ' if ok else 'MISS'} {src}/{kind}/{aid}")
+    return got
+
+
 # ------------------------------------------------------------------ Blender helpers
 def world_hdri(aid: str, strength: float = 1.0, rotation: float = 0.0, visible: bool = False) -> bool:
     """Light the scene with a real 360-degree photo. visible=False keeps our own background colour."""
@@ -320,6 +360,8 @@ if __name__ == "__main__":
                 else:
                     print(pre + k, (v.get("url", "") if isinstance(v, dict) else "")[-60:])
         walk(r.json() if r else {})
+    elif cmd == "prefetch":
+        print(f"[assets3d] {prefetch(json.loads(Path(sys.argv[2]).read_text()))} real asset(s) ready")
     elif cmd == "find":
         for kind in ("models", "textures", "hdris"):
             print(kind, find(" ".join(sys.argv[2:]), kind))
