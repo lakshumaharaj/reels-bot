@@ -1,6 +1,6 @@
 {
- "spare_requested": "20261208-113814",
- "updated": "20261209-061856",
+ "spare_requested": "20261209-084341",
+ "updated": "20261209-084341",
  "last_24h": {
   "planned": 3,
   "posted": 1,
@@ -8,10 +8,6 @@
    "Can an F1 Car Drive on the Ceiling?"
   ],
   "skipped": [
-   {
-    "date": "20261208-080222",
-    "why": "visual: The text 'TRACKING PATHS' is overlapped by arrow graphics, making it difficult to read, and the graphic on the left is cut off by the frame edge."
-   },
    {
     "date": "20261208-091043",
     "why": "visual: The visual fails to show the literal subject of the narration (melting fingers into soup) as required by Rule 1 and Rule 7; it only shows a face."
@@ -29,22 +25,23 @@
  "spares": 0,
  "keys": {
   "main": {
-   "used": 67,
-   "left": -7
+   "used": 0,
+   "left": 60
   },
   "backup": {
-   "used": 67,
-   "left": 17
+   "used": 0,
+   "left": 84
   },
   "test": {
-   "used": 73,
-   "left": 17
+   "used": 0,
+   "left": 90
   }
  },
  "needs_owner": [],
  "open_problems": [],
  "actions": [
   "07 Dec 19:01 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)",
-  "08 Dec 11:38 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)"
+  "08 Dec 11:38 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)",
+  "09 Dec 08:43 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)"
  ]
 }
