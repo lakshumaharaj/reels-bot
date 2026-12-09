@@ -113,6 +113,10 @@ def place_tunnel(rnd, length=400.0, radius=4.2):
             o.scale = (0.12, 2.2, 0.12)
             o.rotation_euler = (0, a, 0)
             o.data.materials.append(lamp)
+    # the far end is the tunnel exit: bright daylight, not a black hole
+    bpy.ops.mesh.primitive_circle_add(vertices=64, radius=radius, fill_type="NGON",
+                                      location=(0, length - 30.5, radius), rotation=(math.radians(90), 0, 0))
+    bpy.context.active_object.data.materials.append(_mat("exit", (1.0, 0.96, 0.88), emit=12))
     for y in range(-20, int(length) - 30, 24):
         _light("POINT", 700, (1.0, 0.8, 0.55), (0, y, radius))
     return {"radius": radius, "floor": 0.0, "length": length}

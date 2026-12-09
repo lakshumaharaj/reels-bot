@@ -114,18 +114,19 @@ def main() -> int:
         idea = {"format": "classic", **req}
     brief_extra = ["VISUALS: this video is fully 3D animation. Every line must name concrete, visible things (objects, "
                    "animals, places, actions) that a 3D scene can SHOW literally; avoid abstract lines nothing can show."]
+    fixed_shots: dict = {}
     if idea.get("script_file"):   # pipeline test with a fixed script (no AI writing)
         from reelbot.spec import normalize_script
         raw = json.loads((config.ROOT / idea["script_file"]).read_text())
-        script, problems = normalize_script(raw), []
+        # read the hand-planned shots first: normalize_script drops keys it does not know
         fixed_shots = {i: sc["shot3d"] for i, sc in enumerate(raw.get("scenes", [])) if sc.get("shot3d")}
+        script, problems = normalize_script(raw), []
     else:
         fmt = idea.get("format") if idea.get("format") in config.FORMATS else "classic"
         script = ideation.write(idea, [], brief_extra, [], config.FORMATS[fmt].format(best="our best video"), "")
         script, problems = audit.audit(script)
     print(f"[plan3d] script: {script['title']} ({len(script['scenes'])} lines); audit notes: {problems[:3]}")
     lines = [sc["narration"] for sc in script["scenes"]]
-    fixed_shots = locals().get("fixed_shots") or {}
     try:
         if len(fixed_shots) == len(lines):      # a fully hand-planned test: no director call
             raise RuntimeError("shots are planned in the script file")
@@ -147,7 +148,7 @@ def main() -> int:
             s = _fallback(sc["narration"])
         frames = max(24, round((d + (0.6 if i == len(durations) - 1 else 0)) * FPS))
         card = sc.get("card") or {}
-        nums = " ".join(str(x) for x in [card.get("title"), card.get("subtitle"), card.get("left"), card.get("right")] +
+        nums = " ".join(str(x) for x in [card.get("subtitle"), card.get("left"), card.get("right")] +   # the title is shown above it
                         [f"{it.get('label', '')} {it.get('value', '')}" for it in card.get("items") or []] if x)
         shots.append({"line": i, "text": sc["narration"], "template": s["template"], "params": s.get("params") or {},
                       "frames": frames, "start": round(t, 3), "end": round(t + d, 3),
