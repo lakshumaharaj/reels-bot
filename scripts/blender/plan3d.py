@@ -64,6 +64,13 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
   Money -> cash_stack / coin_pile / money_bag / gold_bar. A before/after (dollars turned into pennies) -> the
   'before' actor with "vanish" and the 'after' with "appear_late", both "x": 0. Numbers go on the card, not in sizes.
   The FIRST line must show the main subject big and clear (no dark space shot to open).
+  PICTURE RULES (a strict picture editor scores every shot; below 7/10 the video is thrown away):
+  - Show the line's own nouns literally: "brick wall" -> wall(brick); "music in a room" -> place room + speaker or
+    phone + sound waves; "sunlight blocked by the wall" -> sun_disc + wall + beam(light) blocked_by the wall.
+  - Never use an atom, a house or a planet as a stand-in for something else. Atoms only when the line is about atoms.
+  - Invisible things (radio, wifi, sound, light, heat, signals, magnetism) ALWAYS get waves / beam / glow effects.
+  - A comparison ("longer than a bus") shows BOTH things side by side.
+  - 1-3 actors, each clearly visible; the host only when he adds something (not in every shot).
 - scene: ANY other line, on any topic. A 3D set + Synaptic acting + up to 3 REAL 3D objects doing what the line says.
   params: {"set": "space|city|lab|ocean|desert|kitchen|studio|forest|sky|body",
            "poses": [1-3 of stand, point, present, think, shrug, scared, cheer, facepalm, arms_up, wave, hold, eat],
