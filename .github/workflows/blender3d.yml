@@ -1,10 +1,21 @@
 name: 3D video (Blender)
 
-# Test branches only. Pushing demo3d/request.json starts it: {"idea": {...}}.
-# 1) plan: Gemini (TEST key) writes + audits the script, picks a 3D shot per line; voice + music are recorded
-# 2) render: every shot is cut into chunks rendered in parallel in Blender (Cycles, CPU)
-# 3) compose: shots + audio + captions + number cards -> mp4, copied to the 'demos' branch. Never posted.
+# DAILY (main): every Reels slot is made in 3D when data/mode3d.json says {"reels": true}. It starts 2.5 h before
+#   the post time; if any step fails, the normal 2D slot run (reels.yml) makes the slot's reel instead.
+# TEST (other branches): pushing demo3d/request.json makes a video on the TEST key, copied to 'demos'; never posted.
+# 1) plan: the bot writes + audits the script (MAIN key for slots), the AI director picks a 3D shot per line,
+#    voice + music are recorded   2) models: every object gets a 3D model (library, or designed + photo-checked
+#    now, TEST key)   3) render: shots cut into 1-second chunks rendered in parallel in Blender (Cycles, CPU)
+#    4) compose: shots + audio + captions + number cards -> mp4 -> posted in its slot (daily) or 'demos' (test)
 on:
+  schedule:
+    - cron: "7 0,6,12 * * *"    # 2.5 h before the 08:07, 14:07, 20:07 IST posts
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Make (and post) this slot's reel in 3D"
+        type: boolean
+        default: true
   push:
     branches-ignore: [main]
     paths: ["demo3d/request.json"]
@@ -23,11 +34,13 @@ jobs:
     timeout-minutes: 60
     outputs:
       chunks: ${{ steps.p.outputs.chunks }}
+      go: ${{ steps.p.outputs.go }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Use the daily bot's current ideas and history (as a real slot would)
+        if: github.ref_name != 'main'
         run: git fetch -q origin main && git checkout origin/main -- data/plan.json data/history.json data/marketing.json 2>/dev/null || true
       - uses: actions/setup-python@v5
         with:
@@ -48,19 +61,35 @@ jobs:
             ~/.cache/piper-voices
           key: models-v2-${{ hashFiles('package.json') }}
       - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
-      - name: Script, 3D shot plan, voice (TEST key only)
+      - name: Script, 3D shot plan, voice (daily slot = MAIN key with the usual backups; test = TEST key)
         id: p
         env:
           PYTHONUNBUFFERED: "1"
-          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
-          GEMINI_KEY_NAME: test
+          DAILY: ${{ github.ref_name == 'main' && 'true' || 'false' }}
+          GEMINI_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_API_KEY || secrets.GEMINI_TEST_API_KEY }}
+          GEMINI_KEY_NAME: ${{ github.ref_name == 'main' && 'main' || 'test' }}
+          GEMINI_BACKUP_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_TEST_API_KEY || '' }}
+          GEMINI_EXTRA_API_KEY: ${{ github.ref_name == 'main' && secrets.GEMINI_BACKUP_API_KEY || '' }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           VOICE_ENGINE: ${{ vars.VOICE_ENGINE || 'gemini' }}
           GEMINI_VOICE: ${{ vars.GEMINI_VOICE || 'Charon' }}
           KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_fenrir' }}
         run: |
-          python scripts/blender/plan3d.py out3d "$(python -c "import json;print(json.dumps(json.load(open('demo3d/request.json'))['idea']))")" | tee plan.log
+          if [ "$DAILY" = "true" ]; then
+            if ! python -c "import json,sys;sys.exit(0 if json.load(open('data/mode3d.json')).get('reels') else 1)" 2>/dev/null; then
+              echo "3D reels are switched off (data/mode3d.json); the normal 2D slot run makes this reel"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            REQ='{"next_idea": true, "slot": true}'
+          else
+            REQ="$(python -c "import json;print(json.dumps(json.load(open('demo3d/request.json'))['idea']))")"
+          fi
+          python scripts/blender/plan3d.py out3d "$REQ" | tee plan.log
+          if [ -f out3d/skip ]; then echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
           python - <<'EOF' >> "$GITHUB_OUTPUT"
           import json
           plan = json.load(open("out3d/plan.json"))
@@ -79,6 +108,7 @@ jobs:
   models:
     # every object the video names gets a real 3D model: from the 3D library, or designed + photo-checked now
     needs: plan
+    if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -113,6 +143,7 @@ jobs:
 
   render:
     needs: [plan, models]
+    if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -143,10 +174,15 @@ jobs:
 
   compose:
     needs: [plan, models, render]
+    if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests numpy pillow
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - uses: actions/download-artifact@v4
         with:
@@ -163,7 +199,35 @@ jobs:
           name: video3d
           path: video3d.mp4
           retention-days: 7
+      - name: Post it in its slot (daily only)
+        if: github.ref_name == 'main'
+        env:
+          PYTHONUNBUFFERED: "1"
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API: ${{ vars.IG_API || 'graph.facebook.com' }}
+          BRAND_NAME: ${{ vars.BRAND_NAME || 'SYNAPTIC WHAT IF?' }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          git fetch -q origin main && git checkout -q origin/main -- data/ 2>/dev/null || true
+          BASE=$(git rev-parse HEAD)
+          python scripts/blender/post3d.py video3d.mp4 out3d
+          git config user.name "reel-bot" && git config user.email "reel-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            if git fetch -q origin main; then
+              python -m reelbot.sync_data "$BASE" FETCH_HEAD
+              git reset -q FETCH_HEAD
+              git add -A -- 'data/*.json' 2>/dev/null || true
+              git diff --cached --quiet && exit 0
+              git commit -qm "reel (3D): $(date -u +%F' '%H:%M) [skip ci]"
+              git push -q origin "HEAD:main" && exit 0
+              BASE=$(git rev-parse HEAD^)
+            fi
+            sleep $((i * 10))
+          done
       - name: Copy to the 'demos' branch
+        if: github.ref_name != 'main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
