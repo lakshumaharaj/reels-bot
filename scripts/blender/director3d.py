@@ -57,6 +57,7 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
   - Invisible things (radio, wifi, sound, light, heat, signals, magnetism) ALWAYS get waves / beam / glow effects.
   - A comparison ("longer than a bus") shows BOTH things side by side.
   - 1-3 actors, each clearly visible; the host only when he adds something (not in every shot).
+  - Waves, beams, rays, glows, signals and forces are EFFECTS, never actors or NEW objects.
 - scene: ANY other line, on any topic. A 3D set + Synaptic acting + up to 3 REAL 3D objects doing what the line says.
   params: {"set": "space|city|lab|ocean|desert|kitchen|studio|forest|sky|body",
            "poses": [1-3 of stand, point, present, think, shrug, scared, cheer, facepalm, arms_up, wave, hold, eat],

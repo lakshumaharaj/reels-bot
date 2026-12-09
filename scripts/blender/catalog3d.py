@@ -16,6 +16,7 @@ CATALOG = {
     "ship": "a ship; params: kind (aircraft_carrier|cargo|cruise|boat)",
     "truck": "a lorry/truck; params: color",
     "car": "a modern car; params: color",
+    "bus": "a city bus (12 m long); params: color",
     "plane": "a passenger jet; params: color",
     "rocket": "a space rocket",
     "house": "a family house; params: color",

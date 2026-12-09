@@ -436,6 +436,24 @@ def _vehicle(name, color, length=4.6, height=1.45, kind="car"):
     return r
 
 
+def bus(p, name):
+    r = _root(name)
+    paint = _mat(f"bus_{p.get('color', 'blue')}", _hex(p.get("color", "blue"), (0.1, 0.3, 0.75)), rough=0.3, metal=0.2)
+    glass = _mat("windows", (0.05, 0.07, 0.1), rough=0.05, metal=0.2)
+    L = 12.0
+    _add("cube", r, (0, 0, 1.75), (1.25, L / 2, 1.35), mat=paint, bevel=0.15)
+    _add("cube", r, (0, 0, 2.15), (1.26, L / 2 - 0.4, 0.5), mat=glass)
+    _add("cube", r, (0, -L / 2 - 0.005, 2.0), (1.1, 0.01, 0.75), mat=glass)
+    _add("cube", r, (0, -L / 2 - 0.01, 3.0), (0.9, 0.01, 0.15), mat=_mat("bus_sign", (1.0, 0.6, 0.1), emit=4))
+    tyre, rim = _mat("tyre", (0.02, 0.02, 0.02), rough=0.7), _mat("rim", (0.7, 0.7, 0.72), rough=0.2, metal=1)
+    for x in (-1.2, 1.2):
+        for y in (-L * 0.32, L * 0.3):
+            t = _add("cyl", r, (x, y, 0.5), (0.5, 0.5, 0.16), rot=(0, 90, 0), mat=tyre, radius=1, depth=2)
+            t["anim"] = "spin"
+            _add("cyl", r, (x * 1.01, y, 0.5), (0.28, 0.28, 0.165), rot=(0, 90, 0), mat=rim, radius=1, depth=2)
+    return r
+
+
 def truck(p, name):
     return _vehicle(name, p.get("color", "red"), 7.0, kind="truck")
 
@@ -594,7 +612,7 @@ def heart(p, name):
 
 BUILDERS = {"person": person, "coin": coin, "coin_pile": coin_pile, "cash_stack": cash_stack, "money_bag": money_bag,
             "gold_bar": gold_bar, "planet": planet, "skyscraper": skyscraper, "city": city, "mountain": mountain,
-            "volcano": volcano, "ship": ship, "truck": truck, "car": car, "plane": plane, "rocket": rocket,
+            "volcano": volcano, "ship": ship, "truck": truck, "bus": bus, "car": car, "plane": plane, "rocket": rocket,
             "house": house, "tree": tree, "scale": scale_balance, "pipe": pipe, "road": road, "mine": mine,
             "box": box, "phone": phone, "brain": brain, "heart": heart}
 
