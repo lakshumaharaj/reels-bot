@@ -5,6 +5,7 @@
 SHOTS_DIR/s<i>/f_NNNN.jpg for every shot in PLAN_DIR/plan.json. 720x1280 renders are upscaled to 1080x1920.
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -34,13 +35,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     ev = []
     words = [w for w in plan["words"] if w.get("word")]
-    # captions: 3 words at a time, the spoken word in yellow
+    # captions: 3 words at a time, the spoken word in yellow (CAPTION_STYLE=small: Shorts' small, low, plain white)
+    small = os.environ.get("CAPTION_STYLE") == "small"
+    if small:
+        head = head.replace("Style: Cap,Inter Black,74,", "Style: Cap,Inter Bold,50,").replace(",2,80,80,430,1", ",2,80,80,250,1")
     for i in range(0, len(words), 3):
         grp = words[i:i + 3]
         for j, w in enumerate(grp):
             a = w["start"]
             b = grp[j + 1]["start"] if j + 1 < len(grp) else w["end"] + 0.05
-            txt = " ".join((r"{\c&H003CCDFF&}" + g["word"].upper() + r"{\c&H00FFFFFF&}") if k == j else g["word"].upper()
+            txt = " ".join(g["word"] if small else
+                           (r"{\c&H003CCDFF&}" + g["word"].upper() + r"{\c&H00FFFFFF&}") if k == j else g["word"].upper()
                            for k, g in enumerate(grp))
             ev.append(f"Dialogue: 0,{ts(a)},{ts(b)},Cap,,0,0,0,,{txt}")
     for s in plan["shots"]:

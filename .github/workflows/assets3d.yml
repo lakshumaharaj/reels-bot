@@ -1,0 +1,52 @@
+name: 3D real-world assets index
+
+# Refreshes data/assets3d/index.json: the list of free real-world 3D models, photo textures and
+# 360-degree lighting (Poly Haven CC0 + NASA 3D Resources). Files are downloaded later, only when a
+# video needs them. No Gemini key used.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * 0"        # weekly, Sunday
+  push:
+    paths: ["scripts/blender/assets3d.py", ".github/workflows/assets3d.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assets3d-${{ github.ref_name }}
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Build the index
+        env:
+          ASSET_CACHE: /tmp/assets3d
+        run: |
+          python scripts/blender/assets3d.py index
+          python scripts/blender/assets3d.py find sandwich bread
+          python scripts/blender/assets3d.py find eiffel tower
+          if [ -f demo3d/assets.txt ]; then      # test branches: bundle these assets for local work
+            mkdir -p /tmp/bundle && while read -r src kind id; do [ -n "$id" ] && ASSET_CACHE=/tmp/bundle python scripts/blender/assets3d.py fetch "$src" "$kind" "$id"; done < demo3d/assets.txt
+            du -sh /tmp/bundle
+          fi
+      - name: Save it
+        run: |
+          git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
+          git add data/assets3d/index.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "3D assets: refresh real-world asset index [skip ci]"
+          for i in 1 2 3 4; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 7; done
+      - name: Push the bundle (test branches only)
+        if: github.ref_name != 'main' && hashFiles('demo3d/assets.txt') != ''
+        run: |
+          cd /tmp/bundle && git init -q && git checkout -q -b assets-cache && git add -A
+          git -c user.name=reel-bot -c user.email=reel-bot@users.noreply.github.com commit -qm "asset bundle"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" assets-cache

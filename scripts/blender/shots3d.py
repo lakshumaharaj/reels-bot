@@ -782,10 +782,16 @@ def t_scene(n, p):
         name = ob.get("name")
         px, py = PLACES.get(ob.get("place", "right"), PLACES["right"])
         size = max(0.3, min(6.0, float(ob.get("size", 1.2))))
-        if name in models:   # a real 3D model from the 3D object library
-            o = M.build(models[name], name)
-            k3 = size / M.bounds(models[name])
-            o.scale = (k3, k3, k3)
+        real = name in models and models[name].get("real")
+        o = None
+        if real:             # a real 3D scan (Poly Haven / NASA)
+            import assets3d
+            o = assets3d.import_model(real["source"], real["id"], size, name)
+        if o is not None or (name in models and not real):   # a 3D model from the 3D object library
+            if o is None:
+                o = M.build(models[name], name)
+                k3 = size / M.bounds(models[name])
+                o.scale = (k3, k3, k3)
             base = (px + k * 0.3, py + k * 0.4, 1.6 if ob.get("place") == "above" else 0)
             o.location = base
             o.rotation_euler = (0, 0, math.radians(-20))
@@ -796,7 +802,10 @@ def t_scene(n, p):
             o.keyframe_insert("rotation_euler", frame=n)
             if ob.get("action") in ("hold", "eat") and rig:   # in his hand: it moves with his arm
                 o.location = (0, 0, 0)
-                o.scale = tuple(min(x, 0.35 / M.bounds(models[name])) for x in o.scale)
+                if real:      # imported at `size`: shrink to a hand-held 0.35 m
+                    o.scale = tuple(x * min(1.0, 0.35 / size) for x in o.scale)
+                else:
+                    o.scale = tuple(min(x, 0.35 / M.bounds(models[name])) for x in o.scale)
                 o.parent = rig["grip_r"]
                 S.act(rig, ["hold", "eat" if ob["action"] == "eat" else "hold"], n)
                 if ob["action"] == "eat":   # bites: it gets smaller with every bite
@@ -874,6 +883,16 @@ def _act3d(o, act, base, n):
 
 
 TEMPLATES["scene"] = t_scene
+
+
+def t_world(n, p):
+    """The 3D maker: any line as a realistic scene (real-photo places, scanned or library objects, actions,
+    force arrows and effects, follow camera). See maker3d.py."""
+    import maker3d
+    maker3d.build_world(n, p)
+
+
+TEMPLATES["world"] = t_world
 
 
 if __name__ == "__main__":
