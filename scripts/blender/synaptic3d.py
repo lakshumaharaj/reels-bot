@@ -118,8 +118,10 @@ def build(helmet: bool = False, location=(0, 0, 0)) -> dict:
              major_radius=0.05, minor_radius=0.025)
         el = _pivot(f"syn_elbow_{tag}", sh, (0, 0, -0.3))
         _limb(f"syn_fore_{tag}", el, 0.26, 0.032, limb)
-        _obj(f"syn_hand_{tag}", bpy.ops.mesh.primitive_uv_sphere_add, limb, el, loc=(0, 0, -0.29),
-             scale=(0.055, 0.055, 0.055), segments=24, ring_count=12, radius=1)
+        hand = _obj(f"syn_hand_{tag}", bpy.ops.mesh.primitive_uv_sphere_add, limb, el, loc=(0, 0, -0.29),
+                    scale=(0.055, 0.055, 0.055), segments=24, ring_count=12, radius=1)
+        grip = _pivot(f"syn_grip_{tag}", el, (0, -0.04, -0.33))   # where held objects attach
+        rig[f"hand_{tag}"], rig[f"grip_{tag}"] = hand, grip
         hp = _pivot(f"syn_hip_{tag}", hips, (side * 0.11, 0, -0.02))
         _limb(f"syn_thigh_{tag}", hp, 0.38, 0.045, limb)
         kn = _pivot(f"syn_knee_{tag}", hp, (0, 0, -0.38))
@@ -150,6 +152,8 @@ POSES = {   # (shoulder x, shoulder y) per side in degrees, elbows, legs, knees,
     "wave":   {"arm": (0, 8), "fore": (0, 0), "leg": (0, 0), "shin": (0, 0), "head": (0, 6)},
     "present": {"arm": (-50, 45), "fore": (-20, 0), "leg": (0, 4), "shin": (0, 0), "head": (-4, 0)},
     "facepalm": {"arm": (-130, 10), "fore": (-100, 0), "leg": (0, 0), "shin": (0, 0), "head": (18, 0)},
+    "hold":   {"arm": (-55, 12), "fore": (-60, 0), "leg": (0, 0), "shin": (0, 0), "head": (6, 0)},
+    "eat":    {"arm": (-70, 12), "fore": (-115, 10), "leg": (0, 0), "shin": (0, 0), "head": (4, 0)},
 }
 
 

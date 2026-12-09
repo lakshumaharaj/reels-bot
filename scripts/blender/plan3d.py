@@ -29,11 +29,12 @@ SHOTS = """3D shots that can be rendered (each line gets ONE; pick the one that 
 - float_tub: Saturn floating in a giant bathtub of water while Synaptic sinks
 - scene: ANY other line, on any topic. A 3D set + Synaptic acting + up to 3 REAL 3D objects doing what the line says.
   params: {"set": "space|city|lab|ocean|desert|kitchen|studio|forest|sky|body",
-           "poses": [1-3 of stand, point, present, think, shrug, scared, cheer, facepalm, arms_up, wave],
+           "poses": [1-3 of stand, point, present, think, shrug, scared, cheer, facepalm, arms_up, wave, hold, eat],
            "camera": "wide|close|low|top|orbit",
            "objects": [{"name": "snake_case noun", "desc": "what it looks like, colours", "size": metres (its real
                         size; giant things up to 6), "place": "left|right|center|behind|above",
-                        "action": "appear|grow|shrink|fall|float|approach|spin|none"}]}
+                        "action": "appear|grow|shrink|fall|float|approach|spin|hold|eat|stack|none"}]}
+  hold = in Synaptic's hand; eat = he eats it (bites); stack = layers drop onto a pile (bread, lettuce, cheese...)
   Every concrete thing the line names gets an object (a line about a drum -> a 3D drum; a volcano -> a volcano;
   a car on the ceiling -> a car placed "above"). Numbers and abstract words do not need objects."""
 
@@ -76,6 +77,12 @@ def main() -> int:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     req = json.loads(sys.argv[2])
+    if req.get("slot"):   # a daily slot: never make a reel for a slot that already has one
+        from reelbot.main import _latest_remote_history, slot_has_video, slot_start
+        if slot_has_video(_latest_remote_history(), slot_start()):
+            print("[plan3d] this slot already has its reel; nothing to do")
+            (out / "skip").write_text("slot already has its reel")
+            return 0
     if req.get("next_idea"):   # exactly what a daily slot would make: the bot's own next planned idea
         hist = json.loads(config.HISTORY_FILE.read_text())
         prev = [h["title"] for h in hist if h.get("title")]
@@ -120,7 +127,8 @@ def main() -> int:
                       # owner: captions always, a card only when the line carries a number
                       "card": {"title": card.get("title", ""), "value": nums} if re.search(r"\d", nums) else None})
         t += d
-    plan = {"fps": FPS, "title": script["title"], "shots": shots, "words": words, "duration": round(t + 0.6, 3)}
+    plan = {"fps": FPS, "title": script["title"], "shots": shots, "words": words, "duration": round(t + 0.6, 3),
+            "idea": {k: idea.get(k) for k in ("topic", "title", "format") if idea.get(k)}}
     (out / "plan.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False))
     (out / "script.json").write_text(json.dumps(script, indent=1, ensure_ascii=False, default=str))
     for s in shots:

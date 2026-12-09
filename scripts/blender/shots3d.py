@@ -759,6 +759,7 @@ def t_scene(n, p):
     SETS.get(p.get("set"), set_studio)(rnd)
     host = p.get("host", True)
     hx = -0.55 if p.get("objects") else 0.0
+    rig = None
     if host:
         rig = S.build(helmet=p.get("set") == "space", location=(hx, 0, 0))
         S.act(rig, [x for x in (p.get("poses") or ["stand", "present"]) if x in S.POSES], n, wobble=4)
@@ -793,7 +794,22 @@ def t_scene(n, p):
             o.keyframe_insert("rotation_euler", frame=0)       # a slow turn so its 3D shape reads
             o.rotation_euler = (0, 0, math.radians(15 if ob.get("action") != "spin" else 340))
             o.keyframe_insert("rotation_euler", frame=n)
-            _act3d(o, ob.get("action", "appear"), base, n)
+            if ob.get("action") in ("hold", "eat") and rig:   # in his hand: it moves with his arm
+                o.location = (0, 0, 0)
+                o.scale = tuple(min(x, 0.35 / M.bounds(models[name])) for x in o.scale)
+                o.parent = rig["grip_r"]
+                S.act(rig, ["hold", "eat" if ob["action"] == "eat" else "hold"], n)
+                if ob["action"] == "eat":   # bites: it gets smaller with every bite
+                    o.keyframe_insert("scale", frame=int(n * 0.4))
+                    o.scale = tuple(x * 0.6 for x in o.scale)
+                    o.keyframe_insert("scale", frame=n)
+            elif ob.get("action") == "stack":   # drops onto the pile in the middle (a sandwich layer by layer)
+                o.location = (0.1, 1.0, 3 + k * 0.5)
+                o.keyframe_insert("location", frame=int(n * k / 4))
+                o.location = (0.1, 1.0, 0.75 + k * size * 0.25)
+                o.keyframe_insert("location", frame=min(n, int(n * k / 4) + 12))
+            else:
+                _act3d(o, ob.get("action", "appear"), base, n)
             bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
             continue
         path = os.path.join(cut_dir, f"{name}.png")

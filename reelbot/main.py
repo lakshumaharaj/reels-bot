@@ -166,6 +166,49 @@ def _slot_already_tried(history: list[dict], start: datetime) -> bool:
     return False
 
 
+def mode3d() -> bool:
+    """3D reels switched on (data/mode3d.json {"reels": true})? Then the 2D slot run is only the fallback."""
+    try:
+        return bool(json.loads((config.DATA_DIR / "mode3d.json").read_text()).get("reels"))
+    except (FileNotFoundError, ValueError, OSError):
+        return False
+
+
+def wait_for_3d(start: datetime) -> None:
+    """3D mode: the slot's 3D run (blender3d.yml) makes the reel. Wait while it works (it posts by itself); if it
+    finishes without posting, or never shows up, this run makes the normal 2D reel."""
+    import requests
+    repo, token = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GH_TOKEN", "")
+    if not (repo and token):
+        return
+    H = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+    t0, seen = time.time(), False
+    while time.time() - t0 < 100 * 60:   # the 2D fallback still has time to make and post a reel
+        try:
+            runs = requests.get(f"https://api.github.com/repos/{repo}/actions/workflows/blender3d.yml/runs",
+                                headers=H, params={"branch": "main", "per_page": 5}, timeout=30).json()
+        except Exception as e:  # noqa: BLE001
+            print(f"[main] couldn't check the 3D run ({e}); making the 2D reel")
+            return
+        mine = [r for r in runs.get("workflow_runs", [])
+                if datetime.strptime(r["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                >= start - timedelta(minutes=45)]
+        active = [r for r in mine if r.get("status") in ("queued", "in_progress", "waiting", "pending")]
+        if active:
+            seen = True
+            print(f"[main] the slot's 3D reel is being made (run {active[0]['id']}); waiting")
+        elif mine or seen:
+            print("[main] the 3D run finished" + ("" if slot_has_video(_latest_remote_history(), start) else
+                                                  " without posting; making the 2D reel instead"))
+            return
+        elif time.time() - t0 > 25 * 60:
+            print("[main] no 3D run started for this slot; making the 2D reel")
+            return
+        if slot_has_video(_latest_remote_history(), start):
+            return
+        time.sleep(120)
+
+
 def _repeat_allowed() -> bool:
     """A second run for the same slot may only spend requests that today's later slots don't need."""
     from . import budget
@@ -615,6 +658,9 @@ def run(upload: bool, offline: bool) -> int:
                 return 0
         except ValueError:
             print(f"[main] ignoring a bad PAUSE_UNTIL value: {pause}")
+    if slot_run and upload and not offline and not reserve_fill and mode3d() and \
+            os.environ.get("REPLACEMENT") != "true":
+        wait_for_3d(slot_start())   # 3D reels: this run is the fallback (it starts only if the 3D reel didn't post)
     if slot_run and upload and not offline and slot_has_video(_latest_remote_history(), slot_start()):
         print(f"[main] the {slot_start():%H:%M} UTC slot already has a reel; nothing to do")
         return 0
