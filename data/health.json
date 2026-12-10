@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261210-094207",
- "updated": "20261210-094207",
+ "updated": "20261210-121043",
  "last_24h": {
   "planned": 3,
   "posted": 1,
@@ -20,8 +20,8 @@
    "left": 84
   },
   "test": {
-   "used": 0,
-   "left": 90
+   "used": 2,
+   "left": 88
   }
  },
  "needs_owner": [],
@@ -40,8 +40,20 @@
   "on": true,
   "last_runs": [
    {
-    "at": "2026-12-10T09:37:01Z",
+    "at": "2026-12-10T12:00:24Z",
     "result": "in_progress"
+   },
+   {
+    "at": "2026-12-10T11:56:04Z",
+    "result": "cancelled"
+   },
+   {
+    "at": "2026-12-10T10:26:18Z",
+    "result": "failure"
+   },
+   {
+    "at": "2026-12-10T09:37:01Z",
+    "result": "cancelled"
    },
    {
     "at": "2026-12-09T13:00:00Z",
