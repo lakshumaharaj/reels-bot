@@ -79,12 +79,51 @@ def _messages(parts: list[dict]) -> tuple[list[dict], bool]:
     return [{"role": "user", "content": content}], True
 
 
+# Groq's free tier refuses any request whose prompt + answer limit is over the model's per-minute token budget
+# (8,000 for its big models) with HTTP 413. The 3D script prompt alone is ~7,000 tokens, so for the backup AI the
+# prompt is tightened: blank runs collapsed and long bulleted lists (past titles, catalogue rows) cut to their last
+# entries. The rules, schema and the idea itself stay whole.
+BUDGET = 7600          # tokens a single request may use on the free tier
+MIN_ANSWER = 1800      # a script needs at least this much room to answer
+
+
+def _tokens(text: str) -> int:
+    return len(text) // 3 + 1          # pessimistic estimate (real ratio is ~4 chars per token)
+
+
+# sections of the writer prompt that only the old 2D renderer used (3D shots are planned by the director)
+
+
+def _shrink(text: str, room: int) -> str:
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    if _tokens(text) > room:
+        text = "\n\n".join(b for b in text.split("\n\n")
+                             if not re.match(r"\s*(\d+\) VISUALS|Catalog:)", b))
+    for keep in (25, 12, 6, 3):
+        if _tokens(text) <= room:
+            break
+        lines, out, run = text.split("\n"), [], []
+        for ln in lines + [""]:
+            if ln.lstrip().startswith(("- ", "* ", "• ")):
+                run.append(ln)
+                continue
+            if run:
+                out.extend(run[-keep:] if len(run) > keep else run)
+                run = []
+            out.append(ln)
+        text = "\n".join(out[:-1])
+    return text
+
+
 def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict | None:
     """Same contract as Gemini: returns parsed JSON, or None if no backup could answer."""
     from .script_gen import _parse_json
     messages, needs_vision = _messages(parts)
-    messages[0]["content"] = messages[0]["content"] if needs_vision else \
-        messages[0]["content"] + "\n\nReply with ONE valid JSON object only."
+    if not needs_vision:
+        messages[0]["content"] = _shrink(messages[0]["content"], BUDGET - MIN_ANSWER - 50) + \
+            "\n\nReply with ONE valid JSON object only."
+    answer = 1200 if needs_vision else max(MIN_ANSWER, min(3000, BUDGET - _tokens(messages[0]["content"])))
     for p in PROVIDERS:
         key = os.environ.get(p["key"], "").strip()
         if not key:
@@ -98,7 +137,9 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
             # free tiers count prompt + the LONGEST possible answer against a small per-minute token limit: without a
             # cap the request is refused as too large (HTTP 413, 10 Dec 2026). A script answer fits in 3000 tokens.
             body = {"model": model, "messages": messages, "temperature": temperature,
-                    "response_format": {"type": "json_object"}, "max_tokens": 1200 if needs_vision else 3000}
+                    "response_format": {"type": "json_object"}, "max_tokens": answer}
+            if "gpt-oss" in model:   # its hidden reasoning counts against the answer limit: keep it short
+                body["reasoning_effort"] = "low"
             for attempt in range(3):
                 t0 = time.time()
                 try:
@@ -109,6 +150,9 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
                     break
                 if r.status_code == 413 and body["max_tokens"] > 1000:   # still too big: a shorter answer limit
                     body["max_tokens"] = max(1000, body["max_tokens"] // 2)
+                    continue
+                if r.status_code == 400 and "reasoning_effort" in body:
+                    body.pop("reasoning_effort")  # model doesn't take that setting: ask again without it
                     continue
                 if r.status_code == 400 and "response_format" in body:
                     body.pop("response_format")  # model doesn't support JSON mode: ask again without it
@@ -123,7 +167,7 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
                     time.sleep(wait)
                     continue
                 if r.status_code != 200:
-                    print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code}")
+                    print(f"[{tag}] {p['name']}/{model}: HTTP {r.status_code} {r.text[:160]!r}")
                     break
                 try:
                     text = r.json()["choices"][0]["message"]["content"] or ""
