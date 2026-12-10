@@ -1,11 +1,10 @@
 {
  "spare_requested": "20261209-084341",
- "updated": "20261210-004454",
+ "updated": "20261210-032038",
  "last_24h": {
   "planned": 3,
-  "posted": 2,
+  "posted": 1,
   "titles": [
-   "Can an F1 Car Drive on the Ceiling?",
    "What If Jeff Bezos' Wealth Was All in Pennies?"
   ],
   "skipped": []
@@ -32,7 +31,8 @@
   "08 Dec 11:38 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)",
   "09 Dec 08:43 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 204)",
   "09 Dec 17:10 UTC: the 15:07 UTC slot had no run: started it (HTTP 422)",
-  "10 Dec 00:44 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it"
+  "10 Dec 00:44 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
+  "10 Dec 03:20 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it"
  ],
  "3d": {
   "on": true,
