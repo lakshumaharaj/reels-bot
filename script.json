@@ -1,0 +1,580 @@
+{
+ "title": "Can You Survive a Tornado Made of Popcorn?",
+ "subject": "popcorn_tornado",
+ "star": "popcorn_tornado",
+ "scenes": [
+  {
+   "narration": "Part two: why a popcorn tornado is actually a death trap.",
+   "symbols": [],
+   "emotion": "dramatic",
+   "background": "farm",
+   "shot": "wide",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dim",
+   "label": "THE FUNNEL",
+   "card": {
+    "type": "headline",
+    "title": "MADE OF POPCORN",
+    "subtitle": "death trap"
+   },
+   "props": [
+    {
+     "name": "popcorn_tornado",
+     "slot": "center",
+     "count": 1,
+     "anim": "spin"
+    },
+    {
+     "name": "barn",
+     "slot": "back_left",
+     "count": 1,
+     "anim": "none"
+    },
+    {
+     "name": "tractor",
+     "slot": "front_right",
+     "count": 1,
+     "anim": "none"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "shocked",
+    "action": null,
+    "state": null,
+    "hold": null,
+    "pose": "scared",
+    "position": "left"
+   },
+   "popup": null,
+   "effect": null,
+   "highlight": [
+    "popcorn",
+    "death trap"
+   ]
+  },
+  {
+   "narration": "Standing inside a vortex of warm movie snacks sounds like culinary heaven.",
+   "symbols": [],
+   "emotion": "funny",
+   "background": "farm",
+   "shot": "closeup",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dim",
+   "label": "MOVIE SNACK",
+   "card": {
+    "type": "none"
+   },
+   "props": [],
+   "character": {
+    "who": null,
+    "expression": "happy",
+    "action": "eat",
+    "state": null,
+    "hold": "cup",
+    "pose": "idle",
+    "position": "center"
+   },
+   "popup": null,
+   "effect": null,
+   "highlight": [
+    "fluffy",
+    "delicious"
+   ]
+  },
+  {
+   "narration": "But at two hundred miles an hour, fluff turns into sandpaper.",
+   "symbols": [],
+   "emotion": "shocked",
+   "background": "farm",
+   "shot": "dutch",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dark",
+   "label": "WIND SPEED",
+   "card": {
+    "type": "none"
+   },
+   "props": [
+    {
+     "name": "popcorn_tornado",
+     "slot": "back_center",
+     "count": 1,
+     "anim": "spin"
+    },
+    {
+     "name": "fence",
+     "slot": "front_right",
+     "state": "broken",
+     "count": 1,
+     "anim": "none",
+     "state_on": "sandpaper"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "scared",
+    "action": null,
+    "state": "shiver",
+    "hold": null,
+    "pose": "arms_up",
+    "position": "left"
+   },
+   "popup": null,
+   "effect": null,
+   "highlight": [
+    "two hundred",
+    "sandpaper"
+   ]
+  },
+  {
+   "narration": "Millions of popped kernels strike your skin like a high-speed sandblaster.",
+   "symbols": [],
+   "emotion": "dramatic",
+   "background": "glow_dark",
+   "shot": "closeup",
+   "transition": null,
+   "mood": "night",
+   "light": "normal",
+   "label": "IMPACT",
+   "card": {
+    "type": "none"
+   },
+   "props": [],
+   "character": {
+    "who": null,
+    "expression": "scared",
+    "action": null,
+    "state": "red_face",
+    "hold": null,
+    "pose": "facepalm",
+    "position": "center"
+   },
+   "popup": null,
+   "effect": "impact",
+   "highlight": [
+    "sandblaster"
+   ]
+  },
+  {
+   "narration": "And that is not even the worst part: the unpopped kernels.",
+   "symbols": [],
+   "emotion": "mysterious",
+   "background": "farm",
+   "shot": "wide",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dim",
+   "label": "THE THREAT",
+   "card": {
+    "type": "none"
+   },
+   "props": [
+    {
+     "name": "popcorn_kernel",
+     "slot": "front_left",
+     "state": "glow",
+     "count": 1,
+     "anim": "zoom_in"
+    },
+    {
+     "name": "popcorn_tornado",
+     "slot": "back_center",
+     "count": 1,
+     "anim": "spin"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "worried",
+    "action": null,
+    "state": null,
+    "hold": null,
+    "pose": "point",
+    "position": "right"
+   },
+   "popup": {
+    "text": "SHRAPNEL",
+    "color": "red"
+   },
+   "effect": "shockwave",
+   "highlight": [
+    "unpopped kernels"
+   ]
+  },
+  {
+   "narration": "About three percent of kernels never pop, leaving rock-hard organic pellets.",
+   "symbols": [],
+   "emotion": "calm",
+   "background": "glow_dark",
+   "shot": "wide",
+   "transition": null,
+   "mood": "night",
+   "light": "normal",
+   "label": "OLD MAIDS",
+   "card": {
+    "type": "pie",
+    "value": 3.0,
+    "title": "UNPOPPED",
+    "subtitle": "rock-hard kernels"
+   },
+   "props": [
+    {
+     "name": "popcorn_kernel",
+     "slot": "front_left",
+     "state": "glow",
+     "count": 1,
+     "anim": "pulse"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "thinking",
+    "action": null,
+    "state": null,
+    "hold": null,
+    "pose": "notepad",
+    "position": "right"
+   },
+   "popup": null,
+   "effect": null,
+   "highlight": [
+    "three percent",
+    "pellets"
+   ]
+  },
+  {
+   "narration": "At two hundred miles an hour, those tiny yellow bullets will shatter your windshield like gravel.",
+   "symbols": [],
+   "emotion": "shocked",
+   "background": "farm",
+   "shot": "low_angle",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dark",
+   "label": "PROJECTILES",
+   "card": {
+    "type": "none"
+   },
+   "props": [
+    {
+     "name": "car",
+     "slot": "back_center",
+     "state": "broken",
+     "count": 1,
+     "anim": "shake",
+     "state_on": "shatter"
+    },
+    {
+     "name": "popcorn_kernel",
+     "slot": "front_right",
+     "state": "glow",
+     "count": 1,
+     "anim": "fly_in"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "scared",
+    "action": "run",
+    "state": null,
+    "hold": null,
+    "pose": "arms_up",
+    "position": "left"
+   },
+   "popup": null,
+   "effect": "explosion",
+   "highlight": [
+    "bullets",
+    "shatter"
+   ]
+  },
+  {
+   "narration": "Next, try breathing inside a churning cloud of buttery dust.",
+   "symbols": [],
+   "emotion": "dramatic",
+   "background": "farm",
+   "shot": "closeup",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dim",
+   "label": "THE AIR",
+   "card": {
+    "type": "none"
+   },
+   "props": [],
+   "character": {
+    "who": null,
+    "expression": "scared",
+    "action": "cough",
+    "state": "sick",
+    "hold": null,
+    "pose": "idle",
+    "position": "center"
+   },
+   "popup": null,
+   "effect": "dust",
+   "highlight": [
+    "breathing",
+    "buttery dust"
+   ]
+  },
+  {
+   "narration": "You inhale crushed salt and fine starch, completely choking your lungs.",
+   "symbols": [],
+   "emotion": "shocked",
+   "background": "lab_dark",
+   "shot": "tracking",
+   "transition": null,
+   "mood": "night",
+   "light": "dim",
+   "label": "CHOKING",
+   "card": {
+    "type": "none"
+   },
+   "props": [
+    {
+     "name": "air_bubbles",
+     "slot": "front_left",
+     "state": "off",
+     "count": 1,
+     "anim": "pop",
+     "state_on": "choking"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "scared",
+    "action": null,
+    "state": "dizzy",
+    "hold": null,
+    "pose": "facepalm",
+    "position": "right"
+   },
+   "popup": null,
+   "effect": null,
+   "highlight": [
+    "crushed salt",
+    "choking"
+   ]
+  },
+  {
+   "narration": "Finally, the winds die down and drop ten tons of popcorn.",
+   "symbols": [],
+   "emotion": "excited",
+   "background": "farm",
+   "shot": "high_angle",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dim",
+   "label": "COLLAPSE",
+   "card": {
+    "type": "none"
+   },
+   "props": [
+    {
+     "name": "popcorn_tornado",
+     "slot": "back_center",
+     "state": "dying",
+     "count": 1,
+     "anim": "none",
+     "state_on": "die"
+    },
+    {
+     "name": "popcorn_pile",
+     "slot": "back_right",
+     "count": 1,
+     "anim": "grow_big"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "shocked",
+    "action": null,
+    "state": null,
+    "hold": null,
+    "pose": "arms_up",
+    "position": "left"
+   },
+   "popup": null,
+   "effect": null,
+   "highlight": [
+    "ten tons"
+   ]
+  },
+  {
+   "narration": "You end up suffocated beneath a forty-foot avalanche of artificial butter flavor.",
+   "symbols": [],
+   "emotion": "funny",
+   "background": "farm",
+   "shot": "wide",
+   "transition": null,
+   "mood": "dusk",
+   "light": "normal",
+   "label": "BURIED",
+   "card": {
+    "type": "none"
+   },
+   "props": [
+    {
+     "name": "popcorn_pile",
+     "slot": "center",
+     "count": 1,
+     "anim": "none"
+    },
+    {
+     "name": "barn",
+     "slot": "back_left",
+     "count": 1,
+     "anim": "none"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "confused",
+    "action": null,
+    "state": "submerged",
+    "hold": null,
+    "pose": "idle",
+    "position": "center"
+   },
+   "popup": {
+    "text": "BURIED",
+    "color": "yellow"
+   },
+   "effect": null,
+   "highlight": [
+    "buried alive",
+    "forty-foot"
+   ]
+  },
+  {
+   "narration": "Which explains...",
+   "symbols": [],
+   "emotion": "calm",
+   "background": "farm",
+   "shot": "wide",
+   "transition": null,
+   "mood": "dusk",
+   "light": "dim",
+   "label": "THE LOOP",
+   "card": {
+    "type": "none"
+   },
+   "props": [
+    {
+     "name": "popcorn_tornado",
+     "slot": "center",
+     "count": 1,
+     "anim": "spin"
+    },
+    {
+     "name": "barn",
+     "slot": "back_left",
+     "count": 1,
+     "anim": "none"
+    },
+    {
+     "name": "tractor",
+     "slot": "front_right",
+     "count": 1,
+     "anim": "none"
+    }
+   ],
+   "character": {
+    "who": null,
+    "expression": "smug",
+    "action": null,
+    "state": null,
+    "hold": null,
+    "pose": "point",
+    "position": "left"
+   },
+   "popup": null,
+   "effect": null,
+   "highlight": [
+    "explains"
+   ]
+  }
+ ],
+ "cast": {},
+ "objects": {
+  "popcorn_tornado": "a towering swirling 500-foot funnel cloud densely packed with white fluffy popcorn pieces",
+  "popcorn_kernel": "a rock-hard unpopped yellow corn seed projectile",
+  "popcorn_pile": "a massive yellow mound of buttery popcorn that swallows the landscape"
+ },
+ "costume": "none",
+ "description": "Think a popcorn tornado sounds delicious? Think again. High-speed aerodynamics turns movie snacks into a literal death machine.",
+ "cta": "Would you try to eat your way out or run? 👇",
+ "tags": [
+  "whatif",
+  "sciencefacts",
+  "tornado",
+  "weather",
+  "popcorn"
+ ],
+ "claims": [
+  "Tornado winds commonly reach speeds of 150 to 200 miles per hour.",
+  "Soft lightweight items act as severe abrasives when propelled at 200 mph.",
+  "Around 2 to 5 percent of corn kernels in typical commercial popcorn fail to pop.",
+  "Dense unpopped corn kernels carry sufficient momentum at storm speeds to break glass.",
+  "Inhaling high concentrations of fine food starches and aerosolized salt causes respiratory obstruction."
+ ],
+ "music": "quirky",
+ "voice_style": "sarcastic",
+ "topic": "Can You Survive a Tornado Made of Popcorn?",
+ "category": "Rides the Tornado Warning trend and our survival-winner format.",
+ "idea": {
+  "topic": "Weather/Survival",
+  "title": "Can You Survive a Tornado Made of Popcorn?",
+  "theme": "Rides the Tornado Warning trend and our survival-winner format.",
+  "format": "classic",
+  "hook": "Part 2: Why a popcorn tornado is actually a death trap.",
+  "hook_card": "MADE OF POPCORN",
+  "star": "A swirling 500-foot funnel of white popcorn",
+  "angle": "Rides the Tornado Warning trend and our survival-winner format.",
+  "source": "marketing"
+ },
+ "sources": [
+  "National Oceanic and Atmospheric Administration (NOAA)",
+  "American Physical Society",
+  "USDA Agricultural Research Service"
+ ],
+ "picture_notes": [],
+ "fact_check": [
+  {
+   "claim": "Tornado winds commonly reach speeds of 150 to 200 miles per hour.",
+   "ok": true,
+   "note": "Accurate; strong EF3 to violent EF5 tornadoes regularly clock wind speeds between 136 and over 200 mph."
+  },
+  {
+   "claim": "Soft lightweight items act as severe abrasives when propelled at 200 mph.",
+   "ok": true,
+   "note": "Accurate; high-velocity granular or particulate impact creates severe abrasive blasting damage regardless of individual material softness."
+  },
+  {
+   "claim": "Around 2 to 5 percent of corn kernels in typical commercial popcorn fail to pop.",
+   "ok": true,
+   "note": "Accurate; unpopped kernels ('old maids') typically account for roughly 2 to 4 percent in high-grade commercial popping corn."
+  },
+  {
+   "claim": "Dense unpopped corn kernels carry sufficient momentum at storm speeds to break glass.",
+   "ok": true,
+   "note": "Accurate; dense unpopped kernels flying at 200 mph carry high localized kinetic impact capable of chipping or shattering vehicle windows."
+  },
+  {
+   "claim": "Inhaling high concentrations of fine food starches and aerosolized salt causes respiratory obstruction.",
+   "ok": true,
+   "note": "Accurate; dense airborne particulate starches and hygroscopic salt cause acute bronchospasm, mucosal swelling, and airway blockage."
+  }
+ ],
+ "quality": {
+  "hook": 8.0,
+  "interest": 9.0,
+  "humor": 8.0,
+  "clarity": 9.0
+ },
+ "_voice": "out3d/work/voice.wav"
+}

@@ -1,0 +1,1431 @@
+{
+ "fps": 24,
+ "title": "Can You Survive a Tornado Made of Popcorn?",
+ "shots": [
+  {
+   "line": 0,
+   "text": "Part two: why a popcorn tornado is actually a death trap.",
+   "template": "world",
+   "params": {
+    "place": "farm",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "spin",
+      "scale": 2.2
+     }
+    ],
+    "host": {
+     "where": "side",
+     "poses": [
+      "scared",
+      "arms_up"
+     ]
+    },
+    "effects": [
+     {
+      "kind": "speed_lines"
+     },
+     {
+      "kind": "glow",
+      "actor": 0,
+      "wave": "heat"
+     }
+    ],
+    "camera": "low_hero",
+    "_index": 0
+   },
+   "frames": 89,
+   "start": 0.0,
+   "end": 3.689,
+   "card": null
+  },
+  {
+   "line": 1,
+   "text": "Standing inside a vortex of warm movie snacks sounds like culinary heaven.",
+   "template": "world",
+   "params": {
+    "place": "room",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "spin",
+      "scale": 1.5
+     }
+    ],
+    "host": {
+     "where": "none"
+    },
+    "effects": [
+     {
+      "kind": "speed_lines"
+     },
+     {
+      "kind": "glow",
+      "actor": 0,
+      "wave": "heat"
+     }
+    ],
+    "camera": "push_in",
+    "_index": 1
+   },
+   "frames": 109,
+   "start": 3.689,
+   "end": 8.217,
+   "card": null
+  },
+  {
+   "line": 2,
+   "text": "But at two hundred miles an hour, fluff turns into sandpaper.",
+   "template": "world",
+   "params": {
+    "place": "tunnel",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "float",
+      "scale": 1.2
+     },
+     {
+      "kind": "wall",
+      "name": "sandpaper_wall",
+      "params": {
+       "material": "wood",
+       "width": 3
+      },
+      "action": "still",
+      "scale": 1.0
+     }
+    ],
+    "host": {
+     "where": "none"
+    },
+    "effects": [
+     {
+      "kind": "speed_lines"
+     },
+     {
+      "kind": "forces",
+      "actor": 0,
+      "forces": [
+       {
+        "label": "200 MPH",
+        "dir": "forward",
+        "size": 1.8,
+        "color": "orange"
+       }
+      ]
+     }
+    ],
+    "camera": "side_dolly",
+    "_index": 2
+   },
+   "frames": 90,
+   "start": 8.217,
+   "end": 11.967,
+   "card": null
+  },
+  {
+   "line": 3,
+   "text": "Millions of popped kernels strike your skin like a high-speed sandblaster.",
+   "template": "world",
+   "params": {
+    "place": "studio",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "race",
+      "scale": 1.3
+     }
+    ],
+    "host": {
+     "where": "none"
+    },
+    "effects": [
+     {
+      "kind": "speed_lines"
+     }
+    ],
+    "camera": "close_up",
+    "_index": 3
+   },
+   "frames": 103,
+   "start": 11.967,
+   "end": 16.252,
+   "card": null
+  },
+  {
+   "line": 4,
+   "text": "And that is not even the worst part: the unpopped kernels.",
+   "template": "world",
+   "params": {
+    "place": "studio",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "still",
+      "scale": 1.0
+     },
+     {
+      "kind": "wall",
+      "name": "gold_kernel",
+      "params": {
+       "material": "metal",
+       "width": 1
+      },
+      "action": "still",
+      "scale": 1.0
+     }
+    ],
+    "host": {
+     "where": "side",
+     "poses": [
+      "arms_up"
+     ]
+    },
+    "effects": [],
+    "camera": "reveal",
+    "_index": 4
+   },
+   "frames": 85,
+   "start": 16.252,
+   "end": 19.783,
+   "card": null
+  },
+  {
+   "line": 5,
+   "text": "About three percent of kernels never pop, leaving rock-hard organic pellets.",
+   "template": "world",
+   "params": {
+    "place": "factory",
+    "actors": [
+     {
+      "kind": "wall",
+      "name": "kernel_pile",
+      "params": {
+       "material": "metal",
+       "width": 4
+      },
+      "action": "still",
+      "scale": 1.2
+     }
+    ],
+    "host": {
+     "where": "none"
+    },
+    "effects": [],
+    "camera": "orbit",
+    "_index": 5
+   },
+   "frames": 115,
+   "start": 19.783,
+   "end": 24.578,
+   "card": null
+  },
+  {
+   "line": 6,
+   "text": "At two hundred miles an hour, those tiny yellow bullets will shatter your windshield like gravel.",
+   "template": "world",
+   "params": {
+    "place": "road",
+    "actors": [
+     {
+      "kind": "car",
+      "name": "sedan",
+      "params": {
+       "color": "blue"
+      },
+      "action": "drive",
+      "scale": 1.2
+     },
+     {
+      "kind": "wall",
+      "name": "kernel_bullets",
+      "params": {
+       "material": "metal",
+       "width": 2
+      },
+      "action": "race",
+      "scale": 1.0
+     }
+    ],
+    "host": {
+     "where": "none"
+    },
+    "effects": [
+     {
+      "kind": "speed_lines"
+     },
+     {
+      "kind": "forces",
+      "actor": 1,
+      "forces": [
+       {
+        "label": "IMPACT",
+        "dir": "forward",
+        "size": 1.6,
+        "color": "yellow"
+       }
+      ]
+     }
+    ],
+    "camera": "push_in",
+    "_index": 6
+   },
+   "frames": 135,
+   "start": 24.578,
+   "end": 30.206,
+   "card": null
+  },
+  {
+   "line": 7,
+   "text": "Next, try breathing inside a churning cloud of buttery dust.",
+   "template": "world",
+   "params": {
+    "place": "studio",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "spin",
+      "scale": 2.0
+     },
+     {
+      "kind": "wall",
+      "name": "buttery_dust",
+      "params": {
+       "material": "metal",
+       "width": 3
+      },
+      "action": "float",
+      "scale": 1.5
+     }
+    ],
+    "host": {
+     "where": "side",
+     "poses": [
+      "scared"
+     ]
+    },
+    "effects": [
+     {
+      "kind": "glow",
+      "actor": 0,
+      "wave": "heat"
+     },
+     {
+      "kind": "speed_lines"
+     }
+    ],
+    "camera": "orbit",
+    "_index": 7
+   },
+   "frames": 90,
+   "start": 30.206,
+   "end": 33.942,
+   "card": null
+  },
+  {
+   "line": 8,
+   "text": "You inhale crushed salt and fine starch, completely choking your lungs.",
+   "template": "world",
+   "params": {
+    "place": "studio",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "spin",
+      "scale": 2.0
+     },
+     {
+      "kind": "wall",
+      "name": "buttery_dust",
+      "params": {
+       "material": "metal",
+       "width": 3
+      },
+      "action": "float",
+      "scale": 1.5
+     }
+    ],
+    "host": {
+     "where": "side",
+     "poses": [
+      "scared"
+     ]
+    },
+    "effects": [
+     {
+      "kind": "glow",
+      "actor": 0,
+      "wave": "heat"
+     },
+     {
+      "kind": "speed_lines"
+     }
+    ],
+    "camera": "drone_rise",
+    "_index": 8
+   },
+   "frames": 94,
+   "start": 33.942,
+   "end": 37.852,
+   "card": null
+  },
+  {
+   "line": 9,
+   "text": "Finally, the winds die down and drop ten tons of popcorn.",
+   "template": "world",
+   "params": {
+    "place": "farm",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "fall",
+      "scale": 2.2
+     }
+    ],
+    "host": {
+     "where": "side",
+     "poses": [
+      "arms_up"
+     ]
+    },
+    "effects": [
+     {
+      "kind": "forces",
+      "actor": 0,
+      "forces": [
+       {
+        "label": "10 TONS",
+        "dir": "down",
+        "size": 2.0,
+        "color": "yellow"
+       }
+      ]
+     }
+    ],
+    "camera": "drone_rise",
+    "_index": 9
+   },
+   "frames": 78,
+   "start": 37.852,
+   "end": 41.095,
+   "card": null
+  },
+  {
+   "line": 10,
+   "text": "You end up suffocated beneath a forty-foot avalanche of artificial butter flavor.",
+   "template": "world",
+   "params": {
+    "place": "mountain",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "crash",
+      "scale": 2.5
+     }
+    ],
+    "host": {
+     "where": "none"
+    },
+    "effects": [
+     {
+      "kind": "speed_lines"
+     }
+    ],
+    "camera": "top_down",
+    "_index": 10
+   },
+   "frames": 118,
+   "start": 41.095,
+   "end": 46.018,
+   "card": null
+  },
+  {
+   "line": 11,
+   "text": "Which explains...",
+   "template": "world",
+   "params": {
+    "place": "studio",
+    "actors": [
+     {
+      "name": "popcorn_tub",
+      "action": "still",
+      "scale": 1.1
+     }
+    ],
+    "host": {
+     "where": "side",
+     "poses": [
+      "wave"
+     ]
+    },
+    "effects": [],
+    "camera": "pull_out",
+    "_index": 11
+   },
+   "frames": 47,
+   "start": 46.018,
+   "end": 47.357,
+   "card": null
+  }
+ ],
+ "words": [
+  {
+   "word": "Part",
+   "start": 0.0,
+   "end": 0.21050000000000002
+  },
+  {
+   "word": "two:",
+   "start": 0.21050000000000002,
+   "end": 0.523
+  },
+  {
+   "word": "why",
+   "start": 0.598,
+   "end": 0.8105
+  },
+  {
+   "word": "a",
+   "start": 0.8105,
+   "end": 0.873
+  },
+  {
+   "word": "popcorn",
+   "start": 0.873,
+   "end": 1.398
+  },
+  {
+   "word": "tornado",
+   "start": 1.398,
+   "end": 1.973
+  },
+  {
+   "word": "is",
+   "start": 1.973,
+   "end": 2.1355000000000004
+  },
+  {
+   "word": "actually",
+   "start": 2.1355000000000004,
+   "end": 2.5730000000000004
+  },
+  {
+   "word": "a",
+   "start": 2.5730000000000004,
+   "end": 2.673
+  },
+  {
+   "word": "death",
+   "start": 2.673,
+   "end": 2.923
+  },
+  {
+   "word": "trap.",
+   "start": 2.923,
+   "end": 3.2285833333333334
+  },
+  {
+   "word": "Standing",
+   "start": 3.6885833333333333,
+   "end": 4.018083333333333
+  },
+  {
+   "word": "inside",
+   "start": 4.018083333333333,
+   "end": 4.505583333333333
+  },
+  {
+   "word": "a",
+   "start": 4.505583333333333,
+   "end": 4.568083333333333
+  },
+  {
+   "word": "vortex",
+   "start": 4.568083333333333,
+   "end": 5.093083333333333
+  },
+  {
+   "word": "of",
+   "start": 5.093083333333333,
+   "end": 5.255583333333333
+  },
+  {
+   "word": "warm",
+   "start": 5.255583333333333,
+   "end": 5.593083333333333
+  },
+  {
+   "word": "movie",
+   "start": 5.593083333333333,
+   "end": 5.930583333333333
+  },
+  {
+   "word": "snacks",
+   "start": 5.930583333333333,
+   "end": 6.330583333333333
+  },
+  {
+   "word": "sounds",
+   "start": 6.330583333333333,
+   "end": 6.818083333333333
+  },
+  {
+   "word": "like",
+   "start": 6.818083333333333,
+   "end": 7.043083333333334
+  },
+  {
+   "word": "culinary",
+   "start": 7.043083333333334,
+   "end": 7.5930833333333325
+  },
+  {
+   "word": "heaven.",
+   "start": 7.5930833333333325,
+   "end": 7.936541666666667
+  },
+  {
+   "word": "But",
+   "start": 8.216541666666666,
+   "end": 8.2785
+  },
+  {
+   "word": "at",
+   "start": 8.2785,
+   "end": 8.416
+  },
+  {
+   "word": "two",
+   "start": 8.416,
+   "end": 8.628499999999999
+  },
+  {
+   "word": "hundred",
+   "start": 8.628499999999999,
+   "end": 8.9785
+  },
+  {
+   "word": "miles",
+   "start": 8.9785,
+   "end": 9.4285
+  },
+  {
+   "word": "an",
+   "start": 9.4285,
+   "end": 9.565999999999999
+  },
+  {
+   "word": "hour,",
+   "start": 9.565999999999999,
+   "end": 9.9535
+  },
+  {
+   "word": "fluff",
+   "start": 10.041,
+   "end": 10.3285
+  },
+  {
+   "word": "turns",
+   "start": 10.3285,
+   "end": 10.666
+  },
+  {
+   "word": "into",
+   "start": 10.666,
+   "end": 10.916
+  },
+  {
+   "word": "sandpaper.",
+   "start": 10.916,
+   "end": 11.587125
+  },
+  {
+   "word": "Millions",
+   "start": 11.981,
+   "end": 12.3935
+  },
+  {
+   "word": "of",
+   "start": 12.3935,
+   "end": 12.5185
+  },
+  {
+   "word": "popped",
+   "start": 12.5185,
+   "end": 12.856
+  },
+  {
+   "word": "kernels",
+   "start": 12.856,
+   "end": 13.306
+  },
+  {
+   "word": "strike",
+   "start": 13.306,
+   "end": 13.6185
+  },
+  {
+   "word": "your",
+   "start": 13.6185,
+   "end": 13.7685
+  },
+  {
+   "word": "skin",
+   "start": 13.7685,
+   "end": 14.155999999999999
+  },
+  {
+   "word": "like",
+   "start": 14.155999999999999,
+   "end": 14.3185
+  },
+  {
+   "word": "a",
+   "start": 14.3185,
+   "end": 14.381
+  },
+  {
+   "word": "high-speed",
+   "start": 14.381,
+   "end": 14.9435
+  },
+  {
+   "word": "sandblaster.",
+   "start": 14.9435,
+   "end": 15.791958333333334
+  },
+  {
+   "word": "And",
+   "start": 16.251958333333334,
+   "end": 16.351791666666667
+  },
+  {
+   "word": "that",
+   "start": 16.351791666666667,
+   "end": 16.51429166666667
+  },
+  {
+   "word": "is",
+   "start": 16.51429166666667,
+   "end": 16.664291666666667
+  },
+  {
+   "word": "not",
+   "start": 16.664291666666667,
+   "end": 16.87679166666667
+  },
+  {
+   "word": "even",
+   "start": 16.87679166666667,
+   "end": 17.101791666666667
+  },
+  {
+   "word": "the",
+   "start": 17.101791666666667,
+   "end": 17.18929166666667
+  },
+  {
+   "word": "worst",
+   "start": 17.18929166666667,
+   "end": 17.489291666666666
+  },
+  {
+   "word": "part:",
+   "start": 17.489291666666666,
+   "end": 17.864291666666666
+  },
+  {
+   "word": "the",
+   "start": 17.93929166666667,
+   "end": 18.114291666666666
+  },
+  {
+   "word": "unpopped",
+   "start": 18.114291666666666,
+   "end": 18.664291666666667
+  },
+  {
+   "word": "kernels.",
+   "start": 18.664291666666667,
+   "end": 19.30275
+  },
+  {
+   "word": "About",
+   "start": 19.78275,
+   "end": 20.06325
+  },
+  {
+   "word": "three",
+   "start": 20.06325,
+   "end": 20.32575
+  },
+  {
+   "word": "percent",
+   "start": 20.32575,
+   "end": 20.66325
+  },
+  {
+   "word": "of",
+   "start": 20.66325,
+   "end": 20.77575
+  },
+  {
+   "word": "kernels",
+   "start": 20.77575,
+   "end": 21.28825
+  },
+  {
+   "word": "never",
+   "start": 21.28825,
+   "end": 21.61325
+  },
+  {
+   "word": "pop,",
+   "start": 21.61325,
+   "end": 22.07575
+  },
+  {
+   "word": "leaving",
+   "start": 22.18825,
+   "end": 22.56325
+  },
+  {
+   "word": "rock-hard",
+   "start": 22.56325,
+   "end": 23.20075
+  },
+  {
+   "word": "organic",
+   "start": 23.20075,
+   "end": 23.70075
+  },
+  {
+   "word": "pellets.",
+   "start": 23.70075,
+   "end": 24.298125
+  },
+  {
+   "word": "At",
+   "start": 24.578083333333332,
+   "end": 24.725916666666667
+  },
+  {
+   "word": "two",
+   "start": 24.725916666666667,
+   "end": 24.938416666666665
+  },
+  {
+   "word": "hundred",
+   "start": 24.938416666666665,
+   "end": 25.288416666666667
+  },
+  {
+   "word": "miles",
+   "start": 25.288416666666667,
+   "end": 25.650916666666667
+  },
+  {
+   "word": "an",
+   "start": 25.650916666666667,
+   "end": 25.775916666666667
+  },
+  {
+   "word": "hour,",
+   "start": 25.775916666666667,
+   "end": 26.188416666666665
+  },
+  {
+   "word": "those",
+   "start": 26.263416666666664,
+   "end": 26.550916666666666
+  },
+  {
+   "word": "tiny",
+   "start": 26.550916666666666,
+   "end": 27.000916666666665
+  },
+  {
+   "word": "yellow",
+   "start": 27.000916666666665,
+   "end": 27.350916666666667
+  },
+  {
+   "word": "bullets",
+   "start": 27.350916666666667,
+   "end": 27.763416666666664
+  },
+  {
+   "word": "will",
+   "start": 27.763416666666664,
+   "end": 27.963416666666667
+  },
+  {
+   "word": "shatter",
+   "start": 27.963416666666667,
+   "end": 28.363416666666666
+  },
+  {
+   "word": "your",
+   "start": 28.363416666666666,
+   "end": 28.550916666666666
+  },
+  {
+   "word": "windshield",
+   "start": 28.550916666666666,
+   "end": 29.113416666666666
+  },
+  {
+   "word": "like",
+   "start": 29.113416666666666,
+   "end": 29.338416666666664
+  },
+  {
+   "word": "gravel.",
+   "start": 29.338416666666664,
+   "end": 29.826166666666666
+  },
+  {
+   "word": "Next,",
+   "start": 30.21175,
+   "end": 30.51175
+  },
+  {
+   "word": "try",
+   "start": 30.561749999999996,
+   "end": 30.861749999999997
+  },
+  {
+   "word": "breathing",
+   "start": 30.861749999999997,
+   "end": 31.236749999999997
+  },
+  {
+   "word": "inside",
+   "start": 31.236749999999997,
+   "end": 31.674249999999997
+  },
+  {
+   "word": "a",
+   "start": 31.674249999999997,
+   "end": 31.77425
+  },
+  {
+   "word": "churning",
+   "start": 31.77425,
+   "end": 32.186749999999996
+  },
+  {
+   "word": "cloud",
+   "start": 32.186749999999996,
+   "end": 32.499249999999996
+  },
+  {
+   "word": "of",
+   "start": 32.499249999999996,
+   "end": 32.624249999999996
+  },
+  {
+   "word": "buttery",
+   "start": 32.624249999999996,
+   "end": 33.03675
+  },
+  {
+   "word": "dust.",
+   "start": 33.03675,
+   "end": 33.48158333333333
+  },
+  {
+   "word": "You",
+   "start": 33.941583333333334,
+   "end": 33.985
+  },
+  {
+   "word": "inhale",
+   "start": 33.985,
+   "end": 34.31
+  },
+  {
+   "word": "crushed",
+   "start": 34.31,
+   "end": 34.660000000000004
+  },
+  {
+   "word": "salt",
+   "start": 34.660000000000004,
+   "end": 34.9975
+  },
+  {
+   "word": "and",
+   "start": 34.9975,
+   "end": 35.135
+  },
+  {
+   "word": "fine",
+   "start": 35.135,
+   "end": 35.472500000000004
+  },
+  {
+   "word": "starch,",
+   "start": 35.472500000000004,
+   "end": 35.8725
+  },
+  {
+   "word": "completely",
+   "start": 35.9475,
+   "end": 36.485
+  },
+  {
+   "word": "choking",
+   "start": 36.485,
+   "end": 36.86
+  },
+  {
+   "word": "your",
+   "start": 36.86,
+   "end": 36.972500000000004
+  },
+  {
+   "word": "lungs.",
+   "start": 36.972500000000004,
+   "end": 37.47229166666666
+  },
+  {
+   "word": "Finally,",
+   "start": 37.852291666666666,
+   "end": 38.213625
+  },
+  {
+   "word": "the",
+   "start": 38.251125,
+   "end": 38.338625
+  },
+  {
+   "word": "winds",
+   "start": 38.338625,
+   "end": 38.663624999999996
+  },
+  {
+   "word": "die",
+   "start": 38.663624999999996,
+   "end": 38.888625
+  },
+  {
+   "word": "down",
+   "start": 38.888625,
+   "end": 39.238625
+  },
+  {
+   "word": "and",
+   "start": 39.238625,
+   "end": 39.363625
+  },
+  {
+   "word": "drop",
+   "start": 39.363625,
+   "end": 39.663624999999996
+  },
+  {
+   "word": "ten",
+   "start": 39.663624999999996,
+   "end": 39.913624999999996
+  },
+  {
+   "word": "tons",
+   "start": 39.913624999999996,
+   "end": 40.176125
+  },
+  {
+   "word": "of",
+   "start": 40.176125,
+   "end": 40.263625
+  },
+  {
+   "word": "popcorn.",
+   "start": 40.263625,
+   "end": 40.815333333333335
+  },
+  {
+   "word": "You",
+   "start": 41.09533333333333,
+   "end": 41.21404166666666
+  },
+  {
+   "word": "end",
+   "start": 41.21404166666666,
+   "end": 41.43904166666666
+  },
+  {
+   "word": "up",
+   "start": 41.43904166666666,
+   "end": 41.639041666666664
+  },
+  {
+   "word": "suffocated",
+   "start": 41.639041666666664,
+   "end": 42.301541666666665
+  },
+  {
+   "word": "beneath",
+   "start": 42.301541666666665,
+   "end": 42.676541666666665
+  },
+  {
+   "word": "a",
+   "start": 42.676541666666665,
+   "end": 42.81404166666666
+  },
+  {
+   "word": "forty-foot",
+   "start": 42.81404166666666,
+   "end": 43.46404166666666
+  },
+  {
+   "word": "avalanche",
+   "start": 43.46404166666666,
+   "end": 44.08904166666666
+  },
+  {
+   "word": "of",
+   "start": 44.08904166666666,
+   "end": 44.264041666666664
+  },
+  {
+   "word": "artificial",
+   "start": 44.264041666666664,
+   "end": 44.926541666666665
+  },
+  {
+   "word": "butter",
+   "start": 44.926541666666665,
+   "end": 45.264041666666664
+  },
+  {
+   "word": "flavor.",
+   "start": 45.264041666666664,
+   "end": 45.73791666666666
+  },
+  {
+   "word": "Which",
+   "start": 46.017916666666665,
+   "end": 46.206624999999995
+  },
+  {
+   "word": "explains...",
+   "start": 46.206624999999995,
+   "end": 46.937416666666664
+  }
+ ],
+ "duration": 47.957,
+ "idea": {
+  "topic": "Weather/Survival",
+  "title": "Can You Survive a Tornado Made of Popcorn?",
+  "format": "classic"
+ },
+ "models": {
+  "popcorn_tub": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.25,
+      0.25,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "gloss",
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      45
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      135
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.27,
+      0.27,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "at": [
+      0,
+      0,
+      0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff4bd",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      0.05,
+      0.03,
+      0.31
+     ],
+     "rot": [
+      10,
+      45,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      -0.04,
+      0.06,
+      0.33
+     ],
+     "rot": [
+      30,
+      0,
+      20
+     ],
+     "color": "#ffe135",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "at": [
+      -0.07,
+      -0.02,
+      0.31
+     ],
+     "rot": [
+      0,
+      15,
+      90
+     ],
+     "color": "#fff4bd",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      0.03,
+      -0.08,
+      0.32
+     ],
+     "rot": [
+      45,
+      0,
+      10
+     ],
+     "color": "#ffffff",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.04,
+      0.04,
+      0.04
+     ],
+     "at": [
+      0.08,
+      0.08,
+      0.34
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffe135",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      -0.02,
+      -0.05,
+      0.35
+     ],
+     "rot": [
+      15,
+      15,
+      15
+     ],
+     "color": "#fff4bd",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    }
+   ]
+  }
+ }
+}

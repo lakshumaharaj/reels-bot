@@ -1,0 +1,80 @@
+{
+ "pass": false,
+ "technical": [],
+ "ai": [
+  "shot 1 scored 5/10: Lacks a tornado/vortex visual and contains UI highlight artifacts.",
+  "shot 2 scored 5/10: Shows a basic bucket of spheres instead of a vortex, with visible UI overlay graphics.",
+  "shot 3 scored 3/10: Awkwardly cut-off camera angle showing basic untextured 3D primitives.",
+  "shot 4 scored 2/10: Frame is mostly pitch black, cut off, and empty.",
+  "shot 5 scored 3/10: Contains an untextured grey block placeholder in the background.",
+  "shot 6 scored 2/10: Dominated by a large, untextured grey placeholder slab filling half the screen.",
+  "shot 7 scored 5/10: Shows a car driving, but fails to show yellow kernel bullets or a shattering windshield.",
+  "shot 8 scored 3/10: Subject is tiny in the corner, frame contains placeholder blocks and editor UI highlights.",
+  "shot 9 scored 2/10: Subject is tiny, scene relies on placeholder blocks and UI overlays, and doesn't show choking or lungs.",
+  "shot 10 scored 4/10: Uses a basic yellow cylinder primitive instead of showing tons of falling popcorn.",
+  "shot 11 scored 3/10: Shows only a top-down view shadow, failing to depict a 40-foot popcorn avalanche.",
+  "shot 12 scored 5/10: Generic static character shot next to bucket without dynamic visual context."
+ ],
+ "scores": [
+  {
+   "shot": 1,
+   "score": 5.0,
+   "problem": "Lacks a tornado/vortex visual and contains UI highlight artifacts."
+  },
+  {
+   "shot": 2,
+   "score": 5.0,
+   "problem": "Shows a basic bucket of spheres instead of a vortex, with visible UI overlay graphics."
+  },
+  {
+   "shot": 3,
+   "score": 3.0,
+   "problem": "Awkwardly cut-off camera angle showing basic untextured 3D primitives."
+  },
+  {
+   "shot": 4,
+   "score": 2.0,
+   "problem": "Frame is mostly pitch black, cut off, and empty."
+  },
+  {
+   "shot": 5,
+   "score": 3.0,
+   "problem": "Contains an untextured grey block placeholder in the background."
+  },
+  {
+   "shot": 6,
+   "score": 2.0,
+   "problem": "Dominated by a large, untextured grey placeholder slab filling half the screen."
+  },
+  {
+   "shot": 7,
+   "score": 5.0,
+   "problem": "Shows a car driving, but fails to show yellow kernel bullets or a shattering windshield."
+  },
+  {
+   "shot": 8,
+   "score": 3.0,
+   "problem": "Subject is tiny in the corner, frame contains placeholder blocks and editor UI highlights."
+  },
+  {
+   "shot": 9,
+   "score": 2.0,
+   "problem": "Subject is tiny, scene relies on placeholder blocks and UI overlays, and doesn't show choking or lungs."
+  },
+  {
+   "shot": 10,
+   "score": 4.0,
+   "problem": "Uses a basic yellow cylinder primitive instead of showing tons of falling popcorn."
+  },
+  {
+   "shot": 11,
+   "score": 3.0,
+   "problem": "Shows only a top-down view shadow, failing to depict a 40-foot popcorn avalanche."
+  },
+  {
+   "shot": 12,
+   "score": 5.0,
+   "problem": "Generic static character shot next to bucket without dynamic visual context."
+  }
+ ]
+}
