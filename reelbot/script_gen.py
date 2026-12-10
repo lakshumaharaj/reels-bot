@@ -494,7 +494,8 @@ def call_gemini(parts: list[dict], temperature: float, timeout: int = 300, tag: 
             break
         ready = [m for m in usable if _busy_until.get(m, 0) <= time.time()]
         if not ready:
-            if busy_waits >= 1 or os.environ.get("USE_CHECKPOINT") == "true":
+            if busy_waits >= 1 or os.environ.get("USE_CHECKPOINT") == "true" or llm_fallback.available():
+                # 10 Dec 2026: a 25-min wait per busy step made a 3D plan time out; the backup AI answers at once
                 last_err, why = last_err or ScriptError("Google stayed busy"), "busy"
                 break
             # every usable model said "busy" recently: one 15-minute break, then the best model first
