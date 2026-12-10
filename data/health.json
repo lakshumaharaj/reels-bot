@@ -1,6 +1,6 @@
 {
- "spare_requested": "20261210-094207",
- "updated": "20261210-143259",
+ "spare_requested": "20261210-161401",
+ "updated": "20261210-161401",
  "last_24h": {
   "planned": 3,
   "posted": 0,
@@ -32,14 +32,23 @@
   "10 Dec 00:44 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
   "10 Dec 03:20 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
   "10 Dec 05:21 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
-  "10 Dec 09:42 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)"
+  "10 Dec 09:42 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
+  "10 Dec 16:14 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)"
  ],
  "3d": {
   "on": true,
   "last_runs": [
    {
+    "at": "2026-12-10T15:37:01Z",
+    "result": "cancelled"
+   },
+   {
+    "at": "2026-12-10T15:05:20Z",
+    "result": "cancelled"
+   },
+   {
     "at": "2026-12-10T13:10:45Z",
-    "result": "in_progress"
+    "result": "cancelled"
    },
    {
     "at": "2026-12-10T12:37:01Z",
@@ -51,14 +60,6 @@
    },
    {
     "at": "2026-12-10T11:56:04Z",
-    "result": "cancelled"
-   },
-   {
-    "at": "2026-12-10T10:26:18Z",
-    "result": "failure"
-   },
-   {
-    "at": "2026-12-10T09:37:01Z",
     "result": "cancelled"
    }
   ]
