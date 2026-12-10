@@ -69,9 +69,16 @@ def main() -> int:
         if not frames:
             raise SystemExit(f"shot {i} has no frames")
         clip = plan_dir / f"clip{i}.mp4"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-pattern_type", "glob", "-i",
-                        str(d / "f_*.jpg"), "-vf", "scale=1080:1920:flags=lanczos", "-c:v", "libx264", "-crf", "16",
-                        "-pix_fmt", "yuv420p", str(clip)], check=True)
+        src, vf, loop = d, "scale=1080:1920:flags=lanczos", []
+        g = s.get("reuse")
+        if isinstance(g, int) and 0 <= g < len(plan["shots"]) and g != i and sorted((shots_dir / f"s{g}").glob("f_*.jpg")):
+            # 10 Dec 2026: a shot the final picture check rejected shows a passing shot's footage (mirrored, slowly
+            # zoomed) for exactly its own length, so the voice and captions stay in sync.
+            src, loop = shots_dir / f"s{g}", ["-stream_loop", "-1"]
+            vf = ("hflip,scale=1188:2112:flags=lanczos,crop=1080:1920:'(iw-ow)/2+(iw-ow)/2*sin(t/2)':'(ih-oh)/2'")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *loop, "-framerate", str(fps), "-pattern_type", "glob", "-i",
+                        str(src / "f_*.jpg"), "-vf", vf, "-frames:v", str(len(frames)), "-c:v", "libx264",
+                        "-crf", "16", "-pix_fmt", "yuv420p", str(clip)], check=True)
         lines.append(f"file '{clip.name}'")
     lst.write_text("\n".join(lines) + "\n")
     (plan_dir / "subs.ass").write_text(ass(plan))

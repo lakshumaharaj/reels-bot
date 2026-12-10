@@ -240,7 +240,7 @@ jobs:
           GROK_API_KEY: ${{ secrets.GROK_API_KEY || secrets.XAI_API_KEY }}
           GROK_API_KEY_2: ${{ secrets.GROK_API_KEY_2 || secrets.GROK_API_KEY2 }}
         run: |
-          if python scripts/blender/gate3d.py video3d.mp4 out3d; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          if python scripts/blender/gate3d.py video3d.mp4 out3d shots; then echo "ok=true" >> "$GITHUB_OUTPUT"
           else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
         with:

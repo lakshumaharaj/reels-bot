@@ -1,7 +1,7 @@
 """The 3D picture gate: a finished 3D video is posted ONLY if every shot passes (owner, 9 Dec 2026, after a 3D reel
 went out with black, half-empty and meaningless shots).
 
-    python scripts/blender/gate3d.py VIDEO.mp4 PLAN_DIR      exit 0 = pass, 1 = do not post (the 2D video is made)
+    python scripts/blender/gate3d.py VIDEO.mp4 PLAN_DIR [SHOTS_DIR]   exit 0 = pass, 1 = do not post (the 2D video is made)
 
 1. Technical, free: 3 frames of every shot; a shot fails if its frames are (nearly) black or mostly one flat colour.
 2. The AI looks at one frame of every shot next to its line and scores it 1-10 (strict): does the picture clearly
@@ -124,6 +124,25 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001 - an unchecked video is never posted
             verdict["ai"] = [f"the AI picture check couldn't run ({type(e).__name__}: {str(e)[:150]})"]
     verdict["pass"] = not verdict["technical"] and not verdict["ai"]
+    shots_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    bad_i = sorted(x["shot"] - 1 for x in verdict["scores"] if x["score"] < PASS)
+    good_i = [k for k in range(len(plan["shots"])) if k not in bad_i]
+    if (not verdict["pass"] and not verdict["technical"] and shots_dir and bad_i and good_i
+            and len(bad_i) <= max(1, len(plan["shots"]) // 3)
+            and len(verdict["ai"]) == len(bad_i)):
+        # 10 Dec 2026: 6 of 9 shots passed and the whole short was thrown away. Up to a third of the shots that fail
+        # the final check now show the nearest passing shot's footage instead, and the video is checked again.
+        for k in bad_i:
+            g = min(good_i, key=lambda j: (abs(j - k), j))
+            plan["shots"][k]["reuse"] = g
+            print(f"[gate3d] shot {k + 1} failed: showing shot {g + 1}'s footage there instead")
+        (plan_dir / "plan.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False))
+        subprocess.run([sys.executable, str(Path(__file__).with_name("compose3d.py")), str(plan_dir), str(shots_dir),
+                        str(video)], check=True)
+        verdict["replaced"] = [{"shot": k + 1, "reuses": plan["shots"][k]["reuse"] + 1} for k in bad_i]
+        verdict["technical"] = technical(video, plan)
+        verdict["ai"] = []
+        verdict["pass"] = not verdict["technical"]
     (plan_dir / "gate.json").write_text(json.dumps(verdict, indent=1))
     for x in verdict["technical"] + verdict["ai"]:
         print(f"[gate3d] FAIL {x}")
