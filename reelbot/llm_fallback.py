@@ -14,10 +14,13 @@ import requests
 
 PROVIDERS = [
     {"name": "groq", "key": "GROQ_API_KEY", "base": "https://api.groq.com/openai/v1"},
+    {"name": "groq-2", "key": "GROQ_API_KEY_2", "base": "https://api.groq.com/openai/v1"},
+    {"name": "grok", "key": "GROK_API_KEY", "base": "https://api.x.ai/v1"},
+    {"name": "grok-2", "key": "GROK_API_KEY_2", "base": "https://api.x.ai/v1"},
     {"name": "openrouter", "key": "OPENROUTER_API_KEY", "base": "https://openrouter.ai/api/v1"},
 ]
 _SKIP = ("whisper", "tts", "guard", "embed", "moderation", "audio", "transcribe", "orpheus", "playai", "compound")
-_VISION_HINTS = ("vision", "scout", "maverick", "-vl", "vl-", "llava", "pixtral", "gemma-3", "omni")
+_VISION_HINTS = ("grok-4", "grok-2-vision", "vision", "scout", "maverick", "-vl", "vl-", "llava", "pixtral", "gemma-3", "omni")
 _cache: dict[str, list[tuple[str, bool]]] = {}
 
 
