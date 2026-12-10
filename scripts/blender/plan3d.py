@@ -46,6 +46,7 @@ def _fallback(line: str) -> dict:
 
 
 def main() -> int:
+    audit.THREE_D = True   # pictures come from the 3D director, not the 2D fields the audit checks
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     req = json.loads(sys.argv[2])

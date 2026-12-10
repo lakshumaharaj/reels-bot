@@ -158,6 +158,8 @@ def code_checks(d: dict) -> list[str]:
                 f" (it isn't in the library: add \"{key}\" to \"objects\" with a description so it gets drawn)"
             notes.append(f"line {i} names a {a} but doesn't show one; show the exact animal '{key}'{how}")
             break
+    if THREE_D:   # 3D videos: the director plans every picture; the 2D picture checks below don't apply
+        return notes
     # comparisons are shown side by side
     for i, s_ in enumerate(sc):
         if re.search(r"\b(as (big|small|tall|heavy|fast|hot|loud|long|wide) as|bigger than|smaller than|heavier than|"
@@ -174,6 +176,9 @@ def code_checks(d: dict) -> list[str]:
             break
     return notes
 
+
+# set by the 3D pipeline (plan3d): pictures are planned by the 3D director, so the audit checks only the words
+THREE_D = False
 
 def audit(d: dict) -> tuple[dict, list[str]]:
     """Returns (the audited script, problems). problems == [] means approved; safe fixes are applied in place."""
@@ -207,7 +212,7 @@ def audit(d: dict) -> tuple[dict, list[str]]:
             problems = review_draft(d)
         except Exception as e:  # noqa: BLE001
             print(f"[audit] punch-up failed ({e})")
-    if not problems and d.get("picture_notes"):  # the picture doesn't show what a line says: fix the visuals once
+    if not problems and d.get("picture_notes") and not THREE_D:  # the picture doesn't show what a line says: fix the visuals once
         notes = d["picture_notes"]
         print(f"[audit] picture doesn't match the words in {len(notes)} place(s)" + "".join(f"\n[audit]  - {n}" for n in notes))
         try:
