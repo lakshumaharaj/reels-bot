@@ -121,7 +121,7 @@ def code_checks(d: dict) -> list[str]:
         e = sc[i].get("emotion")
         if e and e == sc[i - 1].get("emotion") == sc[i - 2].get("emotion") == sc[i - 3].get("emotion"):
             sc[i]["emotion"] = alt.get(e, "excited")
-    if star:  # the star must visibly change: never shown exactly the same for 4 lines running
+    if star and not THREE_D:  # the star must visibly change (2D only: in 3D the director plans the pictures)
         sig = [json.dumps([[p.get("name"), p.get("state"), p.get("size"), p.get("action")] for p in s.get("props") or []]
                           + [s.get("card"), s.get("light")], sort_keys=True) for s in sc]
         run = 1

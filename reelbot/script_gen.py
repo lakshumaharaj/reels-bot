@@ -702,7 +702,12 @@ def _complete_review(r) -> bool:
 def review_draft(draft: dict) -> list[str]:
     """Fact + safety + quality + punch-up review (one AI request). Applies the safe fixes in place.
     Returns [] if the draft is approved, else the reasons it was rejected."""
+    from .agents import audit as _audit
+    three_d = getattr(_audit, "THREE_D", False)
+
     def shown(sc):
+        if three_d:   # 3D video: the pictures are planned later by the 3D director, so only the words are judged
+            return ""
         ps = ", ".join(p["name"] + (f" ({p['state']})" if p.get("state") else "") + (f" x{p['count']}" if p.get("count", 1) > 1 else "")
                        + (f" doing {p['action']}" if p.get("action") else "") for p in sc.get("props") or [])
         e = sc.get("effect")
@@ -714,7 +719,9 @@ def review_draft(draft: dict) -> list[str]:
     narration = "\n".join(f"{i}: {sc['narration']}   {shown(sc)}" for i, sc in enumerate(draft["scenes"])) + (f"\nCast: {cast}" if cast else "")
     prompt = (CHECK_PROMPT.format(title=draft["title"], narration=narration,
                                   claims=json.dumps(draft.get("claims", []), ensure_ascii=False))
-              + LESSONS_TAIL + lessons() + "\n(For check E, a line that breaks one of these rules is a picture_notes entry.)")
+              + LESSONS_TAIL + lessons() + "\n(For check E, a line that breaks one of these rules is a picture_notes entry.)"
+              + ("\n\nTHIS IS A 3D VIDEO: no pictures are listed because a 3D director plans them after this review. "
+                 "Judge ONLY the words; never lower a score or reject because visuals are missing." if three_d else ""))
     review = _gemini(prompt, 0.1)
     if not _complete_review(review):  # a malformed answer is asked again, never read as a rejection
         print(f"[script] the review answer was incomplete ({sorted(review)[:8]}); asking again")

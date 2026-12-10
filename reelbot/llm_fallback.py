@@ -130,7 +130,7 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
             continue
         models = _models(p, key)
         if needs_vision:
-            cands = [m for m, vision in models if vision][:3]
+            cands = ([m for m, vision in models if vision] or [m for m, _ in models if _size(m) == 0 or _size(m) >= 20])[:3]
         else:  # small models (under 20B) write poor scripts; unknown sizes are allowed
             cands = [m for m, _ in models if _size(m) == 0 or _size(m) >= 20][:3]
         for model in cands:

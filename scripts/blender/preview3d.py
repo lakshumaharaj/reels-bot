@@ -43,8 +43,10 @@ def _unbuilt(plan: dict) -> dict[int, list[str]]:
     for i, s in enumerate(plan["shots"]):
         if s.get("template") != "world":
             continue
-        names = [a.get("name") for a in (s.get("params") or {}).get("actors") or []
-                 if not a.get("kind") and a.get("name") not in (plan.get("models") or {})]
+        from catalog3d import CATALOG
+        names = [a.get("name") or a.get("kind") for a in (s.get("params") or {}).get("actors") or []
+                 if (a.get("kind") and a.get("kind") not in CATALOG)
+                 or (not a.get("kind") and a.get("name") not in (plan.get("models") or {}))]
         if names:
             out[i] = names
     return out
