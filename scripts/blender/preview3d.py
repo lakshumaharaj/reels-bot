@@ -35,6 +35,21 @@ def render_preview(plan_path: Path, i: int, out: Path) -> Path | None:
     return img
 
 
+def _unbuilt(plan: dict) -> dict[int, list[str]]:
+    """World shots whose subject has no checked 3D model yet (the director named something the catalogue can't build
+    and the AI's design scored under 8/10). Those shots are re-planned with catalogue things instead of stopping the
+    whole video (10 Dec 2026: one 'mustard bottle' stopped a reel)."""
+    out = {}
+    for i, s in enumerate(plan["shots"]):
+        if s.get("template") != "world":
+            continue
+        names = [a.get("name") for a in (s.get("params") or {}).get("actors") or []
+                 if not a.get("kind") and a.get("name") not in (plan.get("models") or {})]
+        if names:
+            out[i] = names
+    return out
+
+
 def main() -> int:
     from PIL import Image
     from reelbot.script_gen import _gemini
@@ -46,16 +61,25 @@ def main() -> int:
     todo = list(range(len(json.loads(plan_path.read_text())["shots"])))
     for rnd in range(ROUNDS + 1):
         plan = json.loads(plan_path.read_text())
+        unbuilt = _unbuilt(plan)
+        have = sorted(library3d.good(library3d.load()))
+        bad = [(i, 0, f"these things could not be built in 3D: {', '.join(n)}. Show the line with catalogue builders "
+                      f"(actors with \"kind\") or ready library objects ({', '.join(have[:60])}) instead")
+               for i, n in unbuilt.items()]
         imgs, texts, idx = [], [], []
         for i in todo:
+            if i in unbuilt:
+                continue
             img = render_preview(plan_path, i, out)
             imgs.append(Image.open(img).convert("RGB") if img else Image.new("RGB", (270, 480), (0, 0, 0)))
             texts.append(plan["shots"][i]["text"])
             idx.append(i)
-        scores = gate3d.score(imgs, texts)
-        bad = [(i, v, note) for i, (v, note) in zip(idx, scores) if v < gate3d.PASS]
+        scores = gate3d.score(imgs, texts) if imgs else []
+        bad += [(i, v, note) for i, (v, note) in zip(idx, scores) if v < gate3d.PASS]
         for i, (v, note) in zip(idx, scores):
             print(f"[preview3d] round {rnd}: shot {i + 1} {v:g}/10 {note}")
+        for i, n in unbuilt.items():
+            print(f"[preview3d] round {rnd}: shot {i + 1} needs {n}, which could not be built: re-planning it")
         if not bad:
             print(f"[preview3d] every shot passed the preview (round {rnd})")
             return 0
@@ -72,15 +96,13 @@ def main() -> int:
                 plan["shots"][i]["template"] = "world"
                 plan["shots"][i]["params"] = {**s["params"], "_index": i}
         plan_path.write_text(json.dumps(plan, indent=1, ensure_ascii=False))
-        if library3d.ensure(str(plan_path)):          # new objects for the new plan (built + checked, or stop)
-            print("[preview3d] the repaired plan needs an object that could not be built: this 3D video stops here")
-            return 1
+        library3d.ensure(str(plan_path))   # new objects for the new plan; any that fail are re-planned next round
         try:
             import assets3d
             assets3d.prefetch(json.loads(plan_path.read_text()))
         except Exception as e:  # noqa: BLE001
             print(f"[preview3d] prefetch skipped: {str(e)[:120]}")
-        todo = [i for i, _, _ in bad]
+        todo = sorted({i for i, _, _ in bad})
     return 1
 
 

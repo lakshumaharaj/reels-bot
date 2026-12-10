@@ -145,7 +145,8 @@ jobs:
           GROK_API_KEY: ${{ secrets.GROK_API_KEY || secrets.XAI_API_KEY }}
           GROK_API_KEY_2: ${{ secrets.GROK_API_KEY_2 || secrets.GROK_API_KEY2 }}
         run: |
-          python scripts/blender/library3d.py ensure out3d/plan.json
+          # an object that can't be built is not the end: the preview step re-plans that shot with catalogue things
+          python scripts/blender/library3d.py ensure out3d/plan.json || echo "some objects could not be built; re-planning those shots"
           python scripts/blender/assets3d.py prefetch out3d/plan.json
           # preview check before the long render: weak shots are re-planned and previewed again (2 rounds), else stop
           python scripts/blender/preview3d.py out3d
