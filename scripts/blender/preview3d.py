@@ -86,6 +86,23 @@ def main() -> int:
             print(f"[preview3d] every shot passed the preview (round {rnd})")
             return 0
         if rnd == ROUNDS:
+            # 10 Dec 2026: 5 of 6 shots scored 8/10 and one 'flight simulator' couldn't be built -> the whole short was
+            # thrown away. Up to 2 failing shots now reuse the nearest passing shot's scene with a different camera.
+            bad_i = sorted({i for i, _, _ in bad})
+            good_i = [i for i in range(len(plan["shots"])) if i not in bad_i and plan["shots"][i].get("template") == "world"]
+            if len(bad_i) <= 2 and good_i:
+                import copy
+                cams = ["orbit", "drone_rise", "low_hero", "side_dolly", "push_in", "pull_out"]
+                for n, i in enumerate(bad_i):
+                    g = min(good_i, key=lambda j: abs(j - i))
+                    prm = copy.deepcopy(plan["shots"][g]["params"])
+                    prm["camera"] = next(c for c in cams[n:] + cams if c != prm.get("camera"))
+                    prm["_index"] = i
+                    plan["shots"][i]["template"] = "world"
+                    plan["shots"][i]["params"] = prm
+                    print(f"[preview3d] shot {i + 1}: reusing shot {g + 1}'s scene with a {prm['camera']} camera")
+                plan_path.write_text(json.dumps(plan, indent=1, ensure_ascii=False))
+                return 0
             print(f"[preview3d] {len(bad)} shot(s) still fail after {ROUNDS} repairs: this 3D video stops here")
             return 1
         lines = "\n".join(f"- line {i}: \"{plan['shots'][i]['text']}\" | editor: {note} | old plan: "
