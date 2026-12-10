@@ -57,6 +57,11 @@ def main() -> int:
             if started_since(at - timedelta(minutes=20)):
                 print(f"[conductor] {at:%H:%M}: a 3D run already started; nothing to do")
                 continue
+            pause = json.loads((Path(__file__).resolve().parents[1] / "data" / "pause.json").read_text() or "{}") \
+                if (Path(__file__).resolve().parents[1] / "data" / "pause.json").exists() else {}
+            if pause.get("until_utc") and at < datetime.fromisoformat(pause["until_utc"].replace("Z", "+00:00")):
+                print(f"[conductor] {at:%H:%M}: videos are paused until {pause['until_utc']}; not starting")
+                continue
             api("actions/workflows/blender3d.yml/dispatches", {"ref": "main", "inputs": {"slot": True}})
             print(f"[conductor] {at:%H:%M}: started the 3D run")
         except Exception as e:  # noqa: BLE001 - one failed start must not stop the rest of the day

@@ -24,7 +24,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write   # the pause check cancels its own run
 
 concurrency:   # daily runs never cancel each other (9 Dec: one 3D run cancelled the one before it)
   group: blender3d-${{ github.ref_name == 'main' && github.run_id || github.ref_name }}
@@ -41,6 +41,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Pause check (data/pause.json)
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          until=$(python3 -c "import json;print(json.load(open('data/pause.json')).get('until_utc',''))" 2>/dev/null || true)
+          if [ -n "$until" ] && [ "$(date -u +%s)" -lt "$(date -u -d "$until" +%s)" ]; then
+            echo "videos are paused until $until: stopping this run"; gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"; sleep 60; exit 1
+          fi
       - name: Use the daily bot's current ideas and history (as a real slot would)
         if: github.ref_name != 'main'
         run: git fetch -q origin main && git checkout origin/main -- data/plan.json data/history.json data/marketing.json 2>/dev/null || true
