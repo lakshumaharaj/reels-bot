@@ -31,6 +31,8 @@ For EACH shot, score 1-10: does the picture clearly SHOW what its line says, the
 Bezos" -> a man presented as Jeff Bezos; "his fortune in cash" -> piles of banknotes; "pennies" -> copper coins)?
 Score 3 or less if the frame is dark/black, half empty, cut off, shows a plain block or placeholder, the subject is
 tiny or missing, or it shows something unrelated. A clean, well-lit, recognisable picture of the right thing: 8-10.
+Captions, subtitles and number cards laid over the picture are intended: never count them as UI, overlay or
+editor artifacts, and judge only the 3D picture underneath.
 Return ONLY JSON: {{"shots": [{{"shot": 1, "score": 8, "problem": "short note, empty if fine"}}]}}"""
 
 
