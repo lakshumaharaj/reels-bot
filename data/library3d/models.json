@@ -7818,5 +7818,2422 @@
   "score": 3.0,
   "tries": 1,
   "note": "Add ergonomic handles, buttons, and a realistic mounting column."
+ },
+ "popcorn_tornado": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cone",
+     "size": [
+      3,
+      3,
+      8
+     ],
+     "at": [
+      0,
+      0,
+      4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5d06c",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.05,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      3.2,
+      3.2,
+      0.1
+     ],
+     "at": [
+      0,
+      0,
+      8.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5d06c",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.1,
+     "anim": "none"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      2.5,
+      2.5,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      7.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5d06c",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.5,
+     "anim": "spin"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      2.2,
+      2.2,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      6.8
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5d06c",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.5,
+     "anim": "spin"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      1.9,
+      1.9,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      6.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5d06c",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.5,
+     "anim": "spin"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      1.6,
+      1.6,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      5.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5d06c",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.5,
+     "anim": "spin"
+    }
+   ]
+  },
+  "desc": "a towering violent funnel cloud swirling with millions of pieces of yellow popcorn and dust",
+  "score": 2.0,
+  "tries": 4,
+  "note": "Looks like a cone with floating rings, not a tornado of popcorn; missing the actual popcorn pieces."
+ },
+ "popcorn_tub": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.25,
+      0.25,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "gloss",
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      45
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      0.02,
+      0.26,
+      0.3
+     ],
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "rot": [
+      0,
+      0,
+      135
+     ],
+     "color": "#ff0000",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "torus",
+     "size": [
+      0.27,
+      0.27,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "gloss",
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "at": [
+      0,
+      0,
+      0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff4bd",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      0.05,
+      0.03,
+      0.31
+     ],
+     "rot": [
+      10,
+      45,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      -0.04,
+      0.06,
+      0.33
+     ],
+     "rot": [
+      30,
+      0,
+      20
+     ],
+     "color": "#ffe135",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "at": [
+      -0.07,
+      -0.02,
+      0.31
+     ],
+     "rot": [
+      0,
+      15,
+      90
+     ],
+     "color": "#fff4bd",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      0.03,
+      -0.08,
+      0.32
+     ],
+     "rot": [
+      45,
+      0,
+      10
+     ],
+     "color": "#ffffff",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.04,
+      0.04,
+      0.04
+     ],
+     "at": [
+      0.08,
+      0.08,
+      0.34
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffe135",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "at": [
+      -0.02,
+      -0.05,
+      0.35
+     ],
+     "rot": [
+      15,
+      15,
+      15
+     ],
+     "color": "#fff4bd",
+     "finish": "tex:macro_flour",
+     "bevel": 0.05,
+     "bumpy": 0.7,
+     "anim": "bob"
+    }
+   ]
+  },
+  "desc": "a giant red-and-white striped movie theater popcorn bucket overflowing with fluffy buttery popped kernels",
+  "score": 8.0,
+  "tries": 1,
+  "note": ""
+ },
+ "fluffy_popcorn": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "capsule",
+     "size": [
+      0.07,
+      0.07,
+      0.15
+     ],
+     "at": [
+      0,
+      0,
+      0.075
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff5e1",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.03,
+     "bumpy": 0.9,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.04,
+      0.04,
+      0.04
+     ],
+     "at": [
+      0.02,
+      0.01,
+      0.12
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff2d0",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.9,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.035,
+      0.035,
+      0.035
+     ],
+     "at": [
+      -0.015,
+      0.018,
+      0.14
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e5",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.9,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.03,
+      0.03,
+      0.03
+     ],
+     "at": [
+      0.01,
+      -0.02,
+      0.16
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff1c9",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.9,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a single fluffy white popped popcorn piece flying forward like a projectile",
+  "score": 3.0,
+  "tries": 4,
+  "note": "Just a smooth sphere with a spike; completely lacks the fluffy, irregular shape of popcorn."
+ },
+ "fluffy_popcorn_blast": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "plane",
+     "size": [
+      0.2,
+      0.2,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.005
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff5e1",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.9,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.07,
+      0.07,
+      0.07
+     ],
+     "at": [
+      -0.15,
+      0.05,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff2d0",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.9,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.065,
+      0.065,
+      0.065
+     ],
+     "at": [
+      0.12,
+      -0.08,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e5",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.9,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "at": [
+      0.05,
+      0.15,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff1c9",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.9,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.055,
+      0.055,
+      0.055
+     ],
+     "at": [
+      -0.08,
+      -0.12,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff3d3",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.9,
+     "anim": "bob"
+    }
+   ]
+  },
+  "desc": "a dense cluster of high-speed flying popped popcorn pieces slamming horizontally",
+  "score": 2.0,
+  "tries": 4,
+  "note": "A few scattered dots do not resemble an explosion or blast of popcorn at all."
+ },
+ "fluffy_popcorn_single": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "sphere",
+     "size": [
+      0.04,
+      0.04,
+      0.04
+     ],
+     "at": [
+      0,
+      0,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.3,
+     "anim": "none"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.02
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#777777",
+     "finish": "tex:kitchen_wood",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a single fluffy white popped popcorn piece sitting on a pedestal",
+  "score": 3.0,
+  "tries": 4,
+  "note": "Looks like a smooth egg on a wooden base, completely missing the irregular, fluffy texture of popcorn."
+ },
+ "unpopped_kernel": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "capsule",
+     "size": [
+      0.02,
+      0.02,
+      0.04
+     ],
+     "at": [
+      0,
+      0,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d4a017",
+     "finish": "gloss",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.02
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#777777",
+     "finish": "tex:kitchen_wood",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a rock-hard glossy golden unpopped corn kernel sitting next to popcorn",
+  "score": 4.0,
+  "tries": 4,
+  "note": "A perfect sphere is the wrong shape; kernels are small, teardrop-shaped, and have a distinct germ spot."
+ },
+ "unpopped_kernel_pile": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "sphere",
+     "size": [
+      0.018,
+      0.018,
+      0.028
+     ],
+     "at": [
+      -0.03,
+      0.02,
+      0.014
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e5b33b",
+     "finish": "tex:rough_wood",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.017,
+      0.017,
+      0.027
+     ],
+     "at": [
+      -0.015,
+      0.015,
+      0.0135
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e5b33b",
+     "finish": "tex:rough_wood",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.016,
+      0.016,
+      0.025
+     ],
+     "at": [
+      0,
+      0.02,
+      0.0125
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e5b33b",
+     "finish": "tex:rough_wood",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.019,
+      0.019,
+      0.03
+     ],
+     "at": [
+      0.02,
+      0.01,
+      0.015
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e5b33b",
+     "finish": "tex:rough_wood",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.015,
+      0.015,
+      0.023
+     ],
+     "at": [
+      0.01,
+      -0.015,
+      0.0115
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e5b33b",
+     "finish": "tex:rough_wood",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.2,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a dense pile of hard yellow unpopped corn kernels behaving like solid steel ball bearings",
+  "score": 3.0,
+  "tries": 4,
+  "note": "A single smooth cylinder does not resemble a pile of kernels in any way."
+ },
+ "kernel_bullets": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "capsule",
+     "size": [
+      0.009,
+      0.009,
+      0.032
+     ],
+     "at": [
+      0,
+      -0.1,
+      0.016
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.008,
+      0.008,
+      0.008
+     ],
+     "at": [
+      0,
+      -0.1,
+      0.028
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d4a017",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.009,
+      0.009,
+      0.032
+     ],
+     "at": [
+      0.02,
+      -0.12,
+      0.016
+     ],
+     "rot": [
+      0,
+      0,
+      5
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.008,
+      0.008,
+      0.008
+     ],
+     "at": [
+      0.02,
+      -0.12,
+      0.028
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d4a017",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.009,
+      0.009,
+      0.032
+     ],
+     "at": [
+      -0.018,
+      -0.08,
+      0.016
+     ],
+     "rot": [
+      0,
+      0,
+      -3
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.008,
+      0.008,
+      0.008
+     ],
+     "at": [
+      -0.018,
+      -0.08,
+      0.028
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d4a017",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.009,
+      0.009,
+      0.032
+     ],
+     "at": [
+      0.04,
+      -0.14,
+      0.016
+     ],
+     "rot": [
+      0,
+      0,
+      10
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.008,
+      0.008,
+      0.008
+     ],
+     "at": [
+      0.04,
+      -0.14,
+      0.028
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d4a017",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.009,
+      0.009,
+      0.032
+     ],
+     "at": [
+      -0.035,
+      -0.06,
+      0.016
+     ],
+     "rot": [
+      0,
+      0,
+      -7
+     ],
+     "color": "#c0c0c0",
+     "finish": "metal",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.008,
+      0.008,
+      0.008
+     ],
+     "at": [
+      -0.035,
+      -0.06,
+      0.028
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d4a017",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.2,
+      0.2,
+      0
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#808080",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a hail of dense golden unpopped kernels rocketing straight into the windshield",
+  "score": 2.0,
+  "tries": 4,
+  "note": "Objects are tiny, indistinct white slivers that do not resemble bullets in shape or proportion"
+ },
+ "butter_dust_cloud": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "sphere",
+     "size": [
+      0.3,
+      0.3,
+      0.3
+     ],
+     "at": [
+      0,
+      0.6,
+      0.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5e050",
+     "finish": "matte",
+     "glow": 2,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.25,
+      0.25,
+      0.25
+     ],
+     "at": [
+      0.1,
+      0.55,
+      0.25
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5e050",
+     "finish": "matte",
+     "glow": 2,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "bob"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.28,
+      0.28,
+      0.28
+     ],
+     "at": [
+      -0.12,
+      0.58,
+      0.22
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5e050",
+     "finish": "matte",
+     "glow": 2,
+     "bevel": 0,
+     "bumpy": 0.2,
+     "anim": "bob"
+    }
+   ]
+  },
+  "desc": "a thick swirling yellow haze of finely powdered salt, aerosolized butter, and yellow dust",
+  "score": 1.0,
+  "tries": 2,
+  "note": "Completely missing; the space is empty."
+ },
+ "human_lungs": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "capsule",
+     "size": [
+      0.25,
+      0.15,
+      0.45
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffcccc",
+     "finish": "tex:marble_01",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.1,
+     "anim": "none"
+    },
+    {
+     "shape": "capsule",
+     "size": [
+      0.25,
+      0.15,
+      0.45
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.3
+     ],
+     "rot": [
+      0,
+      180,
+      0
+     ],
+     "color": "#ffcccc",
+     "finish": "tex:marble_01",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.1,
+     "anim": "none"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.3,
+      0.2,
+      0.0
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.55
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffcccc",
+     "finish": "tex:marble_01",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.02,
+      0.02,
+      0.12
+     ],
+     "at": [
+      0.08,
+      0.0,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#ff9999",
+     "finish": "tex:marble_01",
+     "glow": 0,
+     "bevel": 0.005,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.02,
+      0.02,
+      0.12
+     ],
+     "at": [
+      -0.08,
+      0.0,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#ff9999",
+     "finish": "tex:marble_01",
+     "glow": 0,
+     "bevel": 0.005,
+     "bumpy": 0,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a detailed anatomical model of human lungs and windpipe coated in fine yellow powder and salt crystals",
+  "score": 1.0,
+  "tries": 2,
+  "note": "Completely missing; the space is empty."
+ },
+ "popcorn_mass": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "plane",
+     "size": [
+      30,
+      30,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#7c5e2c",
+     "finish": "tex:concrete",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      20,
+      20,
+      10
+     ],
+     "at": [
+      0,
+      0,
+      5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f5e1a4",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.05,
+     "bumpy": 0.2,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.2,
+      0.2,
+      0.2
+     ],
+     "at": [
+      -3,
+      2,
+      8
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.15,
+      0.15,
+      0.15
+     ],
+     "at": [
+      -2.5,
+      1.8,
+      7.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.18,
+      0.18,
+      0.18
+     ],
+     "at": [
+      -1,
+      2.2,
+      8.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.22,
+      0.22,
+      0.22
+     ],
+     "at": [
+      0,
+      2,
+      9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.16,
+      0.16,
+      0.16
+     ],
+     "at": [
+      1.5,
+      1.5,
+      8.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.2,
+      0.2,
+      0.2
+     ],
+     "at": [
+      2.8,
+      2.2,
+      9.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.14,
+      0.14,
+      0.14
+     ],
+     "at": [
+      -3.5,
+      -1,
+      7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.19,
+      0.19,
+      0.19
+     ],
+     "at": [
+      -2,
+      -2.5,
+      8.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.21,
+      0.21,
+      0.21
+     ],
+     "at": [
+      0,
+      -3,
+      9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.17,
+      0.17,
+      0.17
+     ],
+     "at": [
+      2,
+      -2,
+      8.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a colossal ten-ton white and yellow mountain of millions of popped popcorn kernels dumping down from the sky",
+  "score": 2.0,
+  "tries": 2,
+  "note": "Looks like a plain beige block; add bumpy, irregular surface to resemble popcorn."
+ },
+ "popcorn_avalanche": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "plane",
+     "size": [
+      40,
+      40,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#7c5e2c",
+     "finish": "tex:concrete",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cube",
+     "size": [
+      30,
+      15,
+      12
+     ],
+     "at": [
+      0,
+      -5,
+      6
+     ],
+     "rot": [
+      15,
+      0,
+      0
+     ],
+     "color": "#f5e1a4",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.04,
+     "bumpy": 0.3,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.18,
+      0.18,
+      0.18
+     ],
+     "at": [
+      -5,
+      -6,
+      10
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.2,
+      0.2,
+      0.2
+     ],
+     "at": [
+      -3,
+      -5.5,
+      11
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.16,
+      0.16,
+      0.16
+     ],
+     "at": [
+      -1,
+      -6.2,
+      10.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.19,
+      0.19,
+      0.19
+     ],
+     "at": [
+      1,
+      -5,
+      11.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.22,
+      0.22,
+      0.22
+     ],
+     "at": [
+      3,
+      -6,
+      10.8
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.15,
+      0.15,
+      0.15
+     ],
+     "at": [
+      5,
+      -5.3,
+      11.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.18,
+      0.18,
+      0.18
+     ],
+     "at": [
+      -4,
+      -2,
+      9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.2,
+      0.2,
+      0.2
+     ],
+     "at": [
+      0,
+      -1,
+      9.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.17,
+      0.17,
+      0.17
+     ],
+     "at": [
+      4,
+      -2.5,
+      9.8
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a massive forty-foot tall avalanche wave of fluffy yellow popcorn burying the landscape",
+  "score": 2.0,
+  "tries": 2,
+  "note": "Just a smooth rectangular block; needs a chaotic, scattered pile of kernels."
+ },
+ "popcorn_tub_finale": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "size": [
+      0.6,
+      0.6,
+      0.4
+     ],
+     "at": [
+      0,
+      0,
+      0.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ff0000",
+     "finish": "tex:painted_metal_shutter",
+     "glow": 0,
+     "bevel": 0.03,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "cylinder",
+     "size": [
+      0.58,
+      0.58,
+      0.02
+     ],
+     "at": [
+      0,
+      0,
+      0.41
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.5,
+      0.5,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.42
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ff0000",
+     "finish": "tex:painted_metal_shutter",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.08,
+      0.08,
+      0.08
+     ],
+     "at": [
+      -0.15,
+      0.1,
+      0.45
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.07,
+      0.07,
+      0.07
+     ],
+     "at": [
+      0,
+      0.12,
+      0.46
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.09,
+      0.09,
+      0.09
+     ],
+     "at": [
+      0.12,
+      -0.08,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ],
+     "at": [
+      0.2,
+      0.15,
+      0.43
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.08,
+      0.08,
+      0.08
+     ],
+     "at": [
+      -0.22,
+      -0.12,
+      0.42
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fff8e1",
+     "finish": "matte",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0,
+     "anim": "none"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.6,
+      0.6,
+      0.01
+     ],
+     "at": [
+      0,
+      0,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#7c5e2c",
+     "finish": "tex:concrete",
+     "glow": 0,
+     "bevel": 0,
+     "bumpy": 0,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "a single overturned popcorn bucket with a few scattered popped kernels",
+  "score": 4.0,
+  "tries": 2,
+  "note": "Tub shape is okay, but the lid floats awkwardly and the popcorn inside is barely visible."
+ },
+ "crushed_salt": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "plane",
+     "size": [
+      0.3,
+      0.3,
+      0.02
+     ],
+     "at": [
+      0,
+      0,
+      0.01
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f0f0f0",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.8,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.02,
+      0.02,
+      0.02
+     ],
+     "at": [
+      -0.08,
+      0.05,
+      0.03
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e8e8e8",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.9,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.018,
+      0.018,
+      0.018
+     ],
+     "at": [
+      0.04,
+      -0.06,
+      0.028
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#eaeaea",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.9,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.015,
+      0.015,
+      0.015
+     ],
+     "at": [
+      0.1,
+      0.02,
+      0.025
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ebebeb",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.01,
+     "bumpy": 0.9,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "gray powder of finely crushed salt crystals, looking like a dusty white pile",
+  "score": 1.0,
+  "tries": 2,
+  "note": "Looks like a flat card with a few dots, not a pile of granular salt."
+ },
+ "fine_starch": {
+  "spec": {
+   "parts": [
+    {
+     "shape": "plane",
+     "size": [
+      0.4,
+      0.4,
+      0.015
+     ],
+     "at": [
+      0,
+      0,
+      0.008
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.02,
+     "bumpy": 0.7,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.025,
+      0.025,
+      0.025
+     ],
+     "at": [
+      -0.12,
+      0.07,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fafafa",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.015,
+     "bumpy": 0.85,
+     "anim": "none"
+    },
+    {
+     "shape": "sphere",
+     "size": [
+      0.022,
+      0.022,
+      0.022
+     ],
+     "at": [
+      0.09,
+      -0.09,
+      0.018
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fdfdfd",
+     "finish": "tex:macro_flour",
+     "glow": 0,
+     "bevel": 0.015,
+     "bumpy": 0.85,
+     "anim": "none"
+    }
+   ]
+  },
+  "desc": "fine white starch powder, fluffy and light, spread in a thin layer",
+  "score": 1.0,
+  "tries": 2,
+  "note": "Identical flat card shape; no powder texture or pile to suggest starch."
  }
 }
