@@ -84,14 +84,18 @@ def score(tiles: list, texts: list[str]) -> list[tuple[float, str]]:
         print(f"[gate3d] no picture AI available ({str(e)[:100]}); using the code checks only")
         out = []
         for t in tiles:
-            g = t.convert("L")
-            hist = g.histogram()
-            dark = sum(hist[:18]) / (g.width * g.height)
-            top = max(sum(hist[j:j + 6]) for j in range(0, 250, 3)) / (g.width * g.height)
-            ok = dark < 0.6 and top < 0.72
+            ok = not _blank(t)
             out.append((float(PASS) if ok else 0.0, "" if ok else "black or empty frame"))
         return out
     got = res.get("shots") or []
+    vals = [x.get("score") for x in got if isinstance(x, dict)]
+    if (len(tiles) >= 4 and len(vals) == len(tiles) and len(set(map(str, vals))) == 1
+            and not any(str(x.get("problem") or "").strip() for x in got if isinstance(x, dict))):
+        # 10 Dec 2026: the backup AI gave EVERY shot the same score with no notes (9/10 for black shots). Such an
+        # answer is not trusted: each picture is scored on its own instead.
+        print(f"[gate3d] every shot got {vals[0]} with no notes: scoring each picture on its own")
+        out = [score([t], [x])[0] for t, x in zip(tiles, texts)]
+        return [(0.0, "black or empty frame") if _blank(t) else r for t, r in zip(tiles, out)]
     out = []
     for k in range(len(tiles)):
         sc = next((x for x in got if isinstance(x, dict) and int(x.get("shot", 0) or 0) == k + 1), None) or {}
@@ -100,7 +104,17 @@ def score(tiles: list, texts: list[str]) -> list[tuple[float, str]]:
         except (TypeError, ValueError):
             v = 0.0
         out.append((v, str(sc.get("problem") or ("no score" if not sc else ""))))
-    return out
+    return [(0.0, "black or empty frame") if _blank(t) else r for t, r in zip(tiles, out)]
+
+
+def _blank(tile) -> bool:
+    """A (nearly) black or single-flat-colour picture, whatever an AI says about it."""
+    g = tile.convert("L")
+    hist = g.histogram()
+    px = g.width * g.height
+    lit = sum(hist[70:]) / px
+    top = max(sum(hist[j:j + 6]) for j in range(0, 250, 3)) / px
+    return lit < 0.04 or top > 0.72
 
 
 def ai_check(video: Path, plan: dict) -> tuple[list[str], list]:
@@ -113,25 +127,29 @@ def ai_check(video: Path, plan: dict) -> tuple[list[str], list]:
     return bad, [{"shot": k + 1, "score": v, "problem": note} for k, (v, note) in enumerate(res)]
 
 
+def _tech_bad(msgs: list[str]) -> set[int]:
+    return {int(m.split(":")[0].split()[1]) - 1 for m in msgs if m.startswith("shot ")}
+
+
 def main() -> int:
     video, plan_dir = Path(sys.argv[1]), Path(sys.argv[2])
+    shots_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else None
     plan = json.loads((plan_dir / "plan.json").read_text())
     verdict = {"pass": False, "technical": [], "ai": [], "scores": []}
     verdict["technical"] = technical(video, plan)
-    if not verdict["technical"]:
-        try:
-            verdict["ai"], verdict["scores"] = ai_check(video, plan)
-        except Exception as e:  # noqa: BLE001 - an unchecked video is never posted
-            verdict["ai"] = [f"the AI picture check couldn't run ({type(e).__name__}: {str(e)[:150]})"]
+    try:
+        verdict["ai"], verdict["scores"] = ai_check(video, plan)
+    except Exception as e:  # noqa: BLE001 - an unchecked video is never posted
+        verdict["ai"] = [f"the AI picture check couldn't run ({type(e).__name__}: {str(e)[:150]})"]
     verdict["pass"] = not verdict["technical"] and not verdict["ai"]
-    shots_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else None
-    bad_i = sorted(x["shot"] - 1 for x in verdict["scores"] if x["score"] < PASS)
-    good_i = [k for k in range(len(plan["shots"])) if k not in bad_i]
-    if (not verdict["pass"] and not verdict["technical"] and shots_dir and bad_i and good_i
-            and len(bad_i) <= max(1, len(plan["shots"]) // 3)
-            and len(verdict["ai"]) == len(bad_i)):
+    n = len(plan["shots"])
+    bad_i = sorted(_tech_bad(verdict["technical"]) | {x["shot"] - 1 for x in verdict["scores"] if x["score"] < PASS})
+    good_i = [k for k in range(n) if k not in bad_i]
+    ai_ran = bool(verdict["scores"]) and len(verdict["ai"]) == sum(1 for x in verdict["scores"] if x["score"] < PASS)
+    if not verdict["pass"] and shots_dir and ai_ran and bad_i and good_i and len(bad_i) <= max(1, n // 3):
         # 10 Dec 2026: 6 of 9 shots passed and the whole short was thrown away. Up to a third of the shots that fail
-        # the final check now show the nearest passing shot's footage instead, and the video is checked again.
+        # the final check (AI score or black/empty frames) now show the nearest passing shot's footage instead, and
+        # the video is checked again.
         for k in bad_i:
             g = min(good_i, key=lambda j: (abs(j - k), j))
             plan["shots"][k]["reuse"] = g
@@ -140,11 +158,12 @@ def main() -> int:
         subprocess.run([sys.executable, str(Path(__file__).with_name("compose3d.py")), str(plan_dir), str(shots_dir),
                         str(video)], check=True)
         verdict["replaced"] = [{"shot": k + 1, "reuses": plan["shots"][k]["reuse"] + 1} for k in bad_i]
+        verdict["first_check"] = {"technical": verdict["technical"], "ai": verdict["ai"]}
         verdict["technical"] = technical(video, plan)
         verdict["ai"] = []
         verdict["pass"] = not verdict["technical"]
     (plan_dir / "gate.json").write_text(json.dumps(verdict, indent=1))
-    for x in verdict["technical"] + verdict["ai"]:
+    for x in verdict.get("first_check", verdict)["technical"] + verdict.get("first_check", verdict)["ai"]:
         print(f"[gate3d] FAIL {x}")
     print(f"[gate3d] {'PASS: every shot shows its line' if verdict['pass'] else 'NOT POSTED'}")
     return 0 if verdict["pass"] else 1

@@ -86,6 +86,20 @@ def main() -> int:
         fmt = idea.get("format") if idea.get("format") in config.FORMATS else "classic"
         script = ideation.write(idea, [], brief_extra, [], config.FORMATS[fmt].format(best="our best video"), "")
         script, problems = audit.audit(script)
+        # 10 Dec 2026: the fact-check rejected 'a tornado made of popcorn' and the reel was still made. A rejected
+        # premise now moves on to the bot's next idea (up to 3 ideas); never a video the fact-check turned down.
+        for _ in range(2):
+            if not (req.get("next_idea") and any("fact-check rejected" in str(x) for x in problems)):
+                break
+            prev.append(idea.get("title") or idea.get("topic"))
+            idea = ideation.next_idea(prev)
+            kept.write_text(json.dumps(idea, ensure_ascii=False))
+            print(f"[plan3d] fact-check rejected the premise; next idea: {idea.get('title') or idea.get('topic')}")
+            fmt = idea.get("format") if idea.get("format") in config.FORMATS else "classic"
+            script = ideation.write(idea, [], brief_extra, [], config.FORMATS[fmt].format(best="our best video"), "")
+            script, problems = audit.audit(script)
+        if any("fact-check rejected" in str(x) for x in problems):
+            raise SystemExit("[plan3d] the fact-check rejected the premise of every idea tried; no video")
     print(f"[plan3d] script: {script['title']} ({len(script['scenes'])} lines); audit notes: {problems[:3]}")
     lines = [sc["narration"] for sc in script["scenes"]]
     picked = {}
