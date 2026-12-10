@@ -1,12 +1,10 @@
 {
  "spare_requested": "20261210-094207",
- "updated": "20261210-121043",
+ "updated": "20261210-143259",
  "last_24h": {
   "planned": 3,
-  "posted": 1,
-  "titles": [
-   "What If Jeff Bezos' Wealth Was All in Pennies?"
-  ],
+  "posted": 0,
+  "titles": [],
   "skipped": []
  },
  "spares": 0,
@@ -40,8 +38,16 @@
   "on": true,
   "last_runs": [
    {
-    "at": "2026-12-10T12:00:24Z",
+    "at": "2026-12-10T13:10:45Z",
     "result": "in_progress"
+   },
+   {
+    "at": "2026-12-10T12:37:01Z",
+    "result": "cancelled"
+   },
+   {
+    "at": "2026-12-10T12:00:24Z",
+    "result": "cancelled"
    },
    {
     "at": "2026-12-10T11:56:04Z",
@@ -54,14 +60,6 @@
    {
     "at": "2026-12-10T09:37:01Z",
     "result": "cancelled"
-   },
-   {
-    "at": "2026-12-09T13:00:00Z",
-    "result": "success"
-   },
-   {
-    "at": "2026-12-09T10:53:19Z",
-    "result": "success"
    }
   ]
  }
