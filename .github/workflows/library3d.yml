@@ -32,6 +32,8 @@ jobs:
           PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_API_KEY }}
           GEMINI_KEY_NAME: test
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ_API1_KEY }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API2_KEY || secrets.GROQ_API_KEY_2 }}
           SISTER_REPO: lakshumaharaj/Shorts-bot
         run: python scripts/blender/library3d.py prepare 40
       - name: Keep them
