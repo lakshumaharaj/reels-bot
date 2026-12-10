@@ -95,9 +95,11 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
         else:  # small models (under 20B) write poor scripts; unknown sizes are allowed
             cands = [m for m, _ in models if _size(m) == 0 or _size(m) >= 20][:3]
         for model in cands:
+            # free tiers count prompt + the LONGEST possible answer against a small per-minute token limit: without a
+            # cap the request is refused as too large (HTTP 413, 10 Dec 2026). A script answer fits in 3000 tokens.
             body = {"model": model, "messages": messages, "temperature": temperature,
-                    "response_format": {"type": "json_object"}}
-            for attempt in range(2):
+                    "response_format": {"type": "json_object"}, "max_tokens": 1200 if needs_vision else 3000}
+            for attempt in range(3):
                 t0 = time.time()
                 try:
                     r = requests.post(f"{p['base']}/chat/completions", json=body, timeout=240,
@@ -105,6 +107,9 @@ def call(parts: list[dict], temperature: float, tag: str = "fallback") -> dict |
                 except requests.RequestException as e:
                     print(f"[{tag}] {p['name']}/{model}: {type(e).__name__}")
                     break
+                if r.status_code == 413 and body["max_tokens"] > 1000:   # still too big: a shorter answer limit
+                    body["max_tokens"] = max(1000, body["max_tokens"] // 2)
+                    continue
                 if r.status_code == 400 and "response_format" in body:
                     body.pop("response_format")  # model doesn't support JSON mode: ask again without it
                     continue
