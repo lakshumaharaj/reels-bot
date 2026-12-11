@@ -6,7 +6,7 @@
   "first": "20261207-190131",
   "count": 3,
   "status": "info",
-  "last": "20261211-101646"
+  "last": "20261211-115945"
  },
  {
   "kind": "busy",
@@ -15,7 +15,7 @@
   "first": "20261207-190131",
   "count": 4,
   "status": "info",
-  "last": "20261211-041122"
+  "last": "20261211-115945"
  },
  {
   "kind": "quota",
@@ -23,7 +23,7 @@
   "meaning": "Google's daily free limit ran out",
   "first": "20261208-183028",
   "count": 1,
-  "status": "info",
+  "status": "resolved",
   "last": "20261209-112707"
  }
 ]
