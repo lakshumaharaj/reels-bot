@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261210-215524",
- "updated": "20261210-234900",
+ "updated": "20261211-022101",
  "last_24h": {
   "planned": 3,
   "posted": 0,
@@ -34,7 +34,8 @@
   "10 Dec 05:21 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
   "10 Dec 09:42 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
   "10 Dec 16:14 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
-  "10 Dec 21:55 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)"
+  "10 Dec 21:55 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
+  "11 Dec 02:21 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it"
  ],
  "3d": {
   "on": true,
