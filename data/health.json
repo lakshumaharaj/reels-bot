@@ -1,6 +1,6 @@
 {
- "spare_requested": "20261213-213713",
- "updated": "20261214-022915",
+ "spare_requested": "20261214-041932",
+ "updated": "20261214-041932",
  "last_24h": {
   "planned": 3,
   "posted": 0,
@@ -25,8 +25,6 @@
  "needs_owner": [],
  "open_problems": [],
  "actions": [
-  "10 Dec 05:21 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
-  "10 Dec 09:42 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
   "10 Dec 16:14 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
   "10 Dec 21:55 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
   "11 Dec 02:21 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
@@ -54,7 +52,9 @@
   "13 Dec 15:42 UTC: the on-time 3D starter wasn't running (1 3D start(s) still ahead today): started it",
   "13 Dec 21:37 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
   "14 Dec 00:34 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
-  "14 Dec 02:29 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it"
+  "14 Dec 02:29 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it",
+  "14 Dec 04:19 UTC: no spare reel in stock: started a spare-reel run on the test key (HTTP 0)",
+  "14 Dec 04:19 UTC: the on-time 3D starter wasn't running (3 3D start(s) still ahead today): started it"
  ],
  "3d": {
   "on": true,
