@@ -5,7 +5,7 @@
   "meaning": "Google's servers were overloaded",
   "first": "20261207-190131",
   "count": 3,
-  "status": "info",
+  "status": "resolved",
   "last": "20261212-082124"
  },
  {
@@ -14,7 +14,7 @@
   "meaning": "Google's servers were overloaded",
   "first": "20261207-190131",
   "count": 4,
-  "status": "info",
+  "status": "resolved",
   "last": "20261212-082124"
  },
  {
