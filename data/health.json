@@ -1,6 +1,6 @@
 {
  "spare_requested": "20261215-051618",
- "updated": "20261215-071722",
+ "updated": "20261215-093902",
  "last_24h": {
   "planned": 3,
   "posted": 0,
@@ -18,8 +18,8 @@
    "left": 84
   },
   "test": {
-   "used": 2,
-   "left": 88
+   "used": 0,
+   "left": 90
   }
  },
  "needs_owner": [],
