@@ -15,12 +15,16 @@ Posting slots (IST): 08:30, 12:30, 18:30, 21:30.
 ## Video run
 1. Open `newsreels/queue.json`; take today's (IST date) first entry with `"status": "todo"` for the next slot.
    If its `facts` are thin or `"research": true`, do ONE web search to get facts + source names.
-2. Write `newsreels/specs/<date>_<slot>.json` using the shot types in the docstring of
-   `newsreels/engine/reel_from_spec.py` (read only the docstring, not the code). Write numbers in `say` as words
-   ("six percent", "twenty twenty six"); put digits in `caption`. 1-2 shots per line, vary backgrounds by section.
+2. Write `newsreels/specs/<date>_<slot>.json` by copying the structure of `newsreels/specs/EXAMPLE.json`
+   (do not read the engine code; shot types are listed in the docstring of `engine/reel_from_spec.py` if needed).
+   Quality rules: 9-12 lines, 40-60 s; line 1 is a hook question or shocking fact; numbers as words in `say`,
+   digits in `caption`; every line has a `source`; 1-2 shots per line; backgrounds by section (hook black,
+   how-it-works grid, Proof A map/teal, Proof B teal/grid, verdict red, end black); big/flow/verdict text short
+   (max ~16 characters per line); a doc card for each proof; balanced, simple words.
 3. Render: `cd newsreels/engine && python3 reel_from_spec.py ../specs/<file>.json ../out` (about 3 min).
-4. Send `newsreels/out/<name>.mp4` with SendUserFile, caption "<slot> IST · <title>". Do not look at frames
-   unless the render failed (saves tokens).
+4. One cheap quality check: `ffmpeg -v error -y -i ../out/<name>.mp4 -vf "fps=1/5,scale=120:-1,tile=12x1" -frames:v 1 ../out/check.png`
+   and look at it once. Fix and re-render only if text is cut off, overlapping or a scene is empty.
+   Then send `newsreels/out/<name>.mp4` with SendUserFile, caption "<slot> IST · <title>".
 5. Set the entry's status to "done", then `git add newsreels/specs newsreels/queue.json && git commit -m ... && git push origin newsreels`.
 
 ## Planner run (evening, for tomorrow): Claude picks the topics
