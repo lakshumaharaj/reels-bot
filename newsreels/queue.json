@@ -1,4 +1,60 @@
 {
- "2026-12-19": [],
- "proposals": {}
+ "2026-12-19": [
+  {
+   "slot": "08:30",
+   "title": "RBI raises repo rate to 6%: why your EMI may go up",
+   "status": "todo",
+   "angle": "Simple explainer: what the repo rate is, what RBI did, why, and what it means for loans and savings.",
+   "facts": [
+    "RBI's MPC met 2-4 Dec 2026 under Governor Sanjay Malhotra (RBI press release)",
+    "Repo rate raised by 50 basis points, from 5.5% to 6% (Moneylife, Deccan Herald)",
+    "Second hike in a row after a 25 bps hike to 5.5% in October; 75 bps in total this cycle (RBI)",
+    "Reason: inflation crossed the upper tolerance limit; stance kept at calibrated tightening (Swarajya, Moneylife)",
+    "RBI raised FY27 GDP growth forecast to 7.5% from 7.2% (RBI press release)",
+    "Next MPC meeting: 3-5 Feb 2027 (RBI)"
+   ],
+   "sources": [
+    "RBI",
+    "Moneylife",
+    "Deccan Herald",
+    "Swarajya"
+   ],
+   "avoid": "Vote count (sources conflict: unanimous vs 5-1)."
+  },
+  {
+   "slot": "12:30",
+   "title": "Parliament's winter session: only 10 days?",
+   "status": "todo",
+   "research": true,
+   "angle": "What is on the agenda, why the short session is criticised, and what to watch.",
+   "facts": [
+    "Winter Session: 21 Dec to 30 Dec 2026, 10 days (Business Standard)",
+    "Opposition leaders criticised the short session (Business Standard)",
+    "Joint committee on the simultaneous elections bill got an extension till the end of the winter session (Business Standard)"
+   ],
+   "sources": [
+    "Business Standard"
+   ],
+   "avoid": "Unconfirmed claims about the women's reservation/delimitation bill unless a search confirms them."
+  },
+  {
+   "slot": "18:30",
+   "title": "Supreme Court on SIR voter-list check (English)",
+   "status": "done",
+   "note": "Already made on 18 Dec: sir_reel_en.mp4 (sent in chat)."
+  },
+  {
+   "slot": "21:30",
+   "title": "Census 2027: what's new and why it matters",
+   "status": "todo",
+   "research": true,
+   "angle": "Simple explainer of India's next census (phases, what is asked, why it matters for seats and schemes).",
+   "facts": [
+    "Census 2027 Phase 1 began on 1 April 2026 (Business Standard)"
+   ],
+   "sources": [
+    "Business Standard"
+   ]
+  }
+ ]
 }

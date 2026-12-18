@@ -23,10 +23,8 @@ Posting slots (IST): 08:30, 12:30, 18:30, 21:30.
    unless the render failed (saves tokens).
 5. Set the entry's status to "done", then `git add newsreels/specs newsreels/queue.json && git commit -m ... && git push origin newsreels`.
 
-## Planner run (evening): propose, the owner chooses
+## Planner run (evening, for tomorrow): Claude picks the topics
 1. 2-3 web searches for current India news (economy, courts, Parliament, government schemes, elections,
-   everyday-life policy). Make 10 numbered ideas with solid reporting from known outlets, not already in queue.json.
-2. Save them under `"proposals"` -> tomorrow's date in queue.json (title, one-line angle, key facts with outlet names).
-3. Commit + push; post the 10 ideas in the chat (one line each) and ask the owner to pick 4 and their slots.
-4. Make NO video until the owner picks. When the owner replies, move the 4 picks into tomorrow's list with
-   status "todo" and their slots, commit + push. Video runs only make entries the owner picked.
+   everyday-life policy). Pick 4 topics with solid reporting from known outlets, not already in queue.json.
+2. Add tomorrow's 4 entries to `queue.json` (slot, title, angle, facts with outlet names, sources, status todo).
+3. Commit + push; post the 4 titles with their slots in the chat in one short message (no question needed).
