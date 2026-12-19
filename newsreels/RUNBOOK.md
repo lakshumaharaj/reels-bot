@@ -25,7 +25,11 @@ Posting slots (IST): 08:30, 12:30, 18:30, 21:30.
 4. One cheap quality check: `ffmpeg -v error -y -i ../out/<name>.mp4 -vf "fps=1/5,scale=120:-1,tile=12x1" -frames:v 1 ../out/check.png`
    and look at it once. Fix and re-render only if text is cut off, overlapping or a scene is empty.
    Then send `newsreels/out/<name>.mp4` with SendUserFile, caption "<slot> IST · <title>".
-5. Set the entry's status to "done", then `git add newsreels/specs newsreels/queue.json && git commit -m ... && git push origin newsreels`.
+5. Right after the video, post a ready-to-paste Instagram caption in the chat (one code block):
+   a 1-2 line hook (may use 1-2 emojis), one line on what the viewer learns, a question to drive comments,
+   "Sources: <outlet names>", then 8-12 hashtags: 3-4 broad (#Explained #IndiaNews #ReelsIndia), 4-5 topic
+   (#RBI #EMI), 2-3 niche/community (#PersonalFinanceIndia). No misleading or unrelated tags.
+6. Set the entry's status to "done", then `git add newsreels/specs newsreels/queue.json && git commit -m ... && git push origin newsreels`.
 
 ## Planner run (evening, for tomorrow): Claude picks the topics
 1. 2-3 web searches for current India news (economy, courts, Parliament, government schemes, elections,
