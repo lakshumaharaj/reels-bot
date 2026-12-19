@@ -39,10 +39,25 @@
   },
   {
    "slot": "18:30",
-   "title": "Supreme Court on SIR voter-list check (English)",
+   "title": "Why onions cost double: food prices in November",
    "status": "todo",
-   "note": "Already made: just send ready_file + caption (no render). If the file is gone, render from specs/EXAMPLE.json.",
-   "ready_file": "/tmp/claude-0/-home-user/aed8a936-d637-5218-88b0-53276ec91bd9/scratchpad/collage/sir/sir_reel_en.mp4"
+   "angle": "Simple kitchen-budget explainer: onion prices more than doubled, food inflation high, some vegetables cheaper.",
+   "facts": [
+    "Retail (CPI) inflation 6.17% in November 2026, provisional, 2024-base series (MoSPI/PIB, DD India)",
+    "Food inflation (CFPI) 9.04% in November 2026 (MoSPI/PIB)",
+    "Onion prices up 117.87% year on year in November 2026 (MoSPI/PIB)",
+    "Tomato and several vegetables got cheaper (MoSPI/PIB)",
+    "Rural inflation 6.74%, urban 5.46% (MoSPI/PIB)",
+    "Rice, pulses and edible oils also driving food prices (Agrospectrum)",
+    "Inflation above RBI's 6% upper limit (Swarajya)",
+    "December data due 12 January 2027 (MoSPI)"
+   ],
+   "sources": [
+    "MoSPI (PIB)",
+    "DD India",
+    "Swarajya",
+    "Agrospectrum"
+   ]
   },
   {
    "slot": "21:30",
