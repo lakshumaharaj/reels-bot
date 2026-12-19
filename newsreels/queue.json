@@ -40,8 +40,9 @@
   {
    "slot": "18:30",
    "title": "Supreme Court on SIR voter-list check (English)",
-   "status": "done",
-   "note": "Already made on 18 Dec: sir_reel_en.mp4 (sent in chat)."
+   "status": "todo",
+   "note": "Already made: just send ready_file + caption (no render). If the file is gone, render from specs/EXAMPLE.json.",
+   "ready_file": "/tmp/claude-0/-home-user/aed8a936-d637-5218-88b0-53276ec91bd9/scratchpad/collage/sir/sir_reel_en.mp4"
   },
   {
    "slot": "21:30",

@@ -5,6 +5,7 @@ Owner's rules: **English only**, simple everyday words (no heavy words), Indian-
 small at the bottom of every scene (`source` field), a hook in the first 3 seconds, Hook -> how it works ->
 Proof A -> Proof B -> clear verdict. 9-12 lines, 40-60 s. Balanced: no party favouritism, never accuse a named
 person of a crime, only facts found in the sources. The owner posts manually; deliver the MP4 in the chat.
+**Chat output of every video run: only the MP4 (SendUserFile) and the caption code block. No other text at all.**
 Posting slots (IST): 08:30, 12:30, 18:30, 21:30.
 
 ## Setup (every run)
