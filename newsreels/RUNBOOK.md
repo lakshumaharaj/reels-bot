@@ -20,7 +20,7 @@ Posting slots (IST): 08:30, 12:30, 18:30, 21:30.
    Quality rules: 9-12 lines, 40-60 s; line 1 is a hook question or shocking fact; numbers as words in `say`,
    digits in `caption`; every line has a `source`; 1-2 shots per line; backgrounds by section (hook black,
    how-it-works grid, Proof A map/teal, Proof B teal/grid, verdict red, end black); big/flow/verdict text short
-   (max ~16 characters per line); a doc card for each proof; balanced, simple words.
+   (max ~16 characters per line); a doc card for each proof; bars and big text only on dark backgrounds (map/teal/black/red); balanced, simple words.
 3. Render: `cd newsreels/engine && python3 reel_from_spec.py ../specs/<file>.json ../out` (about 3 min).
 4. One cheap quality check: `ffmpeg -v error -y -i ../out/<name>.mp4 -vf "fps=1/5,scale=120:-1,tile=12x1" -frames:v 1 ../out/check.png`
    and look at it once. Fix and re-render only if text is cut off, overlapping or a scene is empty.
